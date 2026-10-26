@@ -432,9 +432,21 @@ if (-not $startEdit -or -not $endEdit) { throw 'Trim numeric fields not found.' 
 
 Set-Value $startEdit '5.000' 'trim start'
 Set-Value $endEdit '12.000' 'trim end'
-Start-Sleep -Milliseconds 400
-$selectionLabel = Find-ByNameLike $window $CT_TEXT 'selection:*'
-$selectionText = if ($selectionLabel) { $selectionLabel.Current.Name } else { 'none' }
+
+# A WinForms NumericUpDown keeps the typed text in its edit box until the control loses focus, so
+# reading the selection straight after SetValue reports the previous range. Move focus to another
+# control first, then poll, instead of assuming the UI has already applied the numbers.
+$commitTarget = Find-ByName $window $CT_BUTTON 'Export...'
+if ($commitTarget) { try { $commitTarget.SetFocus() } catch { } }
+
+$selectionText = 'none'
+$selectionDeadline = (Get-Date).AddSeconds(3)
+do {
+    Start-Sleep -Milliseconds 150
+    $selectionLabel = Find-ByNameLike $window $CT_TEXT 'selection:*'
+    $selectionText = if ($selectionLabel) { $selectionLabel.Current.Name } else { 'none' }
+} until ((($selectionText -like '*5.000*') -and ($selectionText -like '*12.000*')) -or ((Get-Date) -gt $selectionDeadline))
+Log ("  selection after commit: {0}" -f $selectionText)
 
 Add-Step -Id 'G09' -Action 'Typing exact start/end values updates the trim selection' `
     -Observed $selectionText `
@@ -444,7 +456,7 @@ Add-Step -Id 'G09' -Action 'Typing exact start/end values updates the trim selec
 $exportPath = Join-Path $outDir 'gui-trim_5-12.mp4'
 if (Test-Path $exportPath) { Remove-Item -Force $exportPath }
 
-$exportBtn = Find-ByName $window $CT_BUTTON 'Export...'
+$exportBtn = $commitTarget
 Send-ButtonClick $exportBtn 'Export...'
 
 $saveDialog = Wait-Dialog $window '*Export the trimmed clip*' 15000
