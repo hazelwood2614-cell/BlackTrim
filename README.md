@@ -7,7 +7,7 @@ reviewed workflow and stops there.
 Status: builds, runs, and exports a verified frame-accurate trim. The automated validation passes
 23 of 23 checks (see `reports/validation.json`). Milestone A of the multitrack work — the timeline
 document, editing engine, undo/redo, snapping and `.reatl` persistence — is implemented and covered by
-220 further checks; it has no UI yet, by design (see [docs/milestone-A.md](docs/milestone-A.md)).
+222 further checks; it has no UI yet, by design (see [docs/milestone-A.md](docs/milestone-A.md)).
 
 ## Requirements
 
@@ -95,7 +95,7 @@ Outputs: `reports/validation.json` (machine readable), `logs/validate-<timestamp
 powershell -ExecutionPolicy Bypass -File tests\timeline-core.ps1
 ```
 
-Builds the app and runs the Milestone A suite (220 checks over the compiled classes: document
+Builds the app and runs the Milestone A suite (222 checks over the compiled classes: document
 invariants, every editing operation, undo/redo exactness, snapping in pixels, atomic save and
 corrupt/unsupported loads, plus a 300-operation randomized sequence). Outputs
 `reports/timeline-core.json` and `logs/timeline-core-<timestamp>.log`.
@@ -123,7 +123,7 @@ src/ReaVideoTrim/     application source (WinForms, C#)
     TimelineMath.cs     microseconds <-> pixels, zoom, timecode
     ProjectStore.cs     .reatl load/save, atomic write
     ProjectSample.cs    sample project + --project-info view
-    TimelineSelfTest.cs the 220-check suite
+    TimelineSelfTest.cs the 222-check suite
 media/                generated test clip and exported results
 samples/              example .reatl projects
 tests/validate.ps1    automated end-to-end validation

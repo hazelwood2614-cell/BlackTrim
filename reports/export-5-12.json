@@ -13,8 +13,8 @@
   "video_codec": "h264",
   "audio_codec": "aac",
   "output_bytes": 3449302,
-  "elapsed_ms": 1047,
-  "ffmpeg_arguments": "\u0022ffmpeg.exe\u0022 -hide_banner -nostdin -y -ss 5.000000 -i \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4\u0022 -t 7.000000 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags \u002Bfaststart -progress pipe:1 -nostats \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\.trim_5-12.partial-8a405ce5.mp4\u0022",
+  "elapsed_ms": 1033,
+  "ffmpeg_arguments": "\u0022ffmpeg.exe\u0022 -hide_banner -nostdin -y -ss 5.000000 -i \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4\u0022 -t 7.000000 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags \u002Bfaststart -progress pipe:1 -nostats \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\.trim_5-12.partial-0246d0ec.mp4\u0022",
   "error": "",
   "warnings": []
 }

@@ -7,7 +7,7 @@ Milestones B and C.
 | --- | --- |
 | branch | `feature/mission002-timeline-core` |
 | baseline it builds on | `v0.1.1-mission001.5-verified` (`9242635`) |
-| new checks | 220 (28 cases), all passing |
+| new checks | 222 (28 cases), all passing |
 | Mission 001.5 regression | 49/49 still passing |
 | suite | `tests\timeline-core.ps1`, report `reports\timeline-core.json` |
 
@@ -22,7 +22,7 @@ Milestones B and C.
 | `src/ReaVideoTrim/Timeline/TimelineMath.cs` | µs↔pixels, zoom clamping, ruler ladder, timecode |
 | `src/ReaVideoTrim/Timeline/ProjectStore.cs` | `.reatl` read/write, version checks, atomic save |
 | `src/ReaVideoTrim/Timeline/ProjectSample.cs` | the sample project and the `--project-info` view |
-| `src/ReaVideoTrim/Timeline/TimelineSelfTest.cs` | the 220 checks, compiled into the app |
+| `src/ReaVideoTrim/Timeline/TimelineSelfTest.cs` | the 222 checks, compiled into the app |
 | `samples/milestone-A.reatl` | 2 tracks, 3 clips, one deliberate gap, 9.5 s |
 | `tests/timeline-core.ps1` | builds, runs the suite, keeps the JSON report and the log |
 
@@ -141,7 +141,7 @@ byte-identical, because tracks and clips are ordered by layer/start before writi
 
 ## 7. Test results
 
-`tests\timeline-core.ps1` → **220 checks / 28 cases, PASS**, report `reports/timeline-core.json`,
+`tests\timeline-core.ps1` → **222 checks / 28 cases, PASS**, report `reports/timeline-core.json`,
 log `logs/timeline-core-<stamp>.log`.
 
 | case | checks | covers |
@@ -166,7 +166,7 @@ log `logs/timeline-core-<stamp>.log`.
 | A18 | 9 | snap tolerance in pixels at four zooms |
 | A19 | 4 | deterministic tie-breaking |
 | A20 | 27 | zoom clamping, round trips, ruler steps, timecode, frame durations |
-| A21 | 7 | corrupt/truncated/newer/missing-version/invalid loads, file untouched |
+| A21 | 9 | corrupt/truncated/newer/missing/non-numeric version/invalid loads, file untouched |
 | A22 | 8 | offline and changed media warnings |
 | A23 | 9 | atomic save, `.bak`, injected failure, unwritable path |
 | A24 | 3 | deterministic serialization |
@@ -184,7 +184,7 @@ Regression, all against the freshly built binary (the harness previously default
 | `tests\failure-recovery.ps1` | 9/9 PASS |
 | `tests\gui-verify.ps1` | 17/17 PASS (real import, seek, play, trim, export, close) |
 
-Totals: **269 checks, 0 failures.**
+Totals: **271 checks, 0 failures.**
 
 ## 8. Sample project
 

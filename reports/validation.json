@@ -1,6 +1,6 @@
 ﻿{
     "mission":  "Mission 001 - CapCut import/trim/preview/export proof of concept",
-    "generated":  "2026-10-26T15:33:23.1346082-05:00",
+    "generated":  "2026-10-26T15:36:02.0693204-05:00",
     "result":  "PASS",
     "passed":  23,
     "failed":  0,
@@ -10,7 +10,7 @@
     "source_sha256":  "ef994c95722434630666ebdf4d91a172a268aa5020c9272f7d272df1d2e8c10d",
     "output":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\trim_5-12.mp4",
     "output_sha256":  "d3f1eeb8a3afc329cd341e9adb5ab87ecc3ab8ee14022bf9458a7b9123820001",
-    "log_file":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261026-153249.log",
+    "log_file":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261026-153528.log",
     "checks":  [
                    {
                        "id":  "T01",

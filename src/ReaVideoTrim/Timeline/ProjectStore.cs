@@ -100,8 +100,16 @@ public static class ProjectStore
                 throw new ProjectFormatException("corrupt_json", "the project file does not contain a JSON object");
             }
 
-            hasVersion = document.RootElement.TryGetProperty("schema_version", out var versionElement)
-                && versionElement.ValueKind == JsonValueKind.Number;
+            var hasVersionProperty = document.RootElement.TryGetProperty("schema_version", out var versionElement);
+            if (hasVersionProperty && versionElement.ValueKind != JsonValueKind.Number)
+            {
+                // A version that is present but not a number is a corrupt document, not an old one;
+                // saying "no schema_version" here would send someone looking for a field that exists.
+                throw new ProjectFormatException("corrupt_json",
+                    $"schema_version must be a number, not {versionElement.ValueKind.ToString().ToLowerInvariant()}");
+            }
+
+            hasVersion = hasVersionProperty;
             declaredVersion = hasVersion ? versionElement.GetInt32() : 0;
 
             if (!hasVersion)

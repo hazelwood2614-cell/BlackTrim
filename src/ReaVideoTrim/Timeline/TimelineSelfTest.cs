@@ -833,6 +833,18 @@ internal static class TimelineSelfTest
             !noVersionLoad.Ok && noVersionLoad.ErrorCode == "missing_version",
             "missing_version", noVersionLoad.ErrorCode ?? "ok");
 
+        // A present-but-wrong-typed version is corrupt, not merely absent: the message must not send
+        // anyone looking for a field that is right there.
+        var stringVersion = t.Path("stringversion.reatl");
+        File.WriteAllText(stringVersion, "{ \"schema_version\": \"one\", \"id\": \"x\" }");
+        var stringVersionLoad = ProjectStore.Load(stringVersion);
+        t.Assert("non-numeric schema_version reported as corrupt",
+            !stringVersionLoad.Ok && stringVersionLoad.ErrorCode == "corrupt_json",
+            "corrupt_json", stringVersionLoad.ErrorCode ?? "ok");
+        t.Assert("and the message explains why",
+            stringVersionLoad.Message?.Contains("must be a number", StringComparison.Ordinal) == true,
+            "a message saying schema_version must be a number", stringVersionLoad.Message ?? "none");
+
         var invalid = t.Path("invalid.reatl");
         var broken = project.Clone();
         broken.Tracks[0].Clips[0] = broken.Tracks[0].Clips[0] with { SourceInUs = -5 };
