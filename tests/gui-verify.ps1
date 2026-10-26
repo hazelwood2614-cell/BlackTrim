@@ -268,12 +268,21 @@ function Type-DialogPath($dialog, [string]$path) {
     if ($editHwnd -eq [IntPtr]::Zero) { throw 'The file-name field was not found in the dialog.' }
     Log ("  file-name field: id={0} hwnd={1} width={2}" -f $foundId, $editHwnd, $fallbackWidth)
 
-    [void][ReaGuiNative]::SetForegroundWindow($dialogHwnd)
-    Start-Sleep -Milliseconds 400
-    [void][ReaGuiNative]::SetFocus($editHwnd)
-    Start-Sleep -Milliseconds 300
+    # Another window on this machine can take the foreground between the click and the typing (a
+    # terminal, a notification, anything the user is doing). Try to raise the dialog ourselves a few
+    # times, and only give up - rather than typing blind into whatever else is focused - if it stays
+    # in the background.
+    $foreground = [IntPtr]::Zero
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        [void][ReaGuiNative]::SetForegroundWindow($dialogHwnd)
+        Start-Sleep -Milliseconds 300
+        [void][ReaGuiNative]::SetFocus($editHwnd)
+        Start-Sleep -Milliseconds 200
+        $foreground = [ReaGuiNative]::GetForegroundWindow()
+        if ($foreground -eq $dialogHwnd) { break }
+        Log ("  dialog lost the foreground (attempt {0}, foreground={1}); retrying" -f $attempt, $foreground)
+    }
 
-    $foreground = [ReaGuiNative]::GetForegroundWindow()
     if ($foreground -ne $dialogHwnd) {
         throw ('Refusing to send keystrokes: the dialog is not the foreground window (foreground={0}, dialog={1}).' -f $foreground, $dialogHwnd)
     }
@@ -512,18 +521,26 @@ if (-not $saveDialog2) { throw 'The second save dialog did not appear.' }
 Type-DialogPath $saveDialog2 $longPath
 if (-not (Wait-Dialog-Closed $saveDialog2 15000)) { throw 'The second export dialog did not close after ENTER.' }
 
-# While the export runs, check the window still answers and refuses a second export.
-Start-Sleep -Milliseconds 350
+# While the export runs, check the window still answers and refuses a second export. The status
+# label is written when ffmpeg reports its first progress tick, not the instant the file dialog
+# closes, so poll for the running state instead of sampling once and calling it a failure.
 $busyStart = Get-Date
 $stillResponsive = $proc.Responding
-$exportBtnDuring = Find-ByName $window $CT_BUTTON 'Export...'
-$exportEnabledDuring = if ($exportBtnDuring) { $exportBtnDuring.Current.IsEnabled } else { $null }
-$statusDuring = $null
-foreach ($t in (Find-All $window $CT_TEXT)) {
-    if ($t.Current.Name -like 'exporting*') { $statusDuring = $t.Current.Name; break }
-}
-$shot = Save-WindowShot $window 'gui-05-exporting.png'
 $uiLatencyMs = ((Get-Date) - $busyStart).TotalMilliseconds
+
+$statusDuring = $null
+$exportEnabledDuring = $null
+$busyDeadline = (Get-Date).AddSeconds(5)
+do {
+    Start-Sleep -Milliseconds 200
+    $statusDuring = $null
+    foreach ($t in (Find-All $window $CT_TEXT)) {
+        if ($t.Current.Name -like 'exporting*') { $statusDuring = $t.Current.Name; break }
+    }
+    $exportBtnDuring = Find-ByName $window $CT_BUTTON 'Export...'
+    $exportEnabledDuring = if ($exportBtnDuring) { $exportBtnDuring.Current.IsEnabled } else { $null }
+} until ((($statusDuring -like 'exporting*') -and ($exportEnabledDuring -eq $false)) -or ((Get-Date) -gt $busyDeadline))
+$shot = Save-WindowShot $window 'gui-05-exporting.png'
 
 Add-Step -Id 'G13' -Action 'Window stays responsive during export and blocks a second export' `
     -Observed ("responding={0}; status='{1}'; export enabled={2}; ui probe took {3:0} ms" -f $stillResponsive, $statusDuring, $exportEnabledDuring, $uiLatencyMs) `
