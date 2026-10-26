@@ -1,6 +1,6 @@
 ﻿{
     "mission":  "Mission 001.5 - failure recovery",
-    "generated":  "2026-10-26T15:00:07.3994733-05:00",
+    "generated":  "2026-10-26T15:04:34.9082062-05:00",
     "result":  "PASS",
     "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\artifacts\\clean\\ReaVideoTrim.exe",
     "passed":  9,
@@ -10,7 +10,7 @@
                        "id":  "F01",
                        "scenario":  "Import a path that does not exist",
                        "expected":  "non-zero exit, clear message, no crash dialog",
-                       "observed":  "exit=3 in 1.02s: ERROR: Source file not found: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\does-not-exist.mp4\r",
+                       "observed":  "exit=3 in 2.33s: ERROR: Source file not found: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\does-not-exist.mp4\r",
                        "pass":  true,
                        "note":  ""
                    },
@@ -26,7 +26,7 @@
                        "id":  "F03",
                        "scenario":  "Export where end is before start",
                        "expected":  "usage error (exit 2), no output written",
-                       "observed":  "exit=2 in 1.02s: ERROR: --end (5) must be greater than --start (12).\r; file created=False",
+                       "observed":  "exit=2 in 1.09s: ERROR: --end (5) must be greater than --start (12).\r; file created=False",
                        "pass":  true,
                        "note":  ""
                    },
@@ -42,7 +42,7 @@
                        "id":  "F05",
                        "scenario":  "Export into a protected directory",
                        "expected":  "failure with an OS reason, no file created, no temp left",
-                       "observed":  "exit=3 in 1.02s; file=False; error=ffmpeg: [stderr] [out#0/mp4 @ 0000021a95950980] Error opening output C:\\Windows\\System32\\.rea-must-not-exist.partial-b3465949.mp4: Permission denied\r",
+                       "observed":  "exit=3 in 1.02s; file=False; error=ffmpeg: [stderr] [out#0/mp4 @ 000001c66fe0d540] Error opening output C:\\Windows\\System32\\.rea-must-not-exist.partial-dad67d46.mp4: Permission denied\r",
                        "pass":  true,
                        "note":  ""
                    },
@@ -50,7 +50,7 @@
                        "id":  "F06",
                        "scenario":  "Cancel an export part way through",
                        "expected":  "exit 3, \"cancelled\", no output file, no temp file, no surviving ffmpeg",
-                       "observed":  "exit=3 in 3.05s; cancelled=True; output=False; temps=0; ffmpeg left=0",
+                       "observed":  "exit=3 in 3.04s; cancelled=True; output=False; temps=0; ffmpeg left=0",
                        "pass":  true,
                        "note":  ""
                    },
@@ -74,7 +74,7 @@
                        "id":  "F09",
                        "scenario":  "Close the window during preview playback",
                        "expected":  "process exits promptly with code 0, decoder stopped, no orphan window",
-                       "observed":  "decoder running before close=1; closed=True in 114 ms; exit=0; ffmpeg left=0",
+                       "observed":  "decoder running before close=1; closed=True in 126 ms; exit=0; ffmpeg left=0",
                        "pass":  true,
                        "note":  ""
                    }
