@@ -15,7 +15,12 @@ $ProgressPreference = 'SilentlyContinue'
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 
 $root = Split-Path -Parent $PSScriptRoot
-$exe = if ($AppExe) { (Resolve-Path -LiteralPath $AppExe).Path } else { Join-Path $root 'artifacts\clean\ReaVideoTrim.exe' }
+# Default to the build output, not a copied "clean" folder: a stale copy there once let these checks
+# pass against a binary that predated the code under test.
+$exe = if ($AppExe) { (Resolve-Path -LiteralPath $AppExe).Path } else { Join-Path $root 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe' }
+if (-not (Test-Path -LiteralPath $exe)) {
+    & dotnet build (Join-Path $root 'src\ReaVideoTrim') -c Release --nologo | Out-Null
+}
 $source = Join-Path $root 'media\test_20s.mp4'
 $invalid = Join-Path $root 'media\not-a-video.txt'
 $outDir = Join-Path $root 'media\out'

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using ReaVideoTrim.Timeline;
 
 namespace ReaVideoTrim;
 
@@ -27,6 +28,10 @@ internal static class CommandLine
                 "--grab" => Grab(options),
                 "--playback" => Playback(options),
                 "--export" => Export(options),
+                "--project-info" => ProjectInfoMode(options),
+                "--project-validate" => ProjectValidateMode(options),
+                "--project-sample" => ProjectSampleMode(options),
+                "--selftest" => SelfTestMode(options),
                 "--help" or "-h" or "--?" => Help(),
                 "--version" => Version(),
                 _ => Usage($"Unknown option '{args[0]}'."),
@@ -208,6 +213,77 @@ internal static class CommandLine
         return result.Success ? ExitOk : ExitFailure;
     }
 
+    private static int ProjectInfoMode(Options o)
+    {
+        var path = o.Require("--project-info");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            WriteReport(o, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                path = load.Path,
+                ok = false,
+                error_code = load.ErrorCode,
+                message = load.Message,
+            }, JsonOpts.Instance));
+            return ExitFailure;
+        }
+
+        var json = ProjectInfo.BuildJson(load.Project, load.Path, load.Warnings);
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return ExitOk;
+    }
+
+    private static int ProjectValidateMode(Options o)
+    {
+        var path = o.Require("--project-validate");
+        var load = ProjectStore.Load(path);
+
+        var payload = new
+        {
+            path = load.Path,
+            ok = load.Ok,
+            error_code = load.ErrorCode,
+            message = load.Message,
+            warnings = load.Warnings.Select(w => new { code = w.Code, message = w.Message }).ToList(),
+        };
+        var json = System.Text.Json.JsonSerializer.Serialize(payload, JsonOpts.Instance);
+        Console.WriteLine(json);
+        WriteReport(o, json);
+
+        if (!load.Ok)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        foreach (var warning in load.Warnings)
+        {
+            Console.WriteLine("warning: " + warning.Message);
+        }
+
+        return ExitOk;
+    }
+
+    private static int ProjectSampleMode(Options o)
+    {
+        var outPath = o.Require("--project-sample");
+        var project = ProjectSample.Create(o.All("--asset"));
+        var saved = ProjectStore.Save(project, outPath);
+        var json = ProjectInfo.BuildJson(saved, Path.GetFullPath(outPath));
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        Console.WriteLine("saved: " + Path.GetFullPath(outPath));
+        return ExitOk;
+    }
+
+    private static int SelfTestMode(Options o)
+    {
+        return TimelineSelfTest.Run(Console.WriteLine, o.Value("--report"), o.Has("--verbose"));
+    }
+
     private static int Help()
     {
         Console.WriteLine("""
@@ -223,6 +299,12 @@ internal static class CommandLine
               --export <video> --start <s> --end <s> --out <mp4>
                        [--crf <n>] [--preset <name>] [--audio-bitrate <kbps>]
                        [--cancel-after-ms <n>] [--log <file>] [--report <json>]
+
+            Timeline project (Milestone A):
+              --project-info <file.reatl> [--report <json>]
+              --project-validate <file.reatl> [--report <json>]
+              --project-sample <file.reatl> [--asset <video>]... [--report <json>]
+              --selftest [--report <json>] [--verbose]
 
             ffmpeg/ffprobe are discovered on PATH; override with REA_FFMPEG_PATH / REA_FFPROBE_PATH.
             """);
@@ -260,7 +342,7 @@ internal static class CommandLine
 
     private sealed class Options
     {
-        private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<string>> _values = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _flags = new(StringComparer.OrdinalIgnoreCase);
 
         public static Options Parse(string[] args)
@@ -283,27 +365,39 @@ internal static class CommandLine
                 }
                 else
                 {
-                    o._values[token] = value;
+                    if (!o._values.TryGetValue(token, out var list))
+                    {
+                        list = new List<string>();
+                        o._values[token] = list;
+                    }
+
+                    list.Add(value);
                 }
             }
 
             return o;
         }
 
-        public string? Value(string key) => _values.TryGetValue(key, out var v) ? v : null;
+        /// <summary>The last value given for a switch; options keep every value for repeats.</summary>
+        public string? Value(string key) =>
+            _values.TryGetValue(key, out var v) && v.Count > 0 ? v[^1] : null;
+
+        /// <summary>Every value given for a repeatable switch such as --asset.</summary>
+        public IReadOnlyList<string> All(string key) =>
+            _values.TryGetValue(key, out var v) ? v : Array.Empty<string>();
 
         public string Require(string key) =>
-            _values.TryGetValue(key, out var v) && v.Length > 0
+            Value(key) is { Length: > 0 } v
                 ? v
                 : throw new ArgumentException($"Missing required argument {key} <path>.");
 
         public double Double(string key, double fallback) =>
-            _values.TryGetValue(key, out var v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+            double.TryParse(Value(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
                 ? d
                 : fallback;
 
         public int Int(string key, int fallback) =>
-            _values.TryGetValue(key, out var v) && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)
+            int.TryParse(Value(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)
                 ? i
                 : fallback;
 

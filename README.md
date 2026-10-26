@@ -5,7 +5,9 @@ independently. It is not CapCut and shares no code, assets or branding with it; 
 reviewed workflow and stops there.
 
 Status: builds, runs, and exports a verified frame-accurate trim. The automated validation passes
-23 of 23 checks (see `reports/validation.json`).
+23 of 23 checks (see `reports/validation.json`). Milestone A of the multitrack work — the timeline
+document, editing engine, undo/redo, snapping and `.reatl` persistence — is implemented and covered by
+220 further checks; it has no UI yet, by design (see [docs/milestone-A.md](docs/milestone-A.md)).
 
 ## Requirements
 
@@ -59,6 +61,12 @@ set EXE=src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe
 %EXE% --playback media\test_20s.mp4 --at 5.0 --frames 30 --outdir reports\playback
 %EXE% --export media\test_20s.mp4 --start 5 --end 12 --out media\out\trim_5-12.mp4 ^
        --log logs\export-5-12.ffmpeg.log --report reports\export-5-12.json
+
+rem timeline projects (Milestone A)
+%EXE% --project-sample samples\milestone-A.reatl --asset media\test_20s.mp4
+%EXE% --project-info     samples\milestone-A.reatl --report reports\project-info.json
+%EXE% --project-validate samples\milestone-A.reatl
+%EXE% --selftest --report reports\timeline-core.json
 ```
 
 Exit codes: `0` success, `2` usage error, `3` failure.
@@ -83,6 +91,18 @@ then verifies the result with `ffprobe` and with independent FFmpeg decodes:
 Outputs: `reports/validation.json` (machine readable), `logs/validate-<timestamp>.log`
 (human readable), `reports/frames/`, `reports/reference/`.
 
+```cmd
+powershell -ExecutionPolicy Bypass -File tests\timeline-core.ps1
+```
+
+Builds the app and runs the Milestone A suite (220 checks over the compiled classes: document
+invariants, every editing operation, undo/redo exactness, snapping in pixels, atomic save and
+corrupt/unsupported loads, plus a 300-operation randomized sequence). Outputs
+`reports/timeline-core.json` and `logs/timeline-core-<timestamp>.log`.
+
+The three older suites and this one all run against the freshly built executable and print the path
+they used; `tests\validate.ps1` and `tests\timeline-core.ps1` build first.
+
 ## Layout
 
 ```
@@ -95,12 +115,23 @@ src/ReaVideoTrim/     application source (WinForms, C#)
   TrimExporter.cs     frame-accurate export, progress, cancel
   CommandLine.cs      non-interactive modes (same code paths)
   FfmpegLocator.cs    ffmpeg/ffprobe discovery
+  Timeline/           Milestone A engine (no UI):
+    ProjectModels.cs    document entities + invariants
+    TimelineEditor.cs   add/move/trim/split/delete/track operations
+    EditHistory.cs      undo/redo + TimelineSession
+    SnapEngine.cs       snap candidates and tie-breaking
+    TimelineMath.cs     microseconds <-> pixels, zoom, timecode
+    ProjectStore.cs     .reatl load/save, atomic write
+    ProjectSample.cs    sample project + --project-info view
+    TimelineSelfTest.cs the 220-check suite
 media/                generated test clip and exported results
+samples/              example .reatl projects
 tests/validate.ps1    automated end-to-end validation
+tests/timeline-core.ps1  Milestone A suite runner
 reports/              validation JSON, extracted frames, reference frames
 logs/                 FFmpeg and validation logs
 analysis/             read-only CapCut evidence + REA evidence
-docs/                 environment report, investigation, parity, limitations, REA report
+docs/                 environment report, investigation, parity, baseline, milestones
 ```
 
 ## Documentation
@@ -112,6 +143,10 @@ docs/                 environment report, investigation, parity, limitations, RE
   did and did not establish.
 - [docs/parity.md](docs/parity.md) — feature-by-feature comparison, deviations, confirmed
   limitations, recommended next milestone.
+- [docs/baseline.md](docs/baseline.md) — the frozen, verified Mission 001.5 baseline and backup.
+- [docs/milestone-A.md](docs/milestone-A.md) — the timeline document format, editing semantics,
+  undo design, snapping rules, test results and limitations.
+- [docs/mission002-design.md](docs/mission002-design.md) — the multitrack design and acceptance tests.
 
 ## Cleanup
 
