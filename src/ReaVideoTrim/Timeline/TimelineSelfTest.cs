@@ -86,6 +86,7 @@ internal static class TimelineSelfTest
             new("A26", "zero-length, boundary and adjacency cases", EdgeCases),
             new("A27", "random edit sequences never break invariants", RandomSequences),
             new("A28", "the sample project is valid and exports its metadata", SampleProject),
+            new("A29", "normalization cannot mutate live state or undo history", NormalizationPurity),
         };
 
         var checks = new List<Check>();
@@ -1168,6 +1169,68 @@ internal static class TimelineSelfTest
         {
             t.Fail("random sequence detail", "no anomaly", example);
         }
+    }
+
+    private static void NormalizationPurity(Ctx t)
+    {
+        // The mutating API is the hazard: with it, any caller holding the session's document could
+        // reorder an undo snapshot. Its absence is part of the contract, so assert on the type.
+        var mutating = typeof(ProjectFile).GetMethod("Normalize",
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        t.Assert("ProjectFile has no in-place Normalize", mutating is null, "no such method",
+            mutating?.Name ?? "none");
+        t.Assert("ProjectFile offers Normalized()",
+            typeof(ProjectFile).GetMethod("Normalized") is not null, "Normalized()", "missing");
+
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("c1", "t1", "a1", 4_000_000, 0, 1_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("c2", "t1", "a1", 0, 0, 1_000_000)));
+
+        var session = new TimelineSession(project, historyLimit: 10);
+        var states = new List<string> { ProjectStore.Serialize(session.Project) };
+        session.Apply("add c3", p => TimelineEditor.AddClip(p, Clip("c3", "t2", "a2", 1_000_000, 0, 1_000_000)));
+        states.Add(ProjectStore.Serialize(session.Project));
+        session.Apply("move c3", p => TimelineEditor.MoveClip(p, "c3", 2_000_000));
+        states.Add(ProjectStore.Serialize(session.Project));
+
+        var live = ProjectStore.Serialize(session.Project);
+        var copy = session.Project.Normalized();
+
+        t.Equal("Normalized() did not change the live document",
+            live, ProjectStore.Serialize(session.Project));
+
+        // Damaging the returned copy must be impossible to observe through the session or its history.
+        copy.Tracks.Clear();
+        copy.Assets.Clear();
+        t.Equal("a gutted copy leaves the live document intact",
+            live, ProjectStore.Serialize(session.Project));
+
+        t.Assert("undo still available", session.Undo(out _), "true", "false");
+        t.Equal("undo restores the exact previous state", states[1], ProjectStore.Serialize(session.Project));
+        t.Assert("undo again", session.Undo(out _), "true", "false");
+        t.Equal("undo restores the original state", states[0], ProjectStore.Serialize(session.Project));
+        t.Assert("redo", session.Redo(out _), "true", "false");
+        t.Equal("redo restores the exact state", states[1], ProjectStore.Serialize(session.Project));
+
+        // Reordering happens on a copy and renumbers layers there only.
+        var shuffled = session.Project.Clone();
+        shuffled.Tracks.Reverse();
+        for (var i = 0; i < shuffled.Tracks.Count; i++)
+        {
+            shuffled.Tracks[i] = new Track
+            {
+                Id = shuffled.Tracks[i].Id, Name = shuffled.Tracks[i].Name, Kind = shuffled.Tracks[i].Kind,
+                Index = shuffled.Tracks.Count - 1 - i, Muted = shuffled.Tracks[i].Muted,
+                Hidden = shuffled.Tracks[i].Hidden, Locked = shuffled.Tracks[i].Locked, Clips = shuffled.Tracks[i].Clips,
+            };
+        }
+
+        var normalized = shuffled.Normalized();
+        t.Equal("normalized layers are contiguous", "0,1",
+            string.Join(",", normalized.Tracks.Select(x => x.Index)));
+        t.Equal("the source keeps its own layer values", "1,0",
+            string.Join(",", shuffled.Tracks.Select(x => x.Index)));
+        t.Equal("the session document was never involved", states[1], ProjectStore.Serialize(session.Project));
     }
 
     private static void SampleProject(Ctx t)

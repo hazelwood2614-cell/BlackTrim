@@ -1,0 +1,475 @@
+using System.Globalization;
+using ReaVideoTrim.Timeline;
+
+namespace ReaVideoTrim.Rendering;
+
+/// <summary>One ffmpeg input: a clip read from a source offset for the length of one segment.</summary>
+public sealed record LaneInput(
+    int InputIndex,
+    string ClipId,
+    string AssetId,
+    string AssetPath,
+    int TrackIndex,
+    long SourceOffsetUs,
+    long ReadUs,
+    bool IsVideo,
+    bool IsAudio,
+    bool HasAudio);
+
+/// <summary>One rendered run: exactly <see cref="FrameCount"/> video frames and one audio stream.</summary>
+public sealed record RenderSegment(
+    int Index,
+    long StartUs,
+    long EndUs,
+    int StartFrame,
+    int EndFrame,
+    bool IsGap,
+    IReadOnlyList<LaneInput> VideoLanes,
+    IReadOnlyList<LaneInput> AudioLanes)
+{
+    public int FrameCount => EndFrame - StartFrame;
+
+    public long DurationUs => EndUs - StartUs;
+}
+
+public sealed class RenderPlan
+{
+    public List<string> Arguments { get; } = new();
+
+    public string FilterComplex { get; set; } = string.Empty;
+
+    public List<LaneInput> Inputs { get; } = new();
+
+    public List<RenderSegment> Segments { get; } = new();
+
+    public long TotalFrames { get; set; }
+
+    public long DurationUs { get; set; }
+
+    public int Width { get; set; }
+
+    public int Height { get; set; }
+
+    public int FpsNum { get; set; }
+
+    public int FpsDen { get; set; } = 1;
+
+    public double Fps => FpsDen > 0 ? (double)FpsNum / FpsDen : 0;
+
+    public string CommandLine => "\"" + FfmpegLocator.FfmpegPath + "\" " + string.Join(' ', Arguments.Select(Quote));
+
+    public static string Quote(string value) => value.Contains(' ') || value.Contains('"')
+        ? "\"" + value.Replace("\"", "\\\"") + "\""
+        : value;
+}
+
+/// <summary>
+/// Turns a project into one deterministic ffmpeg invocation.
+///
+/// The graph is built per *segment* (a run of frames with a constant composition), and every segment
+/// produces exactly its frame count before concat places it. That is what makes cuts frame-accurate:
+/// there is no timeline offset arithmetic inside a filter chain, no `enable` expression in seconds,
+/// and no float rounding at a boundary - position comes from concat order and from the integer frame
+/// counts the evaluator produced.
+///
+/// Video completeness: each lane is scaled to fit inside the canvas, padded with *transparent* pixels
+/// (so a smaller clip reveals the layers beneath rather than punching black bars), and trimmed or
+/// cloned to exactly the segment's frame count. A black base sits underneath, so black appears only
+/// where nothing contributes.
+///
+/// Audio: lanes are trimmed, resampled to 48 kHz stereo, given 5 ms fades to avoid clicks, summed with
+/// amix (normalize=0, so a single clip keeps its level), limited, and cut to the exact segment length.
+/// A segment with no audible lane gets real silence, not a reused buffer.
+/// </summary>
+public static class RenderPlanBuilder
+{
+    public const int DefaultAudioSampleRate = 48_000;
+
+    /// <summary>Beyond this many segments the single-invocation graph becomes impractical.</summary>
+    public const int MaxSegments = 300;
+
+    private const double AudioFadeSeconds = 0.005;
+
+    public static ProjectFile WithCanvas(ProjectFile project, int? width, int? height, int? fpsNum, int? fpsDen)
+    {
+        if (width is null && height is null && fpsNum is null)
+        {
+            return project;
+        }
+
+        var canvas = project.Canvas with
+        {
+            Width = width ?? project.Canvas.Width,
+            Height = height ?? project.Canvas.Height,
+            FpsNum = fpsNum ?? project.Canvas.FpsNum,
+            FpsDen = fpsDen ?? project.Canvas.FpsDen,
+        };
+
+        return new ProjectFile
+        {
+            SchemaVersion = project.SchemaVersion,
+            Id = project.Id,
+            Name = project.Name,
+            CreatedUtcUs = project.CreatedUtcUs,
+            ModifiedUtcUs = project.ModifiedUtcUs,
+            Canvas = canvas,
+            Assets = project.Assets,
+            Tracks = project.Tracks,
+        };
+    }
+
+    /// <summary>Builds the full-sequence plan. Throws <see cref="RenderPlanException"/> on refusals.</summary>
+    public static RenderPlan Build(ProjectFile project, ExportRequest request)
+    {
+        var errors = ProjectValidator.Validate(project).Where(i => i.Severity == ValidationSeverity.Error).ToList();
+        if (errors.Count > 0)
+        {
+            throw new RenderPlanException("invalid_project",
+                "the project is not valid, so it cannot be rendered: " + string.Join("; ", errors.Select(e => e.Message)));
+        }
+
+        var missing = SequenceEvaluator.MissingMedia(project);
+        if (missing.Count > 0)
+        {
+            throw new RenderPlanException("media_missing", string.Join("; ", missing.Select(m => m.Message)));
+        }
+
+        var totalFrames = SequenceEvaluator.TotalFrames(project);
+        if (totalFrames <= 0)
+        {
+            throw new RenderPlanException("empty_timeline", "the timeline has no whole frames to render");
+        }
+
+        var segments = SequenceEvaluator.Segments(project);
+        if (segments.Count > MaxSegments)
+        {
+            throw new RenderPlanException("too_many_segments",
+                $"this timeline needs {segments.Count} render segments; this build renders at most {MaxSegments}. " +
+                "Split it into shorter projects or place fewer clips.");
+        }
+
+        return BuildFromSegments(project, segments, totalFrames, request);
+    }
+
+    /// <summary>A single frame, composited exactly like the export, for frame comparisons and preview.</summary>
+    public static RenderPlan BuildFrame(ProjectFile project, long frameIndex, ExportRequest request)
+    {
+        var canvas = project.Canvas;
+        var totalFrames = SequenceEvaluator.TotalFrames(project);
+        if (frameIndex < 0 || frameIndex >= totalFrames)
+        {
+            throw new RenderPlanException("frame_out_of_range",
+                $"frame {frameIndex} is outside the sequence (0..{totalFrames - 1})");
+        }
+
+        var atUs = SequenceEvaluator.FrameStartUs(frameIndex, canvas);
+        var composition = SequenceEvaluator.Evaluate(project, atUs);
+        var segment = new TimelineSegment(atUs, SequenceEvaluator.FrameStartUs(frameIndex + 1, canvas),
+            (int)frameIndex, (int)frameIndex + 1, composition.VideoLayers, composition.AudioLayers);
+
+        return BuildFromSegments(project, new List<TimelineSegment> { segment }, 1, request, frameOnly: true);
+    }
+
+    private static RenderPlan BuildFromSegments(
+        ProjectFile project, List<TimelineSegment> segments, long totalFrames, ExportRequest request, bool frameOnly = false)
+    {
+        var canvas = project.Canvas;
+        var assets = project.Assets.ToDictionary(a => a.Id, StringComparer.Ordinal);
+        var plan = new RenderPlan
+        {
+            TotalFrames = totalFrames,
+            DurationUs = SequenceEvaluator.FrameStartUs(totalFrames, canvas),
+            Width = canvas.Width,
+            Height = canvas.Height,
+            FpsNum = canvas.FpsNum,
+            FpsDen = canvas.FpsDen,
+        };
+
+        var filters = new List<string>();
+        var inputIndex = 0;
+        var ci = CultureInfo.InvariantCulture;
+        var videoLabels = new List<string>();
+        var audioLabels = new List<string>();
+
+        foreach (var sourceSegment in segments)
+        {
+            var segmentIndex = plan.Segments.Count;
+            var frameCount = sourceSegment.FrameCount;
+            if (frameCount <= 0)
+            {
+                continue;
+            }
+
+            var segmentDurationUs = sourceSegment.EndUs - sourceSegment.StartUs;
+            var segmentSeconds = segmentDurationUs / 1_000_000.0;
+
+            // Inputs: one per contributing lane, read from the segment's source offset.
+            var videoLanes = new List<LaneInput>();
+            foreach (var layer in sourceSegment.VideoLayers.OrderBy(l => l.Track.Index).ThenBy(l => l.Clip.Id, StringComparer.Ordinal))
+            {
+                if (!assets.TryGetValue(layer.Clip.AssetId, out var asset))
+                {
+                    throw new RenderPlanException("unknown_asset", $"clip '{layer.Clip.Id}' references unknown asset '{layer.Clip.AssetId}'");
+                }
+
+                // Opacity is part of the evaluated composition but not yet of the project schema, and
+                // the render graph composites fully opaque layers. Refusing here means a future
+                // per-clip opacity cannot be silently ignored and then reported as rendered.
+                if (Math.Abs(layer.Opacity - 1.0) > 1e-9)
+                {
+                    throw new RenderPlanException("unsupported_effect",
+                        $"clip '{layer.Clip.Id}' declares opacity {layer.Opacity:0.###}; this build renders clips fully opaque");
+                }
+
+                var offset = layer.SourceTimeUs;
+                var readUs = Math.Min(segmentDurationUs + 2 * FrameUs(canvas), Math.Max(0, asset.DurationUs - offset));
+                var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
+                    offset, readUs, IsVideo: true, IsAudio: false, HasAudio: asset.HasAudio);
+                videoLanes.Add(lane);
+                plan.Inputs.Add(lane);
+                AddInput(plan, offset, readUs, asset.Path);
+                inputIndex++;
+            }
+
+            // A still frame has no audio stream at all. Building the audio half of the graph and then
+            // not mapping it makes ffmpeg reject the graph ("concat has output 1 (aout) unconnected"),
+            // so the frame path builds a video-only graph instead of an export graph with a dangling
+            // output.
+            var audioLanes = new List<LaneInput>();
+            foreach (var layer in frameOnly
+                ? Enumerable.Empty<ActiveLayer>()
+                : sourceSegment.AudioLayers.OrderBy(l => l.Track.Index).ThenBy(l => l.Clip.Id, StringComparer.Ordinal))
+            {
+                if (!assets.TryGetValue(layer.Clip.AssetId, out var asset))
+                {
+                    throw new RenderPlanException("unknown_asset", $"clip '{layer.Clip.Id}' references unknown asset '{layer.Clip.AssetId}'");
+                }
+
+                // A lane already added as video reuses that input's audio stream when the clip carries
+                // audio; a standalone audio clip gets its own input.
+                var existing = videoLanes.FirstOrDefault(v => v.ClipId == layer.Clip.Id);
+                if (existing is not null)
+                {
+                    audioLanes.Add(existing with { IsVideo = false, IsAudio = true });
+                    continue;
+                }
+
+                var offset = layer.SourceTimeUs;
+                var readUs = Math.Min(segmentDurationUs + 2 * FrameUs(canvas), Math.Max(0, asset.DurationUs - offset));
+                var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
+                    offset, readUs, IsVideo: false, IsAudio: true, HasAudio: asset.HasAudio);
+                audioLanes.Add(lane);
+                plan.Inputs.Add(lane);
+                AddInput(plan, offset, readUs, asset.Path);
+                inputIndex++;
+            }
+
+            // Black base for this segment.
+            AddColorInput(plan, canvas, segmentDurationUs);
+            var baseInput = inputIndex;
+            inputIndex++;
+            filters.Add($"[{baseInput}:v]trim=end_frame={frameCount},setpts=PTS-STARTPTS[base{segmentIndex}]");
+
+            var current = $"base{segmentIndex}";
+            var laneIndex = 0;
+            foreach (var lane in videoLanes)
+            {
+                var label = $"v{segmentIndex}_{laneIndex}";
+                // format=rgba must precede pad: padding with a transparent colour into a yuv frame
+                // would silently become opaque black and hide the layer underneath.
+                filters.Add(string.Format(ci,
+                    "[{0}:v]fps={1}/{2},scale={3}:{4}:force_original_aspect_ratio=decrease:force_divisible_by=2," +
+                    "format=rgba,pad={3}:{4}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,setsar=1," +
+                    "trim=end_frame={5},setpts=PTS-STARTPTS," +
+                    "tpad=stop_mode=clone:stop_duration={6},trim=end_frame={5},setpts=PTS-STARTPTS[{7}]",
+                    lane.InputIndex, plan.FpsNum, plan.FpsDen, plan.Width, plan.Height,
+                    frameCount, (frameCount / plan.Fps).ToString("0.000000", ci), label));
+
+                var next = $"o{segmentIndex}_{laneIndex}";
+                filters.Add($"[{current}][{label}]overlay=0:0:format=auto:shortest=0[{next}]");
+                current = next;
+                laneIndex++;
+            }
+
+            var videoLabel = $"vseg{segmentIndex}";
+            filters.Add($"[{current}]format=yuv420p,trim=end_frame={frameCount},setpts=PTS-STARTPTS[{videoLabel}]");
+            videoLabels.Add(videoLabel);
+
+            var audioLabel = $"aseg{segmentIndex}";
+            if (frameOnly)
+            {
+                // nothing to build; the concat below carries video only
+            }
+            else if (audioLanes.Count == 0)
+            {
+                filters.Add(string.Format(ci,
+                    "anullsrc=r={0}:cl=stereo,atrim=end={1},asetpts=PTS-STARTPTS[{2}]",
+                    DefaultAudioSampleRate, segmentSeconds.ToString("0.000000", ci), audioLabel));
+            }
+            else
+            {
+                var laneLabels = new List<string>();
+                var ai = 0;
+                foreach (var lane in audioLanes)
+                {
+                    var label = $"a{segmentIndex}_{ai}";
+                    var fadeIn = segmentSeconds > 4 * AudioFadeSeconds ? AudioFadeSeconds : 0;
+                    var fadeOutStart = Math.Max(0, segmentSeconds - AudioFadeSeconds);
+                    var fades = fadeIn > 0
+                        ? string.Format(ci, ",afade=t=in:st=0:d={0},afade=t=out:st={1}:d={0}",
+                            fadeIn.ToString("0.000000", ci), fadeOutStart.ToString("0.000000", ci))
+                        : string.Empty;
+
+                    filters.Add(string.Format(ci,
+                        "[{0}:a]atrim=start=0:end={1},asetpts=PTS-STARTPTS,aresample={2}," +
+                        "aformat=sample_fmts=fltp:channel_layouts=stereo{3},atrim=end={1},asetpts=PTS-STARTPTS[{4}]",
+                        lane.InputIndex, segmentSeconds.ToString("0.000000", ci), DefaultAudioSampleRate, fades, label));
+                    laneLabels.Add(label);
+                    ai++;
+                }
+
+                var inputs = string.Concat(laneLabels.Select(l => $"[{l}]"));
+                filters.Add(string.Format(ci,
+                    "{0}amix=inputs={1}:duration=longest:normalize=0:dropout_transition=0,alimiter=limit=0.95," +
+                    "atrim=end={2},asetpts=PTS-STARTPTS[{3}]",
+                    inputs, laneLabels.Count, segmentSeconds.ToString("0.000000", ci), audioLabel));
+            }
+
+            if (!frameOnly)
+            {
+                audioLabels.Add(audioLabel);
+            }
+
+            plan.Segments.Add(new RenderSegment(segmentIndex, sourceSegment.StartUs, sourceSegment.EndUs,
+                sourceSegment.StartFrame, sourceSegment.EndFrame, videoLanes.Count == 0, videoLanes, audioLanes));
+        }
+
+        if (plan.Segments.Count == 0)
+        {
+            throw new RenderPlanException("empty_timeline", "no renderable segments were produced");
+        }
+
+        var concatInputs = new System.Text.StringBuilder();
+        for (var i = 0; i < videoLabels.Count; i++)
+        {
+            concatInputs.Append($"[{videoLabels[i]}]");
+            if (!frameOnly)
+            {
+                concatInputs.Append($"[{audioLabels[i]}]");
+            }
+        }
+
+        filters.Add(frameOnly
+            ? $"{concatInputs}concat=n={videoLabels.Count}:v=1:a=0[vout]"
+            : $"{concatInputs}concat=n={videoLabels.Count}:v=1:a=1[vout][aout]");
+        plan.FilterComplex = string.Join(";", filters);
+
+        // Deterministic argument order; nothing here depends on wall-clock time.
+        var args = plan.Arguments;
+        args.Add("-hide_banner");
+        args.Add("-nostdin");
+        args.Add("-y");
+        args.Add("-filter_complex");
+        args.Add(plan.FilterComplex);
+        args.Add("-map");
+        args.Add("[vout]");
+
+        if (frameOnly)
+        {
+            // A still frame shares the compositing graph with the export, so a frame grabbed for a
+            // test or the preview is the frame the render produces - not an approximation of it.
+            args.Add("-frames:v");
+            args.Add("1");
+            args.Add("-c:v");
+            args.Add("png");
+            args.Add("-pix_fmt");
+            args.Add("rgb24");
+            args.Add("-update");
+            args.Add("1");
+            args.Add("frame.png"); // replaced by the exporter with a real path
+            return plan;
+        }
+
+        args.Add("-map");
+        args.Add("[aout]");
+        args.Add("-c:v");
+        args.Add("libx264");
+        args.Add("-preset");
+        args.Add(request.Preset);
+        args.Add("-crf");
+        args.Add(request.Crf.ToString(ci));
+        args.Add("-pix_fmt");
+        args.Add("yuv420p");
+        args.Add("-r");
+        args.Add($"{plan.FpsNum}/{plan.FpsDen}");
+        // ffmpeg 9 removed -vsync; -fps_mode is its replacement.
+        args.Add("-fps_mode");
+        args.Add("cfr");
+        args.Add("-frames:v");
+        args.Add(totalFrames.ToString(ci));
+        args.Add("-t");
+        args.Add((plan.DurationUs / 1_000_000.0).ToString("0.000000", ci));
+        args.Add("-c:a");
+        args.Add("aac");
+        args.Add("-b:a");
+        args.Add(request.AudioBitrateKbps + "k");
+        args.Add("-ar");
+        args.Add(DefaultAudioSampleRate.ToString(ci));
+        args.Add("-ac");
+        args.Add("2");
+        args.Add("-movflags");
+        args.Add("+faststart");
+        args.Add("-progress");
+        args.Add("pipe:1");
+        args.Add("-nostats");
+        args.Add("output.mp4"); // replaced by the exporter with a real path
+
+        return plan;
+    }
+
+    private static void AddInput(RenderPlan plan, long offsetUs, long readUs, string path)
+    {
+        var ci = CultureInfo.InvariantCulture;
+        plan.Arguments.Add("-ss");
+        plan.Arguments.Add((offsetUs / 1_000_000.0).ToString("0.000000", ci));
+        plan.Arguments.Add("-t");
+        plan.Arguments.Add((readUs / 1_000_000.0).ToString("0.000000", ci));
+        plan.Arguments.Add("-i");
+        plan.Arguments.Add(path);
+    }
+
+    private static void AddColorInput(RenderPlan plan, CanvasSpec canvas, long durationUs)
+    {
+        var ci = CultureInfo.InvariantCulture;
+        plan.Arguments.Add("-f");
+        plan.Arguments.Add("lavfi");
+        plan.Arguments.Add("-t");
+        plan.Arguments.Add((durationUs / 1_000_000.0).ToString("0.000000", ci));
+        plan.Arguments.Add("-i");
+        plan.Arguments.Add($"color=c=black:s={canvas.Width}x{canvas.Height}:r={canvas.FpsNum}/{canvas.FpsDen}");
+    }
+
+    public static long FrameUs(CanvasSpec canvas) => TimelineMath.FrameDurationUs(canvas.FpsNum, canvas.FpsDen);
+}
+
+public sealed class RenderPlanException : Exception
+{
+    public RenderPlanException(string code, string message) : base(message)
+    {
+        Code = code;
+    }
+
+    public string Code { get; }
+}
+
+/// <summary>Requested output settings. Defaults match the single-clip exporter's quality.</summary>
+public sealed class ExportRequest
+{
+    public int Crf { get; init; } = 20;
+
+    public string Preset { get; init; } = "medium";
+
+    public int AudioBitrateKbps { get; init; } = 192;
+
+    public bool ValidateOutput { get; init; } = true;
+}

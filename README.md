@@ -7,7 +7,10 @@ reviewed workflow and stops there.
 Status: builds, runs, and exports a verified frame-accurate trim. The automated validation passes
 23 of 23 checks (see `reports/validation.json`). Milestone A of the multitrack work — the timeline
 document, editing engine, undo/redo, snapping and `.reatl` persistence — is implemented and covered by
-222 further checks; it has no UI yet, by design (see [docs/milestone-A.md](docs/milestone-A.md)).
+235 further checks (see [docs/milestone-A.md](docs/milestone-A.md)). Milestone B adds sequence
+evaluation, a deterministic multi-clip/multi-track render graph, sequence export and a project preview
+window, covered by 39 sequence checks and 11 window-driven preview checks (see
+[docs/milestone-B.md](docs/milestone-B.md)). The editing workspace itself is still Milestone C.
 
 ## Requirements
 
@@ -48,6 +51,24 @@ start "" "bin\Release\net10.0-windows\ReaVideoTrim.exe"
 Export always decodes and re-encodes. A stream copy can only cut on keyframes, so it could not honour
 an arbitrary start point; see `docs/parity.md` for the measurements behind that decision.
 
+## Multitrack projects
+
+```cmd
+run.cmd --preview-project samples\milestone-B-sequence.reatl
+```
+
+or, by hand:
+
+```cmd
+"src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe" --preview-project samples\milestone-B-sequence.reatl
+```
+
+**Open project…** loads any `.reatl`; the seek bar scrubs, **Play**/**Pause** run the sequence at the
+project's frame rate, and the header shows the proxy size and the timecode. The preview renders the
+project once into a 960-wide proxy using the export's own graph, so what it shows is what an export
+produces; the delay before playback is reported as `preparing preview…`. Preview playback is silent
+in this milestone.
+
 ## Non-interactive modes
 
 The window's own probe, frame-decode and export code is also reachable from a shell. Useful for
@@ -67,6 +88,16 @@ rem timeline projects (Milestone A)
 %EXE% --project-info     samples\milestone-A.reatl --report reports\project-info.json
 %EXE% --project-validate samples\milestone-A.reatl
 %EXE% --selftest --report reports\timeline-core.json
+%EXE% --benchmark --report reports\milestone-b-benchmark.json
+
+rem sequences (Milestone B)
+%EXE% --sequence-demo   samples\milestone-B-sequence.reatl --media-dir media\sequence
+%EXE% --sequence-info   samples\milestone-B-sequence.reatl --report reports\sequence-info.json
+%EXE% --sequence-eval   samples\milestone-B-sequence.reatl --at 3.0
+%EXE% --sequence-frame  samples\milestone-B-sequence.reatl --at 3.0 --out reports\frames\seq-3.000.png
+%EXE% --sequence-export samples\milestone-B-sequence.reatl --out media\out\sequence.mp4 ^
+       --log logs\sequence.ffmpeg.log --report reports\sequence-export.json
+%EXE% --sequence-proxy  samples\milestone-B-sequence.reatl --out media\out\proxy.mp4 --width 640
 ```
 
 Exit codes: `0` success, `2` usage error, `3` failure.
@@ -95,13 +126,24 @@ Outputs: `reports/validation.json` (machine readable), `logs/validate-<timestamp
 powershell -ExecutionPolicy Bypass -File tests\timeline-core.ps1
 ```
 
-Builds the app and runs the Milestone A suite (222 checks over the compiled classes: document
+Builds the app and runs the Milestone A suite (235 checks over the compiled classes: document
 invariants, every editing operation, undo/redo exactness, snapping in pixels, atomic save and
 corrupt/unsupported loads, plus a 300-operation randomized sequence). Outputs
 `reports/timeline-core.json` and `logs/timeline-core-<timestamp>.log`.
 
-The three older suites and this one all run against the freshly built executable and print the path
-they used; `tests\validate.ps1` and `tests\timeline-core.ps1` build first.
+```cmd
+powershell -ExecutionPolicy Bypass -File tests\sequence.ps1
+powershell -ExecutionPolicy Bypass -File tests\preview-verify.ps1
+```
+
+The Milestone B sequence suite generates its own media, builds the multitrack fixture, renders it
+twice and then measures the decoded result — PSNR against named source frames, pixel samples for the
+overlap/letterbox/gap cases, and band-limited audio levels with a positive control (`39` checks,
+`reports\sequence.json`). The preview suite opens the fixture in the real window, drags the seek bar,
+plays and pauses, and reads the picture back from window captures (`11` steps, `reports\preview.json`).
+
+All suites run against the freshly built executable and print the path they used; `tests\validate.ps1`
+and `tests\timeline-core.ps1` build first.
 
 ## Layout
 
@@ -123,11 +165,23 @@ src/ReaVideoTrim/     application source (WinForms, C#)
     TimelineMath.cs     microseconds <-> pixels, zoom, timecode
     ProjectStore.cs     .reatl load/save, atomic write
     ProjectSample.cs    sample project + --project-info view
-    TimelineSelfTest.cs the 222-check suite
+    SequenceEvaluator.cs composition at an instant, segments, frame maths
+    SequenceDemo.cs     the multitrack fixture + sequence JSON views
+    TimelineBenchmark.cs 1k/10k-clip benchmark
+    TimelineSelfTest.cs the 235-check suite
+  Rendering/          Milestone B renderer (no UI):
+    RenderPlan.cs       project -> one deterministic ffmpeg command
+    SequenceExporter.cs transactional render, read-back validation
+    SequencePreview.cs  preview proxy + frame access
+    SequencePlayer.cs   wall-clock paced playback queue
+  ProjectPreviewForm.cs project preview window
 media/                generated test clip and exported results
 samples/              example .reatl projects
+samples/demo/         the verified Milestone B export (demonstration video)
 tests/validate.ps1    automated end-to-end validation
 tests/timeline-core.ps1  Milestone A suite runner
+tests/sequence.ps1    Milestone B sequence suite (generates its own media)
+tests/preview-verify.ps1  window-driven preview verification
 reports/              validation JSON, extracted frames, reference frames
 logs/                 FFmpeg and validation logs
 analysis/             read-only CapCut evidence + REA evidence
@@ -146,6 +200,8 @@ docs/                 environment report, investigation, parity, baseline, miles
 - [docs/baseline.md](docs/baseline.md) — the frozen, verified Mission 001.5 baseline and backup.
 - [docs/milestone-A.md](docs/milestone-A.md) — the timeline document format, editing semantics,
   undo design, snapping rules, test results and limitations.
+- [docs/milestone-B.md](docs/milestone-B.md) — sequence evaluation, the render graph, compositing and
+  audio behaviour, the preview, benchmark numbers, test results and limitations.
 - [docs/mission002-design.md](docs/mission002-design.md) — the multitrack design and acceptance tests.
 
 ## Cleanup

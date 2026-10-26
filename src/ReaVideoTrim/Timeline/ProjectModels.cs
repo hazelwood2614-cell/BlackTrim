@@ -338,20 +338,25 @@ public sealed class ProjectFile
         return issues;
     }
 
-    /// <summary>Sorts tracks by layer and clips by start time, then renumbers the layers 0..n-1.</summary>
-    public void Normalize()
+    /// <summary>
+    /// Returns a copy with tracks ordered by layer, clips ordered by start time and layers renumbered
+    /// 0..n-1. It deliberately does NOT mutate <c>this</c>: undo history holds references to documents
+    /// that were current when an edit happened, so an in-place normalise could reorder a snapshot
+    /// behind the history's back and make a later undo restore something the user never saw.
+    /// </summary>
+    public ProjectFile Normalized()
     {
         var ordered = Tracks.OrderBy(t => t.Index).ThenBy(t => t.Id, StringComparer.Ordinal).ToList();
-        Tracks.Clear();
+        var tracks = new List<Track>(ordered.Count);
         for (var i = 0; i < ordered.Count; i++)
         {
             var track = ordered[i];
-            track.Clips.Sort((a, b) =>
-            {
-                var byStart = a.TimelineStartUs.CompareTo(b.TimelineStartUs);
-                return byStart != 0 ? byStart : string.CompareOrdinal(a.Id, b.Id);
-            });
-            Tracks.Add(new Track
+            var clips = track.Clips
+                .OrderBy(c => c.TimelineStartUs)
+                .ThenBy(c => c.Id, StringComparer.Ordinal)
+                .Select(c => c.Copy())
+                .ToList();
+            tracks.Add(new Track
             {
                 Id = track.Id,
                 Name = track.Name,
@@ -360,9 +365,21 @@ public sealed class ProjectFile
                 Muted = track.Muted,
                 Hidden = track.Hidden,
                 Locked = track.Locked,
-                Clips = track.Clips,
+                Clips = clips,
             });
         }
+
+        return new ProjectFile
+        {
+            SchemaVersion = SchemaVersion,
+            Id = Id,
+            Name = Name,
+            CreatedUtcUs = CreatedUtcUs,
+            ModifiedUtcUs = ModifiedUtcUs,
+            Canvas = Canvas with { },
+            Assets = Assets.Select(a => a.Clone()).ToList(),
+            Tracks = tracks,
+        };
     }
 }
 
@@ -436,6 +453,9 @@ public static class ProjectValidator
         }
 
         var assetIds = new HashSet<string>(StringComparer.Ordinal);
+        // Looked up once per asset, not once per clip: a linear search inside the clip loop made
+        // validation quadratic, which a 10 000-clip timeline cannot afford on every edit.
+        var assetsById = new Dictionary<string, MediaAsset>(StringComparer.Ordinal);
         foreach (var asset in project.Assets)
         {
             if (string.IsNullOrWhiteSpace(asset.Id))
@@ -448,6 +468,10 @@ public static class ProjectValidator
             {
                 issues.Add(new ValidationIssue(ValidationSeverity.Error, "duplicate_asset_id",
                     $"asset id '{asset.Id}' is used more than once", AssetId: asset.Id));
+            }
+            else
+            {
+                assetsById[asset.Id] = asset;
             }
 
             if (string.IsNullOrWhiteSpace(asset.Path))
@@ -538,7 +562,7 @@ public static class ProjectValidator
                         TrackId: track.Id, ClipId: clip.Id));
                 }
 
-                var asset = project.FindAsset(clip.AssetId);
+                assetsById.TryGetValue(clip.AssetId, out var asset);
                 if (asset is null)
                 {
                     issues.Add(new ValidationIssue(ValidationSeverity.Error, "unknown_asset",

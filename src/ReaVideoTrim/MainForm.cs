@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
+using ReaVideoTrim.Timeline;
 
 namespace ReaVideoTrim;
 
@@ -11,6 +12,7 @@ namespace ReaVideoTrim;
 public sealed class MainForm : Form
 {
     private readonly Button _btnImport = new() { Text = "Import Video...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
+    private readonly Button _btnPreviewProject = new() { Text = "Project preview...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
     private readonly Button _btnPlay = new() { Text = "Play", AutoSize = true, Padding = new Padding(10, 6, 10, 6), Enabled = false };
     private readonly Label _lblSource = new() { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Text = "No video imported yet.", AutoEllipsis = true };
     private readonly Label _lblPosition = new() { AutoSize = false, Width = 190, TextAlign = ContentAlignment.MiddleLeft, Text = "position: --" };
@@ -64,6 +66,7 @@ public sealed class MainForm : Form
         BuildLayout();
 
         _btnImport.Click += (_, _) => ImportVideo();
+        _btnPreviewProject.Click += (_, _) => OpenProjectPreview();
         _btnPlay.Click += (_, _) => TogglePlayback();
         _btnSetStart.Click += (_, _) => SetBoundary(fromPlayhead: true);
         _btnSetEnd.Click += (_, _) => SetBoundary(fromPlayhead: false);
@@ -102,6 +105,7 @@ public sealed class MainForm : Form
 
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
         toolbar.Controls.Add(_btnImport);
+        toolbar.Controls.Add(_btnPreviewProject);
         toolbar.Controls.Add(_btnPlay);
         _lblSource.Width = 380;
         toolbar.Controls.Add(_lblSource);
@@ -517,10 +521,40 @@ public sealed class MainForm : Form
         }
     }
 
+    /// <summary>
+    /// Opens the project preview. It is a separate window on purpose: Milestone B adds the ability to
+    /// *see* a sequence, not the editing workspace that Milestone C will build around it.
+    /// </summary>
+    private void OpenProjectPreview()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Open a timeline project",
+            Filter = "Timeline project (*.reatl)|*.reatl|All files (*.*)|*.*",
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var load = ProjectStore.Load(dialog.FileName);
+        if (!load.Ok || load.Project is null)
+        {
+            MessageBox.Show(this, load.Message ?? "The project could not be opened.",
+                "Cannot open project", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var preview = new ProjectPreviewForm(load.Project, load.Path);
+        preview.ShowDialog(this);
+    }
+
     private void SetBusy(bool busy)
     {
         _btnExport.Enabled = !busy && _info is not null;
         _btnImport.Enabled = !busy;
+        _btnPreviewProject.Enabled = !busy;
         _btnCancel.Enabled = busy;
         _btnPlay.Enabled = !busy && _info is not null;
         UseWaitCursor = busy;

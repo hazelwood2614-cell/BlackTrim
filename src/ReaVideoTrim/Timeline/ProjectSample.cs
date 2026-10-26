@@ -83,7 +83,7 @@ public static class ProjectSample
             },
         };
 
-        project.Normalize();
+        project = project.Normalized();
         var errors = ProjectValidator.Validate(project).Where(i => i.Severity == ValidationSeverity.Error).ToList();
         if (errors.Count > 0)
         {

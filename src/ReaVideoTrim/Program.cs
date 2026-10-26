@@ -16,7 +16,11 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal))
+        // The project preview is a GUI mode that also takes a switch, so it is matched before the
+        // console-mode branch; otherwise every "--" argument is treated as a command-line verb.
+        var previewProject = args.Length >= 2 && args[0].Equals("--preview-project", StringComparison.Ordinal);
+
+        if (!previewProject && args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal))
         {
             AttachConsole(-1);
             try
@@ -37,6 +41,22 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+
+        // Opens straight into the project preview, so a project can be launched from a shell or a
+        // shortcut without going through the single-clip window first.
+        if (previewProject)
+        {
+            var load = ReaVideoTrim.Timeline.ProjectStore.Load(args[1]);
+            if (!load.Ok || load.Project is null)
+            {
+                MessageBox.Show(load.Message ?? "The project could not be opened.",
+                    "REA Video Trim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return 1;
+            }
+
+            Application.Run(new ProjectPreviewForm(load.Project, load.Path));
+            return 0;
+        }
 
         try
         {

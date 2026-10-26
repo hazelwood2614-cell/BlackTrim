@@ -69,8 +69,7 @@ public static class TimelineEditor
             Clips = track.Clips.Select(c => c.Copy()).ToList(),
         });
 
-        next.Normalize();
-        return Validate(next);
+        return Validate(next.Normalized());
     }
 
     public static EditResult RemoveTrack(ProjectFile project, string trackId)
@@ -89,8 +88,7 @@ public static class TimelineEditor
         }
 
         next.Tracks.Remove(track);
-        next.Normalize();
-        return Validate(next);
+        return Validate(next.Normalized());
     }
 
     public static EditResult ReorderTrack(ProjectFile project, string trackId, int newIndex)

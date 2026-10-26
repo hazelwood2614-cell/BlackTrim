@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using ReaVideoTrim.Rendering;
 using ReaVideoTrim.Timeline;
 
 namespace ReaVideoTrim;
@@ -32,6 +33,13 @@ internal static class CommandLine
                 "--project-validate" => ProjectValidateMode(options),
                 "--project-sample" => ProjectSampleMode(options),
                 "--selftest" => SelfTestMode(options),
+                "--benchmark" => BenchmarkMode(options),
+                "--sequence-demo" => SequenceDemoMode(options),
+                "--sequence-info" => SequenceInfoMode(options),
+                "--sequence-eval" => SequenceEvalMode(options),
+                "--sequence-frame" => SequenceFrameMode(options),
+                "--sequence-export" => SequenceExportMode(options),
+                "--sequence-proxy" => SequenceProxyMode(options),
                 "--help" or "-h" or "--?" => Help(),
                 "--version" => Version(),
                 _ => Usage($"Unknown option '{args[0]}'."),
@@ -284,6 +292,192 @@ internal static class CommandLine
         return TimelineSelfTest.Run(Console.WriteLine, o.Value("--report"), o.Has("--verbose"));
     }
 
+    private static int BenchmarkMode(Options o)
+    {
+        var clips = o.Int("--clips", 0);
+        return TimelineBenchmark.Run(Console.WriteLine, o.Value("--report"), clips > 0 ? clips : null);
+    }
+
+    private static int SequenceDemoMode(Options o)
+    {
+        var outPath = o.Require("--sequence-demo");
+        var mediaDir = o.Value("--media-dir") ?? Path.Combine("media", "sequence");
+        var project = SequenceDemo.Create(mediaDir);
+        var saved = ProjectStore.Save(project, outPath);
+        var json = SequenceInfo.BuildJson(saved, Path.GetFullPath(outPath));
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        Console.WriteLine("saved: " + Path.GetFullPath(outPath));
+        return ExitOk;
+    }
+
+    private static int SequenceInfoMode(Options o)
+    {
+        var path = o.Require("--sequence-info");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            WriteReport(o, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                path = load.Path,
+                ok = false,
+                error_code = load.ErrorCode,
+                message = load.Message,
+            }, JsonOpts.Instance));
+            return ExitFailure;
+        }
+
+        var json = SequenceInfo.BuildJson(load.Project, load.Path);
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return ExitOk;
+    }
+
+    private static int SequenceEvalMode(Options o)
+    {
+        var path = o.Require("--sequence-eval");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        var atUs = o.Has("--at-us")
+            ? long.Parse(o.Value("--at-us") ?? "0", CultureInfo.InvariantCulture)
+            : TimelineMath.FromSeconds(o.Double("--at", 0));
+
+        var json = SequenceInfo.BuildEvaluationJson(load.Project, atUs);
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return ExitOk;
+    }
+
+    private static int SequenceFrameMode(Options o)
+    {
+        var path = o.Require("--sequence-frame");
+        var outPath = o.Require("--out");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        var project = ApplyCanvas(load.Project, o);
+
+        long frame;
+        if (o.Has("--frame"))
+        {
+            frame = o.Int("--frame", 0);
+        }
+        else
+        {
+            frame = SequenceEvaluator.FrameIndexAt(TimelineMath.FromSeconds(o.Double("--at", 0)), project.Canvas);
+        }
+
+        var exporter = new SequenceExporter();
+        var request = new ExportRequest { Crf = o.Int("--crf", 18), Preset = o.Value("--preset") ?? "medium" };
+        using var cancellation = new CancellationTokenSource();
+        var cancelAfter = o.Int("--cancel-after-ms", 0);
+        if (cancelAfter > 0)
+        {
+            cancellation.CancelAfter(cancelAfter);
+        }
+
+        var result = exporter.GrabFrame(project, frame, Path.GetFullPath(outPath), request,
+            o.Value("--log"), cancellation.Token);
+        var json = result.ToJson();
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return result.Success ? ExitOk : ExitFailure;
+    }
+
+    private static int SequenceExportMode(Options o)
+    {
+        var path = o.Require("--sequence-export");
+        var outPath = o.Require("--out");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            var failure = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                success = false,
+                error_code = load.ErrorCode,
+                error = load.Message,
+            }, JsonOpts.Instance);
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            WriteReport(o, failure);
+            return ExitFailure;
+        }
+
+        var project = ApplyCanvas(load.Project, o);
+        var request = new ExportRequest
+        {
+            Crf = o.Int("--crf", 20),
+            Preset = o.Value("--preset") ?? "medium",
+            AudioBitrateKbps = o.Int("--audio-bitrate", 192),
+        };
+
+        var exporter = new SequenceExporter();
+        exporter.ProgressChanged += f => Console.WriteLine($"progress={Math.Round(f * 100)}");
+        exporter.LogLine += line =>
+        {
+            if (!line.Contains("out_time", StringComparison.Ordinal))
+            {
+                Console.WriteLine("ffmpeg: " + line);
+            }
+        };
+
+        using var cancellation = new CancellationTokenSource();
+        var cancelAfterMs = o.Int("--cancel-after-ms", 0);
+        if (cancelAfterMs > 0)
+        {
+            Console.WriteLine($"cancel-after-ms: will cancel after {cancelAfterMs} ms");
+            cancellation.CancelAfter(cancelAfterMs);
+        }
+
+        var result = exporter.Export(project, Path.GetFullPath(outPath), request, o.Value("--log"), cancellation.Token);
+        var json = result.ToJson();
+        Console.WriteLine("---- sequence export result ----");
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return result.Success ? ExitOk : ExitFailure;
+    }
+
+    private static int SequenceProxyMode(Options o)
+    {
+        var path = o.Require("--sequence-proxy");
+        var outPath = o.Require("--out");
+        var width = o.Int("--width", 960);
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        var result = SequencePreview.PrepareTo(load.Project, width, Path.GetFullPath(outPath));
+        var json = result.ToJson();
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return result.Success ? ExitOk : ExitFailure;
+    }
+
+    /// <summary>Applies --width/--height/--fps overrides to the project's canvas.</summary>
+    private static ProjectFile ApplyCanvas(ProjectFile project, Options o)
+    {
+        var width = o.Int("--width", 0);
+        var height = o.Int("--height", 0);
+        var fps = o.Int("--fps", 0);
+        return RenderPlanBuilder.WithCanvas(project,
+            width > 0 ? width : null,
+            height > 0 ? height : null,
+            fps > 0 ? fps : null,
+            fps > 0 ? 1 : null);
+    }
+
     private static int Help()
     {
         Console.WriteLine("""
@@ -305,6 +499,21 @@ internal static class CommandLine
               --project-validate <file.reatl> [--report <json>]
               --project-sample <file.reatl> [--asset <video>]... [--report <json>]
               --selftest [--report <json>] [--verbose]
+              --benchmark [--clips <n>] [--report <json>]
+
+            Sequence rendering (Milestone B):
+              --sequence-demo <out.reatl> --media-dir <dir> [--report <json>]
+              --sequence-info <file.reatl> [--report <json>]
+              --sequence-eval <file.reatl> --at <s> | --at-us <us> [--report <json>]
+              --sequence-frame <file.reatl> --frame <n> | --at <s> --out <png>
+                       [--width <px>] [--height <px>] [--fps <n>] [--crf <n>]
+              --sequence-export <file.reatl> --out <mp4>
+                       [--width <px>] [--height <px>] [--fps <n>] [--crf <n>] [--preset <name>]
+                       [--audio-bitrate <kbps>] [--cancel-after-ms <n>] [--log <file>] [--report <json>]
+              --sequence-proxy <file.reatl> --out <mp4> [--width <px>] [--report <json>]
+
+            Interactive:
+              ReaVideoTrim.exe --preview-project <file.reatl>   open the project preview window
 
             ffmpeg/ffprobe are discovered on PATH; override with REA_FFMPEG_PATH / REA_FFPROBE_PATH.
             """);

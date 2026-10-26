@@ -68,18 +68,14 @@ public static class ProjectStore
     /// </summary>
     internal static string SerializeUncheckedForTests(ProjectFile project)
     {
-        var copy = project.Clone();
-        copy.Normalize();
-        return JsonSerializer.Serialize(copy, Options);
+        return JsonSerializer.Serialize(project.Normalized(), Options);
     }
 
     public static string Serialize(ProjectFile project)
     {
         ArgumentNullException.ThrowIfNull(project);
         // Normalize a copy: serializing must not reorder the caller's document behind its back.
-        var copy = project.Clone();
-        copy.Normalize();
-        return JsonSerializer.Serialize(copy, Options);
+        return JsonSerializer.Serialize(project.Normalized(), Options);
     }
 
     /// <summary>
@@ -161,8 +157,7 @@ public static class ProjectStore
                 string.Join("; ", errors.Select(e => e.Message)));
         }
 
-        parsed.Normalize();
-        return parsed;
+        return parsed.Normalized();
     }
 
     /// <summary>
@@ -190,9 +185,8 @@ public static class ProjectStore
             throw new ProjectFormatException("invalid_path", "the path has no directory: " + path);
         }
 
-        var toWrite = project.Clone();
+        var toWrite = project.Normalized();
         toWrite.ModifiedUtcUs = Math.Max(ProjectFile.NowUtcUs, project.CreatedUtcUs);
-        toWrite.Normalize();
         var json = JsonSerializer.Serialize(toWrite, Options);
 
         var tempPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];

@@ -13,6 +13,10 @@ logs/
 reports/frames/
 reports/reference/
 reports/playback/
+reports/sequence-frames/
+
+# Safety copy written next to a project when it is saved atomically
+*.reatl.bak
 
 # Windows / editor noise
 Thumbs.db

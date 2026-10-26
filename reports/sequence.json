@@ -1,0 +1,288 @@
+﻿{
+    "mission":  "mission002-milestoneB",
+    "generated":  "2026-10-26T16:42:33.9336382-05:00",
+    "result":  "PASS",
+    "passed":  39,
+    "failed":  0,
+    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "project":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-B-sequence.reatl",
+    "export":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\sequence-b-export.mp4",
+    "proxy":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\sequence-b-proxy.mp4",
+    "duration_s":  10,
+    "frames":  300,
+    "checks":  [
+                   {
+                       "Id":  "B00",
+                       "Description":  "The fixture media animates (marker and frame counter change over time)",
+                       "Expected":  "PSNR between 0.0 s and 2.0 s below 35 dB",
+                       "Actual":  "34.8 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B01",
+                       "Description":  "The fixture project evaluates to the planned timeline",
+                       "Expected":  "300 frames, 10.000 s, 8 segments, 1 gap segment, no missing media",
+                       "Actual":  "frames=300 duration_us=10000000 segments=8 gaps=1 missing=0",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B02",
+                       "Description":  "Segment frame counts partition the sequence exactly",
+                       "Expected":  "sum of segment frames = 300",
+                       "Actual":  "sum = 300",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B03",
+                       "Description":  "First frame belongs to the first clip",
+                       "Expected":  "c-a at frame 0",
+                       "Actual":  "c-a at frame 0",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B04",
+                       "Description":  "At 4.000 s the upper portrait clip survives the lower track ending",
+                       "Expected":  "c-c",
+                       "Actual":  "c-c",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B05",
+                       "Description":  "At 4.999 s the clip is still present, at 5.000 s the gap begins",
+                       "Expected":  "before=c-c; at 5.000 s no video; gap=True",
+                       "Actual":  "before=c-c; at5=\u0027\u0027; gap5=True",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B06",
+                       "Description":  "At 6.000 s the second clip starts",
+                       "Expected":  "c-b",
+                       "Actual":  "c-b",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B07",
+                       "Description":  "The last evaluated instant still belongs to the second clip",
+                       "Expected":  "c-b at frame 299",
+                       "Actual":  "c-b at frame 299",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B08",
+                       "Description":  "The hidden and muted track contributes neither video nor audio",
+                       "Expected":  "0 compositions contain c-d, as picture or as sound",
+                       "Actual":  "0 video hit(s), 0 audio hit(s)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B09",
+                       "Description":  "The sequence exports successfully",
+                       "Expected":  "exit 0, success=true, validated=true",
+                       "Actual":  "exit=0; success=True; validated=True; error=",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B10",
+                       "Description":  "Output duration matches the planned duration",
+                       "Expected":  "10.000 s +/- 0.05 s",
+                       "Actual":  "10.000 s",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B11",
+                       "Description":  "Output frame count is exact",
+                       "Expected":  "300 frames",
+                       "Actual":  "300 frames",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B12",
+                       "Description":  "Output resolution, video and audio codecs are as planned",
+                       "Expected":  "1920x1080, h264, aac",
+                       "Actual":  "1920x1080, h264, aac",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B13",
+                       "Description":  "First output frame is the source first frame, not a later one",
+                       "Expected":  "PSNR \u003e= 32 dB against source 0.0 s, clearly lower against source 2.0 s",
+                       "Actual":  "51.4 dB / 34.7 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B14",
+                       "Description":  "Last output frame is the last frame of the final clip",
+                       "Expected":  "PSNR \u003e= 28 dB against clip B at 3.966 s, and \u003e= 10 dB better than clip B at 2.966 s",
+                       "Actual":  "47.9 dB / 32.7 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B15",
+                       "Description":  "The upper layer is composited over the lower layer, which shows through beside it",
+                       "Expected":  "centre green (G dominant), left edge red (R dominant)",
+                       "Actual":  "centre=(0,126,0) left=(253,0,0)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B16",
+                       "Description":  "A portrait clip is letterboxed and the uncovered area is black",
+                       "Expected":  "centre green, side pixels near black",
+                       "Actual":  "centre=(0,126,0) side=(0,0,0)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B17",
+                       "Description":  "The hidden track contributes no pixels",
+                       "Expected":  "0 magenta samples in a 15-point grid",
+                       "Actual":  "0 magenta sample(s)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B18",
+                       "Description":  "A timeline gap renders as a black frame",
+                       "Expected":  "mean RGB \u003c 10 on every channel",
+                       "Actual":  "(0.0,0.0,0.0)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B19",
+                       "Description":  "The cut at 4.000 s lands on the right frame",
+                       "Expected":  "frame before: red at the left edge; frame after: black there",
+                       "Actual":  "before=(253,0,0) after=(0,0,0)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B20",
+                       "Description":  "The cut at 6.000 s changes from black to the second clip",
+                       "Expected":  "5.966 s black; 6.033 s centre blue",
+                       "Actual":  "mean before=(0.0,0.0,0.0); centre after=(0,0,254)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B21",
+                       "Description":  "Each clip carries its own tone at the right place",
+                       "Expected":  "440 Hz at 0.4 s, 880 Hz at 7.0 s (all \u003e -45 dB)",
+                       "Actual":  "440=-23.7 dB, 880=-23.7 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B22",
+                       "Description":  "Standalone audio-track clips are aligned to the timeline",
+                       "Expected":  "1000 Hz at 1.4 s and 1200 Hz at 6.4 s (all \u003e -45 dB)",
+                       "Actual":  "1000=-23.7 dB, 1200=-23.7 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B23",
+                       "Description":  "The muted track contributes no audio",
+                       "Expected":  "2 kHz \u003e= 25 dB below the same tone in the source clip, and below -45 dB",
+                       "Actual":  "source=-24.2 dB, export=-57.2 dB, separation=33.0 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B24",
+                       "Description":  "A gap is silent",
+                       "Expected":  "1000 Hz band below -60 dB inside 5.2-5.6 s",
+                       "Actual":  "-91.0 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B25",
+                       "Description":  "Two audible sources are mixed, not switched",
+                       "Expected":  "both 440 Hz and 1000 Hz above -45 dB at 2.4 s",
+                       "Actual":  "440=-23.8 dB, 1000=-23.8 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B26",
+                       "Description":  "Audio starts where the timeline says it does",
+                       "Expected":  "1000 Hz at least 20 dB lower before 1.000 s than after it",
+                       "Actual":  "before=-53.0 dB, after=-23.7 dB, separation=29.3 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B27",
+                       "Description":  "Seeking to a boundary with the export graph produces a frame",
+                       "Expected":  "all of 3.966, 4.000, 5.966, 6.000 s render",
+                       "Actual":  "3.966=ok, 4=ok, 5.966=ok, 6=ok",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B28",
+                       "Description":  "The single-frame render matches the exported video at the same instant",
+                       "Expected":  "PSNR \u003e= 30 dB",
+                       "Actual":  "57.0 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B29",
+                       "Description":  "A second export produces the same duration and frame count",
+                       "Expected":  "10.000 s and 300 frames again",
+                       "Actual":  "10.000 s, 300 frames",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B30",
+                       "Description":  "Repeated exports are visually identical",
+                       "Expected":  "PSNR \u003e= 40 dB between the two renders at 3.0 s",
+                       "Actual":  "99.0 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B31",
+                       "Description":  "The render graph is generated deterministically",
+                       "Expected":  "both runs log an identical ffmpeg command line",
+                       "Actual":  "identical=True; length=8882",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B32",
+                       "Description":  "The preview proxy renders at reduced size with the same duration",
+                       "Expected":  "exit 0, ~10.000 s",
+                       "Actual":  "exit=0; 10.000 s",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B33",
+                       "Description":  "The preview shows the same composition as the export",
+                       "Expected":  "PSNR \u003e= 26 dB (different resolution and encoder settings)",
+                       "Actual":  "33.6 dB",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B34",
+                       "Description":  "A missing asset is detected before rendering",
+                       "Expected":  "one media_missing entry naming does-not-exist.mp4",
+                       "Actual":  "count=1; asset \u0027asset-a\u0027 (does-not-exist.mp4) is not available: no file at C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\does-not-exist.mp4",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B35",
+                       "Description":  "An export with missing media is refused with an actionable error and no output",
+                       "Expected":  "exit 3, no file, error code media_missing",
+                       "Actual":  "exit=3; exists=False; error=media_missing: asset \u0027asset-a\u0027 (does-not-exist.mp4) is not available: no file at C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\does-not-exist.mp4",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B36",
+                       "Description":  "An invalid project is refused before rendering",
+                       "Expected":  "exit 3, no output file",
+                       "Actual":  "exit=3; exists=False",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B37",
+                       "Description":  "Cancelling an export leaves no output and no partial file",
+                       "Expected":  "exit 3, \"cancelled\", destination absent, 0 partial files",
+                       "Actual":  "exit=3; error=cancelled; dest=False; partials=0",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "B38",
+                       "Description":  "A failed render cannot damage an existing destination",
+                       "Expected":  "the render fails and the destination hash is unchanged",
+                       "Actual":  "exit=3; unchanged=True",
+                       "Pass":  true
+                   }
+               ]
+}
