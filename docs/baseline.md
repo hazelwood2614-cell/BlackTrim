@@ -9,8 +9,9 @@ still holds.
 | item | value |
 | --- | --- |
 | repository | `C:\Users\hazel\Downloads\REA VIDEO EDITOR POC` (local, no remote) |
-| baseline commit | `19039a1` — "Baseline the verified single-clip trim prototype before multitrack work" |
-| tag | `v0.1.0-mission001.5` |
+| first baseline commit | `19039a1` — "Baseline the verified single-clip trim prototype before multitrack work" |
+| verified commit | `9242635` — the state that passed all three suites in one run (adds the G09 test fix and refreshed evidence) |
+| tags | `v0.1.0-mission001.5` (19039a1), `v0.1.1-mission001.5-verified` (9242635) |
 | branch | `master` |
 | tracked | source, tests, tools, docs, analysis, small validation JSON, GUI screenshots |
 | ignored | `bin/`, `obj/`, `artifacts/`, `media/`, `logs/`, extracted frames under `reports/frames`, `reports/reference`, `reports/playback` |
