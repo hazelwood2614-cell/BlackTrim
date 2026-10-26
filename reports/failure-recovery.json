@@ -1,6 +1,6 @@
 ﻿{
     "mission":  "Mission 001.5 - failure recovery",
-    "generated":  "2026-10-26T15:29:55.6959004-05:00",
+    "generated":  "2026-10-26T15:33:50.8200033-05:00",
     "result":  "PASS",
     "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
     "passed":  9,
@@ -10,7 +10,7 @@
                        "id":  "F01",
                        "scenario":  "Import a path that does not exist",
                        "expected":  "non-zero exit, clear message, no crash dialog",
-                       "observed":  "exit=3 in 1.02s: ERROR: Source file not found: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\does-not-exist.mp4\r",
+                       "observed":  "exit=3 in 1.05s: ERROR: Source file not found: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\does-not-exist.mp4\r",
                        "pass":  true,
                        "note":  ""
                    },
@@ -18,7 +18,7 @@
                        "id":  "F02",
                        "scenario":  "Import a file that is not media",
                        "expected":  "non-zero exit with ffprobe\u0027s reason, no hang",
-                       "observed":  "exit=3 in 1.02s: ERROR: ffprobe could not read the file (exit 1): C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\not-a-video.txt: Invalid data found when processing input\r",
+                       "observed":  "exit=3 in 1.03s: ERROR: ffprobe could not read the file (exit 1): C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\not-a-video.txt: Invalid data found when processing input\r",
                        "pass":  true,
                        "note":  ""
                    },
@@ -26,7 +26,7 @@
                        "id":  "F03",
                        "scenario":  "Export where end is before start",
                        "expected":  "usage error (exit 2), no output written",
-                       "observed":  "exit=2 in 1.02s: ERROR: --end (5) must be greater than --start (12).\r; file created=False",
+                       "observed":  "exit=2 in 1.09s: ERROR: --end (5) must be greater than --start (12).\r; file created=False",
                        "pass":  true,
                        "note":  ""
                    },
@@ -42,7 +42,7 @@
                        "id":  "F05",
                        "scenario":  "Export into a protected directory",
                        "expected":  "failure with an OS reason, no file created, no temp left",
-                       "observed":  "exit=3 in 1.02s; file=False; error=ffmpeg: [stderr] [out#0/mp4 @ 0000027ad2e9fa80] Error opening output C:\\Windows\\System32\\.rea-must-not-exist.partial-06e6250c.mp4: Permission denied\r",
+                       "observed":  "exit=3 in 1.03s; file=False; error=ffmpeg: [stderr] [out#0/mp4 @ 0000016b86ed0a00] Error opening output C:\\Windows\\System32\\.rea-must-not-exist.partial-e44e93bb.mp4: Permission denied\r",
                        "pass":  true,
                        "note":  ""
                    },
@@ -50,7 +50,7 @@
                        "id":  "F06",
                        "scenario":  "Cancel an export part way through",
                        "expected":  "exit 3, \"cancelled\", no output file, no temp file, no surviving ffmpeg",
-                       "observed":  "exit=3 in 3.04s; cancelled=True; output=False; temps=0; ffmpeg left=0",
+                       "observed":  "exit=3 in 3.03s; cancelled=True; output=False; temps=0; ffmpeg left=0",
                        "pass":  true,
                        "note":  ""
                    },
@@ -74,7 +74,7 @@
                        "id":  "F09",
                        "scenario":  "Close the window during preview playback",
                        "expected":  "process exits promptly with code 0, decoder stopped, no orphan window",
-                       "observed":  "decoder running before close=1; closed=True in 110 ms; exit=0; ffmpeg left=0",
+                       "observed":  "decoder running before close=1; closed=True in 153 ms; exit=0; ffmpeg left=0",
                        "pass":  true,
                        "note":  ""
                    }
