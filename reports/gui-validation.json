@@ -1,0 +1,139 @@
+﻿{
+    "mission":  "Mission 001.5 - interactive GUI verification (UI Automation + synthesized mouse)",
+    "generated":  "2026-10-26T14:56:14.6471364-05:00",
+    "result":  "PASS",
+    "method":  "Windows UI Automation for element discovery and readback; BM_CLICK / WM_LBUTTONDOWN posted to each control for input; PrintWindow for window captures",
+    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\artifacts\\clean\\ReaVideoTrim.exe",
+    "source":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+    "screenshots":  [
+                        "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-01-launched.png",
+                        "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-02-imported.png",
+                        "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-03-playback.png",
+                        "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-04-export-complete.png",
+                        "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-05-exporting.png",
+                        "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-06-after-exports.png"
+                    ],
+    "passed":  17,
+    "failed":  0,
+    "steps":  [
+                  {
+                      "id":  "G01",
+                      "action":  "Application window appears and is automatable",
+                      "observed":  "title=\u0027REA Video Trim — Mission 001 proof of concept\u0027 class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027 pid=27680",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G02",
+                      "action":  "Window captured at launch",
+                      "observed":  "saved=C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-01-launched.png",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G03",
+                      "action":  "Import opens a real file dialog",
+                      "observed":  "title=\u0027Import a video\u0027",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G04",
+                      "action":  "Importing the test clip updates the window",
+                      "observed":  "test_20s.mp4  |  20.000 s  |  1280x720  |  30 fps  |  video h264  |  audio aac 48000 Hz x1",
+                      "pass":  true,
+                      "note":  "The label is read from the live window, not from a log line."
+                  },
+                  {
+                      "id":  "G05",
+                      "action":  "Window captured after import",
+                      "observed":  "saved=C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-02-imported.png",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G06",
+                      "action":  "Clicking the timeline seeks to the clicked position",
+                      "observed":  "25% -\u003e \u0027playhead 4.925 s / 20.000 s\u0027; 75% -\u003e \u0027playhead 15.075 s / 20.000 s\u0027",
+                      "pass":  true,
+                      "note":  "Expected about 5.0 s and 15.0 s on a 20 s clip; the strip maps x directly to time."
+                  },
+                  {
+                      "id":  "G07",
+                      "action":  "Play advances the playhead, Pause stops it",
+                      "observed":  "before=playhead 0.868 s / 20.000 s; during=playhead 3.168 s / 20.000 s; after pause=playhead 3.468 s / 20.000 s; 0.7 s later=playhead 3.468 s / 20.000 s",
+                      "pass":  true,
+                      "note":  "Playback is paced by ffmpeg -re, so about 1.8 s of wall time should advance the playhead by roughly that much."
+                  },
+                  {
+                      "id":  "G08",
+                      "action":  "Window captured during playback/pause",
+                      "observed":  "saved=C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-03-playback.png",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G09",
+                      "action":  "Typing exact start/end values updates the trim selection",
+                      "observed":  "selection: 5.000 – 12.000 s  (7.000 s)",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G10",
+                      "action":  "Export opens a real save dialog",
+                      "observed":  "title=\u0027Export the trimmed clip\u0027",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G11",
+                      "action":  "Export completes and reports success",
+                      "observed":  "Exported successfully.\n\nOutput: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\gui-trim_5-12.mp4\nDuration: 7.000 s (requested 7.000 s)\nVideo: h264 1280x720\nAudio: aac\nSize: 3.29 MiB in 1.1 s\nffmpeg log: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\artifacts\\clean\\logs\\export-20261026-145600.log",
+                      "pass":  true,
+                      "note":  "completion dialog captured: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-04-export-complete.png"
+                  },
+                  {
+                      "id":  "G12",
+                      "action":  "The GUI export produced a valid 7 s file",
+                      "observed":  "exists=True; duration=7.000 s; bytes=3449302",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G13",
+                      "action":  "Window stays responsive during export and blocks a second export",
+                      "observed":  "responding=True; status=\u0027exporting… 95%\u0027; export enabled=False; ui probe took 1343 ms",
+                      "pass":  true,
+                      "note":  "progress capture: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-05-exporting.png"
+                  },
+                  {
+                      "id":  "G14",
+                      "action":  "Second export completes with the requested duration",
+                      "observed":  "exists=True; duration=19.000 s",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G15",
+                      "action":  "Window captured after both exports",
+                      "observed":  "saved=C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-06-after-exports.png",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G16",
+                      "action":  "Window closes cleanly through the window manager",
+                      "observed":  "exited=True in 106 ms; exit code=0",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "G17",
+                      "action":  "No decoder process is left behind",
+                      "observed":  "ffmpeg processes=0",
+                      "pass":  true,
+                      "note":  ""
+                  }
+              ]
+}

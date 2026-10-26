@@ -1,0 +1,14 @@
+{
+  "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+  "file_size": 10125821,
+  "duration_s": 20,
+  "width": 1280,
+  "height": 720,
+  "frame_rate": 30,
+  "video_codec": "h264",
+  "pixel_format": "yuv420p",
+  "video_frames": 600,
+  "audio_codec": "aac",
+  "audio_sample_rate": 48000,
+  "audio_channels": 1
+}

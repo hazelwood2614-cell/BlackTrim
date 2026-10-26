@@ -1,0 +1,20 @@
+{
+  "success": false,
+  "exit_code": 0,
+  "source": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+  "output": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\protected.mp4",
+  "start_s": 2,
+  "end_s": 4,
+  "requested_duration_s": 2,
+  "actual_duration_s": 2,
+  "width": 1280,
+  "height": 720,
+  "frame_rate": 30,
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "output_bytes": 0,
+  "elapsed_ms": 396,
+  "ffmpeg_arguments": "\u0022ffmpeg.exe\u0022 -hide_banner -nostdin -y -ss 2.000000 -i \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4\u0022 -t 2.000000 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags \u002Bfaststart -progress pipe:1 -nostats \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\.protected.partial-5f14b802.mp4\u0022",
+  "error": "The export succeeded but the destination could not be replaced: Access to the path is denied.",
+  "warnings": []
+}

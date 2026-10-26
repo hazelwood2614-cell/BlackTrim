@@ -1,0 +1,10 @@
+c96c76bf4d697e37b0a9003ace839ebd9872b44024be085f276f7c18b3df38c0  15145 bytes  /c/Users/hazel/AppData/Local/CapCut/User Data/Projects/com.lveditor.draft/0614/draft_content.json
+220f269dfea174f711ec62797a81be1e87c55a0638fdef73cc5d7c1a39157472  21573 bytes  /c/Users/hazel/AppData/Local/CapCut/User Data/Projects/com.lveditor.draft/0615/draft_content.json
+4ed42704fea55c010e0755b4cb2d055e5e3b1dab00e3ed849c31aa3ec4463240  51099 bytes  /c/Users/hazel/AppData/Local/CapCut/User Data/Projects/com.lveditor.draft/0812/draft_content.json
+51f90abc80ac55fa5ba70666e342d7348a9856165145842b08c8bb3aedd7c3b7  4133 bytes  /c/Users/hazel/AppData/Local/CapCut/User Data/Projects/com.lveditor.draft/1024 (2)/draft_content.json
+93bab62ca35ea354a0400b2f160398f005e35b8732e2c21dfc5da96bf8cef9ca  89904 bytes  /c/Users/hazel/AppData/Local/CapCut/Apps/9.2.0.3931/CapCut.exe
+f8b744cd92ffe8ffecef1416c03b3411a01dff50caaeb71ee8f2fb6cce968c2b  472880 bytes  /c/Users/hazel/AppData/Local/CapCut/Apps/9.2.0.3931/ffmpeg.exe
+57ee145d58b6e3b5f827d7f539e500632ccbdf5e8da7ff5c752207bdcaedc2f1  468784 bytes  /c/Users/hazel/AppData/Local/CapCut/Apps/9.2.0.3931/ffmpeg.dll
+dab58183211fec0cfdd4a896093da75eb9a66775c3a90fba8d4061106b34a595  19722032 bytes  /c/Users/hazel/AppData/Local/CapCut/Apps/9.2.0.3931/avcodec-61.dll
+3b1fc1a9f7183d143022bc754597b339092c8d4e96d4380eb057fc5a2f8e2121  3366192 bytes  /c/Users/hazel/AppData/Local/CapCut/Apps/9.2.0.3931/avformat-61.dll
+ef994c95722434630666ebdf4d91a172a268aa5020c9272f7d272df1d2e8c10d  10125821 bytes  /c/Users/hazel/Downloads/REA VIDEO EDITOR POC/media/test_20s.mp4

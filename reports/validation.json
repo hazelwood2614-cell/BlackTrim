@@ -1,0 +1,200 @@
+﻿{
+    "mission":  "Mission 001 - CapCut import/trim/preview/export proof of concept",
+    "generated":  "2026-10-26T14:10:10.5707246-05:00",
+    "result":  "PASS",
+    "passed":  23,
+    "failed":  0,
+    "ffmpeg":  "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers\r",
+    "ffprobe":  "ffprobe version 9.0.2-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers\r",
+    "source":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+    "source_sha256":  "ef994c95722434630666ebdf4d91a172a268aa5020c9272f7d272df1d2e8c10d",
+    "output":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\trim_5-12.mp4",
+    "output_sha256":  "d3f1eeb8a3afc329cd341e9adb5ab87ecc3ab8ee14022bf9458a7b9123820001",
+    "log_file":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261026-140937.log",
+    "checks":  [
+                   {
+                       "id":  "T01",
+                       "description":  "FFmpeg and ffprobe are available",
+                       "expected":  "both on PATH",
+                       "actual":  "ffmpeg=True ffprobe=True",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "T02",
+                       "description":  "Application is built",
+                       "expected":  "ReaVideoTrim.exe exists",
+                       "actual":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "S01",
+                       "description":  "Source clip is 20 s, 1280x720, 30 fps, with audio",
+                       "expected":  "duration 20.000 s, 1280x720, 30/1 fps, 600 frames, aac audio",
+                       "actual":  "20.000 s, 1280x720, 30/1 fps, 600 frames, aac",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "I01",
+                       "description":  "Application imports the clip and reports its properties",
+                       "expected":  "exit 0 and matching width/height/duration",
+                       "actual":  "exit 0; 1280x720, 20.000 s",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "P0.000",
+                       "description":  "Preview frame at 0.000 s matches an independent decode",
+                       "expected":  "PSNR \u003e= 30 dB against ffmpeg output-side seek",
+                       "actual":  "PSNR 999.0 dB, 219282 bytes",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "P5.000",
+                       "description":  "Preview frame at 5.000 s matches an independent decode",
+                       "expected":  "PSNR \u003e= 30 dB against ffmpeg output-side seek",
+                       "actual":  "PSNR 999.0 dB, 246715 bytes",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "P8.000",
+                       "description":  "Preview frame at 8.000 s matches an independent decode",
+                       "expected":  "PSNR \u003e= 30 dB against ffmpeg output-side seek",
+                       "actual":  "PSNR 999.0 dB, 220170 bytes",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "P12.000",
+                       "description":  "Preview frame at 12.000 s matches an independent decode",
+                       "expected":  "PSNR \u003e= 30 dB against ffmpeg output-side seek",
+                       "actual":  "PSNR 999.0 dB, 219136 bytes",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "P19.900",
+                       "description":  "Preview frame at 19.900 s matches an independent decode",
+                       "expected":  "PSNR \u003e= 30 dB against ffmpeg output-side seek",
+                       "actual":  "PSNR 999.0 dB, 246534 bytes",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "P00",
+                       "description":  "Seeking works at every sampled timestamp",
+                       "expected":  "all of 0, 5, 8, 12, 19.9 s decode",
+                       "actual":  "all decoded",
+                       "pass":  true,
+                       "note":  "The 19.9 s probe is the one that would clamp to the last frame if the seek were off by a frame."
+                   },
+                   {
+                       "id":  "E01",
+                       "description":  "Export completes with exit code 0",
+                       "expected":  "exit 0",
+                       "actual":  "exit 0",
+                       "pass":  true,
+                       "note":  "ffmpeg log: logs\\export-5-12.ffmpeg.log"
+                   },
+                   {
+                       "id":  "E02",
+                       "description":  "Export produced a non-empty file",
+                       "expected":  "file exists and is \u003e 100 kB",
+                       "actual":  "3,449,302 bytes",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "V01",
+                       "description":  "Output duration is approximately 7 s",
+                       "expected":  "7.000 s +/- 0.05",
+                       "actual":  "7.000 s",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "V02",
+                       "description":  "Output frame count equals 7 s at 30 fps",
+                       "expected":  "210 frames",
+                       "actual":  "210 frames",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "V03",
+                       "description":  "Output resolution and video codec match the source",
+                       "expected":  "h264 1280x720",
+                       "actual":  "h264 1280x720",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "V04",
+                       "description":  "Output has one video stream and one AAC audio stream",
+                       "expected":  "video h264 + audio aac 48000 Hz",
+                       "actual":  "video h264; audio aac 48000 Hz 1 ch",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "V05",
+                       "description":  "Output decodes cleanly, every frame, no errors",
+                       "expected":  "ffmpeg exit 0 with empty error output",
+                       "actual":  "exit 0; errors: none",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "V06",
+                       "description":  "Output audio carries the 1 kHz tone (not silence)",
+                       "expected":  "mean_volume greater than -60 dB",
+                       "actual":  "mean_volume -21.1 dB",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "C01",
+                       "description":  "First output frame is the source frame at 5.000 s",
+                       "expected":  "PSNR \u003e= 30 dB (re-encode loss only)",
+                       "actual":  "PSNR 44.4 dB",
+                       "pass":  true,
+                       "note":  "Frame counter in the source reads FRAME 150 at 5.000 s."
+                   },
+                   {
+                       "id":  "C02",
+                       "description":  "Last output frame is the source frame at 11.967 s",
+                       "expected":  "PSNR \u003e= 30 dB (re-encode loss only)",
+                       "actual":  "PSNR 41.5 dB",
+                       "pass":  true,
+                       "note":  "Frame counter in the source reads FRAME 359 at 11.967 s; a keyframe-aligned copy would land on frame 360."
+                   },
+                   {
+                       "id":  "C03",
+                       "description":  "Output start is not keyframe-snapped to 4.000 s",
+                       "expected":  "PSNR \u003c 25 dB against the 4.000 s frame (i.e. a different frame)",
+                       "actual":  "PSNR 16.2 dB",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "A01",
+                       "description":  "Application-reported output matches ffprobe",
+                       "expected":  "duration and dimensions agree within 0.05 s",
+                       "actual":  "app 7.000 s 1280x720; ffprobe 7.000 s 1280x720",
+                       "pass":  true,
+                       "note":  ""
+                   },
+                   {
+                       "id":  "A02",
+                       "description":  "Application reported no warnings or errors",
+                       "expected":  "error empty, warnings empty",
+                       "actual":  "error=\u0027\u0027 warnings=0",
+                       "pass":  true,
+                       "note":  ""
+                   }
+               ]
+}

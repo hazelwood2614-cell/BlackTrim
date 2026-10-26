@@ -1,0 +1,12 @@
+{
+  "source": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+  "start_s": 5,
+  "frames_read": 30,
+  "frames_requested": 30,
+  "elapsed_s": 1.082,
+  "source_frame_rate": 30,
+  "measured_frame_rate": 27.717,
+  "first_frame_latency_s": 0.105,
+  "last_frame_at_s": 1.068,
+  "outdir": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\playback"
+}

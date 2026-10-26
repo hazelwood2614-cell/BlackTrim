@@ -1,0 +1,20 @@
+{
+  "success": false,
+  "exit_code": -2,
+  "source": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+  "output": "Q:\\no-such-drive\\out.mp4",
+  "start_s": 5,
+  "end_s": 12,
+  "requested_duration_s": 7,
+  "actual_duration_s": 0,
+  "width": 0,
+  "height": 0,
+  "frame_rate": 0,
+  "video_codec": "",
+  "audio_codec": "",
+  "output_bytes": 0,
+  "elapsed_ms": 59,
+  "ffmpeg_arguments": "\u0022ffmpeg.exe\u0022 -hide_banner -nostdin -y -ss 5.000000 -i \u0022C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4\u0022 -t 7.000000 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags \u002Bfaststart -progress pipe:1 -nostats Q:\\no-such-drive\\out.mp4",
+  "error": "ffmpeg exited with code -2. [out#0/mp4 @ 000002332601e440] Error opening output Q:\\no-such-drive\\out.mp4: No such file or directory | Error opening output file Q:\\no-such-drive\\out.mp4. | Error opening output files: No such file or directory",
+  "warnings": []
+}
