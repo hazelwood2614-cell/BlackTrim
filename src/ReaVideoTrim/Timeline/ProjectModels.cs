@@ -76,6 +76,13 @@ public sealed class MediaAsset
 
     [JsonIgnore] public string FileName => System.IO.Path.GetFileName(Path);
 
+    /// <summary>
+    /// The media list is drawn by hand but its items still reach UI Automation and logs as the object's
+    /// text, where the default was the type name for every row.
+    /// </summary>
+    public override string ToString() =>
+        $"{FileName} ({TimelineMath.FormatTimecode(DurationUs)}, {Width}x{Height})";
+
     public MediaAsset Clone() => (MediaAsset)MemberwiseClone();
 
     /// <summary>

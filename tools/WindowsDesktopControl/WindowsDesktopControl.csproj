@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>wdc</AssemblyName>
+    <RootNamespace>WindowsDesktopControl</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The process sets per-monitor-v2 DPI awareness itself at startup (see Program.Main),
+         so no manifest-level DPI setting is used: the runtime call is part of what is verified. -->
+  </PropertyGroup>
+
+</Project>

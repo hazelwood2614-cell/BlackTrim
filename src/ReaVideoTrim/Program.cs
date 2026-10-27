@@ -20,7 +20,12 @@ internal static class Program
         // console-mode branch; otherwise every "--" argument is treated as a command-line verb.
         var previewProject = args.Length >= 2 && args[0].Equals("--preview-project", StringComparison.Ordinal);
 
-        if (!previewProject && args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal))
+        // The editing workspace opens on a project (existing or to be created) and imports the media
+        // listed after it, so it can be launched straight into a session from a shell or a shortcut.
+        //   --workspace <project.reatl> [media ...]
+        var workspace = args.Length >= 1 && args[0].Equals("--workspace", StringComparison.Ordinal);
+
+        if (!previewProject && !workspace && args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal))
         {
             AttachConsole(-1);
             try
@@ -55,6 +60,14 @@ internal static class Program
             }
 
             Application.Run(new ProjectPreviewForm(load.Project, load.Path));
+            return 0;
+        }
+
+        if (workspace)
+        {
+            var projectPath = args.Length >= 2 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
+            var media = args.Skip(projectPath is null ? 1 : 2).Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
+            Application.Run(new ReaVideoTrim.Ui.WorkspaceForm(projectPath, media));
             return 0;
         }
 

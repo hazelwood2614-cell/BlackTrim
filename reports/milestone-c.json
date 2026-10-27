@@ -1,0 +1,88 @@
+﻿{
+    "milestone":  "C - professional editing workspace",
+    "stamp":  "20261026-203855",
+    "exe":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "exe_written":  "2026-10-26T20:15:11.8836964-05:00",
+    "passed":  7,
+    "failed":  0,
+    "result":  "PASS",
+    "steps":  [
+                  {
+                      "Step":  "build (release)",
+                      "Passed":  true,
+                      "Seconds":  1.2,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "desktop-control health check",
+                      "Passed":  true,
+                      "Seconds":  5.7,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "phase A: import + place clips",
+                      "Passed":  true,
+                      "Seconds":  200.5,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "phase B: reload + edit + export",
+                      "Passed":  true,
+                      "Seconds":  282.1,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "phase C: seek + window sizes",
+                      "Passed":  true,
+                      "Seconds":  112.4,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "window resize",
+                      "Passed":  true,
+                      "Seconds":  28.5,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "validate the exported video",
+                      "Passed":  true,
+                      "Seconds":  0.4,
+                      "Error":  ""
+                  }
+              ],
+    "export":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\demo\\milestone-C-workspace-demo.mp4",
+    "screenshots":  [
+                        "ws-01-launched.png",
+                        "ws-02-empty.png",
+                        "ws-03-imported.png",
+                        "ws-03a-import-dialog-seqA_1280x720_red.png",
+                        "ws-03a-import-dialog-seqB_854x480_blue.png",
+                        "ws-03a-import-dialog-seqC_480x640_green.png",
+                        "ws-03a-import-dialog.png",
+                        "ws-04-three-clips.png",
+                        "ws-05-reloaded.png",
+                        "ws-06-playing.png",
+                        "ws-06a-playing-1s.png",
+                        "ws-06b-playing-2s.png",
+                        "ws-07-moved.png",
+                        "ws-08-trimmed.png",
+                        "ws-09-split.png",
+                        "ws-10-undone.png",
+                        "ws-11-redone.png",
+                        "ws-12-exported.png",
+                        "ws-13-seek-0s-start.png",
+                        "ws-13-seek-10s5-V1V2.png",
+                        "ws-13-seek-1s-V1-only.png",
+                        "ws-13-seek-4s-V1-only.png",
+                        "ws-13-seek-7s-V1V2.png",
+                        "ws-14-final.png",
+                        "ws-15-window-default.png",
+                        "ws-15-window-min.png",
+                        "ws-15-window-small.png",
+                        "ws-15-window-wide.png",
+                        "ws-crop-inspector.png",
+                        "ws-crop-media.png",
+                        "ws-crop-monitor.png",
+                        "ws-crop-timeline.png"
+                    ]
+}

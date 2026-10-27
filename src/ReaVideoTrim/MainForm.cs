@@ -13,6 +13,7 @@ public sealed class MainForm : Form
 {
     private readonly Button _btnImport = new() { Text = "Import Video...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
     private readonly Button _btnPreviewProject = new() { Text = "Project preview...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
+    private readonly Button _btnWorkspace = new() { Text = "Editing workspace...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
     private readonly Button _btnPlay = new() { Text = "Play", AutoSize = true, Padding = new Padding(10, 6, 10, 6), Enabled = false };
     private readonly Label _lblSource = new() { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Text = "No video imported yet.", AutoEllipsis = true };
     private readonly Label _lblPosition = new() { AutoSize = false, Width = 190, TextAlign = ContentAlignment.MiddleLeft, Text = "position: --" };
@@ -67,6 +68,7 @@ public sealed class MainForm : Form
 
         _btnImport.Click += (_, _) => ImportVideo();
         _btnPreviewProject.Click += (_, _) => OpenProjectPreview();
+        _btnWorkspace.Click += (_, _) => OpenWorkspace();
         _btnPlay.Click += (_, _) => TogglePlayback();
         _btnSetStart.Click += (_, _) => SetBoundary(fromPlayhead: true);
         _btnSetEnd.Click += (_, _) => SetBoundary(fromPlayhead: false);
@@ -106,6 +108,7 @@ public sealed class MainForm : Form
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
         toolbar.Controls.Add(_btnImport);
         toolbar.Controls.Add(_btnPreviewProject);
+        toolbar.Controls.Add(_btnWorkspace);
         toolbar.Controls.Add(_btnPlay);
         _lblSource.Width = 380;
         toolbar.Controls.Add(_lblSource);
@@ -548,6 +551,17 @@ public sealed class MainForm : Form
 
         using var preview = new ProjectPreviewForm(load.Project, load.Path);
         preview.ShowDialog(this);
+    }
+
+    /// <summary>
+    /// Opens the Milestone C editing workspace. It starts on a new project (the workspace imports
+    /// media, edits, previews and exports on its own) and is modal so the single-clip window and the
+    /// workspace cannot both drive one export at a time.
+    /// </summary>
+    private void OpenWorkspace()
+    {
+        using var workspace = new ReaVideoTrim.Ui.WorkspaceForm(null, Array.Empty<string>());
+        workspace.ShowDialog(this);
     }
 
     private void SetBusy(bool busy)

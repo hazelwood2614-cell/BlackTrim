@@ -157,6 +157,39 @@ public static class TimelineEditor
         return Validate(next);
     }
 
+    // ------------------------------------------------------------------ media
+
+    /// <summary>
+    /// Registers an imported file in the document. Kept here rather than in the window so the
+    /// duplicate-id rule and the validation step are the same ones every other edit goes through.
+    /// </summary>
+    public static EditResult AddAsset(ProjectFile project, MediaAsset asset)
+    {
+        if (string.IsNullOrWhiteSpace(asset.Id))
+        {
+            return EditResult.Fail("invalid_value", "the asset needs a non-empty id");
+        }
+
+        var next = project.Clone();
+        if (next.FindAsset(asset.Id) is not null)
+        {
+            return EditResult.Fail("duplicate_asset_id", $"an asset with id '{asset.Id}' already exists");
+        }
+
+        if (string.IsNullOrWhiteSpace(asset.Path))
+        {
+            return EditResult.Fail("missing_asset_path", $"asset '{asset.Id}' has no path");
+        }
+
+        if (asset.DurationUs <= 0)
+        {
+            return EditResult.Fail("invalid_asset_duration", $"asset '{asset.Id}' has duration {asset.DurationUs} us");
+        }
+
+        next.Assets.Add(asset.Clone());
+        return Validate(next);
+    }
+
     // ------------------------------------------------------------------ clips
 
     public static EditResult AddClip(ProjectFile project, TimelineClip clip)

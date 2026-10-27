@@ -10,7 +10,10 @@ document, editing engine, undo/redo, snapping and `.reatl` persistence — is im
 235 further checks (see [docs/milestone-A.md](docs/milestone-A.md)). Milestone B adds sequence
 evaluation, a deterministic multi-clip/multi-track render graph, sequence export and a project preview
 window, covered by 39 sequence checks and 11 window-driven preview checks (see
-[docs/milestone-B.md](docs/milestone-B.md)). The editing workspace itself is still Milestone C.
+[docs/milestone-B.md](docs/milestone-B.md)). Milestone C adds the editing workspace — a media
+library, a program monitor, an inspector and an interactive multitrack timeline in one resizable
+dark window — verified by driving the real window with Windows input and UI Automation (see
+[docs/milestone-c.md](docs/milestone-c.md)).
 
 ## Requirements
 
@@ -50,6 +53,41 @@ start "" "bin\Release\net10.0-windows\ReaVideoTrim.exe"
 
 Export always decodes and re-encodes. A stream copy can only cut on keyframes, so it could not honour
 an arbitrary start point; see `docs/parity.md` for the measurements behind that decision.
+
+## Editing workspace (Milestone C)
+
+```cmd
+run.cmd --workspace samples\milestone-c\acceptance.reatl media\sequence\seqA_1280x720_red.mp4 ^
+        media\sequence\seqB_854x480_blue.mp4 media\sequence\seqC_480x640_green.mp4
+```
+
+or, by hand:
+
+```cmd
+"src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe" --workspace samples\milestone-c\acceptance.reatl
+```
+
+`--workspace <project.reatl>` opens the project (or creates the document at that path if it does not
+exist yet) and imports every file listed after it. **Editing workspace...** in the older window opens
+the same workspace on a new project.
+
+The window has four regions: a media library on the left, the program monitor in the middle, the
+inspector on the right, and the multitrack timeline underneath — all with draggable splitters.
+
+* **Media library** — select an asset for its poster and metadata, **Add to timeline** places it at the
+  playhead on the selected track. Double-clicking a row does the same.
+* **Timeline** — drag a clip to move it, drag within 7 px of either end to trim it; snap to clip edges,
+  ends and the playhead (hold Alt to defeat snapping); Ctrl+wheel zooms, wheel scrolls, **Fit** fits.
+  The view follows the sequence until you zoom or scroll by hand.
+* **Transport** — Space plays and pauses, Home/End jump to the ends, the arrow keys step one frame at
+  the project's rational frame rate, and the timecode reads `HH:MM:SS:FF / total`.
+* **Inspector** — exact start, in-point and length in seconds, plus per-track mute and hide switches
+  (mute affects the export's audio; hide affects the export's picture).
+* **Toolbar** — new / open / save (Ctrl+S), import (Ctrl+I), undo / redo (Ctrl+Z / Ctrl+Y), split at the
+  playhead (S), delete (Del) and **Export...** for the complete sequence.
+
+The timeline engine is untouched by this: the workspace calls `TimelineEditor` for every edit,
+`SequenceEvaluator` for the monitor and `SequenceExporter` for export.
 
 ## Multitrack projects
 
@@ -142,8 +180,24 @@ overlap/letterbox/gap cases, and band-limited audio levels with a positive contr
 `reports\sequence.json`). The preview suite opens the fixture in the real window, drags the seek bar,
 plays and pauses, and reads the picture back from window captures (`11` steps, `reports\preview.json`).
 
-All suites run against the freshly built executable and print the path they used; `tests\validate.ps1`
-and `tests\timeline-core.ps1` build first.
+```cmd
+tests\milestone-c.cmd
+```
+
+(equivalently `powershell -ExecutionPolicy Bypass -File tests\milestone-c.ps1`)
+
+The Milestone C acceptance run builds first, runs the desktop-control health check, then drives the
+real window through the whole workflow with Windows `SendInput` and UI Automation: import three files
+through the actual file dialog, place clips on two tracks, reload the project, play it, move and trim
+clips with drags, split, undo, redo, save, export through the Save dialog, seek across the sequence,
+resize the window, and finally verify the exported media with `ffprobe` plus a whole-file decode.
+It writes `reports/milestone-c.json`, `logs/milestone-c-<timestamp>.log` and the screenshots in
+`docs/workspace/`. The last run passed all 7 steps with no failures; the full-resolution captures
+stay in `reports/milestone-c/full/` (not committed) and the downscaled review copies in
+`docs/workspace/` are committed.
+
+All suites run against the freshly built executable and print the path they used; `tests\validate.ps1`,
+`tests\timeline-core.ps1` and `tests\milestone-c.ps1` build first.
 
 ## Layout
 
@@ -175,13 +229,30 @@ src/ReaVideoTrim/     application source (WinForms, C#)
     SequencePreview.cs  preview proxy + frame access
     SequencePlayer.cs   wall-clock paced playback queue
   ProjectPreviewForm.cs project preview window
+  Ui/                 Milestone C workspace (WinForms only, no editing rules):
+    UiTheme.cs          palette, fonts, flat buttons
+    WorkspaceForm.cs    the workspace window and its commands
+    TimelineCanvas.cs   ruler, tracks, clips, trim handles, snap, zoom, playhead
+    PreviewMonitor.cs   the program monitor
+    TimelinePreview.cs  frame decode for the monitor
+    MiniToggle.cs       the inspector's track switches
 media/                generated test clip and exported results
 samples/              example .reatl projects
-samples/demo/         the verified Milestone B export (demonstration video)
+samples/demo/         verified Milestone B and C exports (demonstration videos)
+samples/milestone-c/  the Milestone C acceptance project
 tests/validate.ps1    automated end-to-end validation
 tests/timeline-core.ps1  Milestone A suite runner
 tests/sequence.ps1    Milestone B sequence suite (generates its own media)
 tests/preview-verify.ps1  window-driven preview verification
+tests/milestone-c.ps1   Milestone C acceptance run (drives the real window)
+tools/                desktop-control toolchain used by the acceptance run:
+  DesktopTools.psm1     capture / input / UI Automation interface
+  WindowsDesktopControl the physical-pixel input + Desktop Duplication capture tool (C#)
+  uia-probe/            the UI Automation probe (C#)
+  TestApp/              the disposable target for the health check
+  Test-DesktopControlHealth.ps1  eight-check, non-destructive self-test
+  TOOLS.md              how to call the tools and read their results
+  workspace-visual/     the acceptance phases
 reports/              validation JSON, extracted frames, reference frames
 logs/                 FFmpeg and validation logs
 analysis/             read-only CapCut evidence + REA evidence
@@ -202,6 +273,10 @@ docs/                 environment report, investigation, parity, baseline, miles
   undo design, snapping rules, test results and limitations.
 - [docs/milestone-B.md](docs/milestone-B.md) — sequence evaluation, the render graph, compositing and
   audio behaviour, the preview, benchmark numbers, test results and limitations.
+- [docs/milestone-c.md](docs/milestone-c.md) — the workspace layout, interaction rules, acceptance
+  run, every defect found by looking at the running window, and the remaining limits.
+- [docs/desktop-control-feasibility.md](docs/desktop-control-feasibility.md) — the desktop-automation
+  audit: what is verified, what is partial, and what was missing at the time of the audit.
 - [docs/mission002-design.md](docs/mission002-design.md) — the multitrack design and acceptance tests.
 
 ## Cleanup
