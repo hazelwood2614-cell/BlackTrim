@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\preview-gap.wav",
+  "duration_s": 9,
+  "sample_rate": 48000,
+  "channels": 2,
+  "sample_frames": 432000,
+  "silent": false,
+  "elapsed_ms": 84.2,
+  "error": ""
+}

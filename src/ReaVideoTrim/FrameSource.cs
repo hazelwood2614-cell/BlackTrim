@@ -33,9 +33,45 @@ public sealed class FrameSource : IDisposable
     /// <summary>Decodes exactly one frame at the given source time and returns it.</summary>
     public static Bitmap? GrabFrame(MediaInfo info, double atSeconds, int thumbnailWidth = 0)
     {
+        var outWidth = info.Width;
+        var outHeight = info.Height;
+        string? videoFilter = null;
+        if (thumbnailWidth > 0 && thumbnailWidth < info.Width && info.Width > 0)
+        {
+            outHeight = (int)Math.Round(info.Height * (thumbnailWidth / (double)info.Width) / 2.0) * 2;
+            outWidth = thumbnailWidth;
+            videoFilter = $"scale={outWidth}:{outHeight}";
+        }
+
+        return GrabFrame(info, atSeconds, outWidth, outHeight, videoFilter);
+    }
+
+    /// <summary>
+    /// Decodes one frame scaled to exactly <paramref name="width"/> x <paramref name="height"/>. This is
+    /// the compositing path: the caller already decided the size with the shared layout, so the decode
+    /// must not re-derive one and land half a pixel away from the render.
+    /// </summary>
+    public static Bitmap? GrabFrame(MediaInfo info, double atSeconds, int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            return null;
+        }
+
+        return GrabFrame(info, atSeconds, width, height, $"scale={width}:{height}:flags=bicubic");
+    }
+
+    private static Bitmap? GrabFrame(MediaInfo info, double atSeconds, int outWidth, int outHeight, string? videoFilter)
+    {
         FfmpegLocator.Resolve();
         var ci = CultureInfo.InvariantCulture;
-        var time = Math.Clamp(atSeconds, 0, Math.Max(0, info.Duration - 0.001));
+
+        // `-ss` selects the first frame whose timestamp is at or after the requested time, which for a
+        // timestamp inside a frame returns the *next* frame. Seeking half a source frame earlier makes
+        // the selection land on the frame that contains the requested time - the frame a viewer sees at
+        // that instant, and the one the export's frame counting shows.
+        var halfFrame = info.FrameDuration > 0 ? info.FrameDuration * 0.5 : 0;
+        var time = Math.Clamp(atSeconds - halfFrame, 0, Math.Max(0, info.Duration - 0.001));
 
         var psi = new ProcessStartInfo(FfmpegLocator.FfmpegPath)
         {
@@ -54,13 +90,9 @@ public sealed class FrameSource : IDisposable
             "-an",
         };
 
-        var outWidth = info.Width;
-        var outHeight = info.Height;
-        if (thumbnailWidth > 0 && thumbnailWidth < info.Width && info.Width > 0)
+        if (!string.IsNullOrEmpty(videoFilter))
         {
-            outHeight = (int)Math.Round(info.Height * (thumbnailWidth / (double)info.Width) / 2.0) * 2;
-            outWidth = thumbnailWidth;
-            args.AddRange(new[] { "-vf", $"scale={outWidth}:{outHeight}" });
+            args.AddRange(new[] { "-vf", videoFilter });
         }
 
         args.AddRange(new[] { "-f", "rawvideo", "-pix_fmt", "bgra", "-" });

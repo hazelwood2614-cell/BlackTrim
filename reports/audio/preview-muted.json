@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\preview-muted.wav",
+  "duration_s": 9,
+  "sample_rate": 48000,
+  "channels": 2,
+  "sample_frames": 432000,
+  "silent": true,
+  "elapsed_ms": 69.8,
+  "error": ""
+}

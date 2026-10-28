@@ -49,6 +49,11 @@ public sealed class TimelineCanvas : Control
         DoubleBuffered = true;
         BackColor = UiTheme.PanelSunken;
         TabStop = true;
+        // A custom-painted control reaches UI Automation as an unnamed pane, which leaves a screen
+        // reader with nothing to announce and leaves automation guessing where the canvas is. The
+        // name is what makes the control, and the ruler at the top of it, addressable.
+        AccessibleName = "TIMELINE CANVAS";
+        AccessibleDescription = "Multitrack timeline: time ruler across the top, one row per track";
         SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Selectable, true);
     }
 
@@ -61,6 +66,9 @@ public sealed class TimelineCanvas : Control
 
     /// <summary>Raised for transient feedback (snap target, rejected edit).</summary>
     public event Action<string>? StatusMessage;
+
+    /// <summary>Raised when the zoom or the horizontal scroll changed, so a scrollbar can follow.</summary>
+    public event EventHandler? ViewChanged;
 
     public long PlayheadUs
     {
@@ -141,6 +149,13 @@ public sealed class TimelineCanvas : Control
     /// </summary>
     public bool AutoFit { get; private set; } = true;
 
+    /// <summary>How much timeline the track area shows, in microseconds.</summary>
+    public long ViewportUs => Math.Max(1,
+        TimelineMath.PixelsToMicroseconds(Math.Max(1, Width - GutterWidth), _pixelsPerSecond, 0));
+
+    /// <summary>The furthest the view can scroll: the end of the sequence at the right edge.</summary>
+    public long MaxScrollUs => Math.Max(0, Project.DurationUs - ViewportUs);
+
     /// <summary>Fits the whole sequence (plus a second of headroom) into the visible width.</summary>
     public void FitToView()
     {
@@ -150,6 +165,7 @@ public sealed class TimelineCanvas : Control
         _scrollUs = 0;
         AutoFit = true;
         Invalidate();
+        ViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Re-fits only when the view is still following the sequence.</summary>
@@ -161,9 +177,101 @@ public sealed class TimelineCanvas : Control
         }
         else
         {
-            _scrollUs = Math.Clamp(_scrollUs, 0, Math.Max(0, Project.DurationUs));
-            Invalidate();
+            SetScroll(_scrollUs);
         }
+    }
+
+    /// <summary>
+    /// Scrolls so the view starts at <paramref name="us"/>. Clamped to the sequence, so a scrollbar
+    /// drag past either end cannot push the timeline out of reach.
+    /// </summary>
+    public void SetScroll(long us)
+    {
+        var clamped = Math.Clamp(us, 0, MaxScrollUs);
+        if (clamped == _scrollUs)
+        {
+            return;
+        }
+
+        _scrollUs = clamped;
+        Invalidate();
+        ViewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Scroll position as a fraction of the reachable range, for a scrollbar.</summary>
+    public double ScrollFraction
+    {
+        get
+        {
+            var max = MaxScrollUs;
+            return max <= 0 ? 0 : Math.Clamp(_scrollUs / (double)max, 0, 1);
+        }
+    }
+
+    /// <summary>Share of the sequence that is on screen, for the scrollbar thumb.</summary>
+    public double ViewportFraction
+    {
+        get
+        {
+            var duration = Math.Max(1, Project.DurationUs);
+            return Math.Clamp(ViewportUs / (double)duration, 0, 1);
+        }
+    }
+
+    /// <summary>
+    /// Zooms by <paramref name="factor"/> while holding one timeline position still on screen. The
+    /// pointer is the anchor for Ctrl+wheel, the playhead for the buttons and keys; a position that is
+    /// off screen cannot be held still, so the view centres it instead.
+    /// </summary>
+    public void ZoomBy(double factor, long? anchorUs = null, int? anchorX = null)
+    {
+        var anchor = anchorUs ?? _playheadUs;
+        var contentX = anchorX ?? XForTime(anchor);
+        var onScreen = contentX >= GutterWidth && contentX <= Width;
+        var targetX = onScreen ? contentX : GutterWidth + (Width - GutterWidth) / 2;
+
+        var before = _pixelsPerSecond;
+        _pixelsPerSecond = TimelineMath.ClampPixelsPerSecond(_pixelsPerSecond * factor);
+        if (Math.Abs(_pixelsPerSecond - before) < 1e-9)
+        {
+            return;
+        }
+
+        AutoFit = false;
+        var offsetUs = TimelineMath.PixelsToMicroseconds(targetX - GutterWidth, _pixelsPerSecond, 0);
+        // The zoom changed the scale even when the scroll ends up where it was, so this updates the
+        // scroll directly instead of going through SetScroll (which is a no-op for an unchanged value).
+        _scrollUs = Math.Clamp(anchor - offsetUs, 0, Math.Max(0, Project.DurationUs - ViewportUs));
+        Invalidate();
+        ViewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Centres the playhead, the "scroll to playhead" command.</summary>
+    public void ScrollToPlayhead()
+    {
+        AutoFit = false;
+        SetScroll(_playheadUs - ViewportUs / 2);
+    }
+
+    /// <summary>
+    /// Keeps the playhead on screen during playback. It scrolls only when the playhead reaches the
+    /// last 5 % of the view, and then puts it near the left edge so the next stretch plays continuously
+    /// instead of the view nudging on every tick.
+    /// </summary>
+    public void EnsurePlayheadVisible()
+    {
+        if (AutoFit)
+        {
+            return;
+        }
+
+        var margin = Math.Max(1, ViewportUs / 20);
+        if (_playheadUs >= _scrollUs + margin && _playheadUs <= _scrollUs + ViewportUs - margin)
+        {
+            return;
+        }
+
+        SetScroll(_playheadUs - ViewportUs / 10);
     }
 
     public long TimeAtX(int x) =>
@@ -726,21 +834,21 @@ public sealed class TimelineCanvas : Control
         // Any manual zoom or pan means the user is driving the view from now on.
         AutoFit = false;
 
+        // Ctrl+wheel zooms around the pointer, a plain wheel scrolls horizontally (which is what a
+        // timeline wants), and Shift accelerates that scroll for long sequences.
         if (ModifierKeys.HasFlag(Keys.Control))
         {
-            var factor = Math.Pow(1.25, e.Delta / 120.0);
-            var anchor = TimeAtX(e.X);
-            var contentX = e.X - GutterWidth;
-            _pixelsPerSecond = TimelineMath.ClampPixelsPerSecond(_pixelsPerSecond * factor);
-            var newScroll = anchor - (long)Math.Round(contentX / _pixelsPerSecond * TimelineMath.MicrosecondsPerSecond);
-            _scrollUs = Math.Max(0, newScroll);
-            Invalidate();
+            ZoomBy(Math.Pow(1.25, e.Delta / 120.0), TimeAtX(e.X), e.X);
             return;
         }
 
         var deltaUs = (long)(-e.Delta / 3.0 / _pixelsPerSecond * TimelineMath.MicrosecondsPerSecond);
-        _scrollUs = Math.Max(0, _scrollUs + deltaUs);
-        Invalidate();
+        if (ModifierKeys.HasFlag(Keys.Shift))
+        {
+            deltaUs *= 4;
+        }
+
+        SetScroll(_scrollUs + deltaUs);
     }
 
     private void ScrubTo(int x)

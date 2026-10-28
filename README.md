@@ -13,7 +13,10 @@ window, covered by 39 sequence checks and 11 window-driven preview checks (see
 [docs/milestone-B.md](docs/milestone-B.md)). Milestone C adds the editing workspace — a media
 library, a program monitor, an inspector and an interactive multitrack timeline in one resizable
 dark window — verified by driving the real window with Windows input and UI Automation (see
-[docs/milestone-c.md](docs/milestone-c.md)).
+[docs/milestone-c.md](docs/milestone-c.md)). Mission 003 makes the monitor composite every visible
+layer through the export's own placement table, gives preview playback synchronized audio from the
+sequence graph, and adds horizontal scrolling and pointer-anchored zoom to the timeline (see
+[docs/mission003.md](docs/mission003.md)).
 
 ## Requirements
 
@@ -88,6 +91,22 @@ inspector on the right, and the multitrack timeline underneath — all with drag
 
 The timeline engine is untouched by this: the workspace calls `TimelineEditor` for every edit,
 `SequenceEvaluator` for the monitor and `SequenceExporter` for export.
+
+## Preview fidelity, navigation and audio (Mission 003)
+
+* **The monitor composites every visible layer.** Placement comes from `Rendering/CompositionLayout.cs`,
+  the same table the export uses, so a portrait overlay keeps its aspect ratio and the track below
+  shows through its side margins, a hidden track contributes nothing, and a gap is black. Verified by
+  comparing the monitor's own compositing path against frames decoded from the exported MP4 at the
+  same timeline position (13 cases, PSNR 35.5–49.9 dB, SSIM 0.908–0.9989).
+* **Preview playback has sound.** `Rendering/SequenceAudio.cs` mixes the timeline's audio from the
+  sequence document and `Ui/AudioPlayer.cs` plays it through winmm `waveOut`; the device's played-sample
+  count is the playback clock, so the picture follows the sound. The transport falls back to the
+  timeline clock with a note in the status bar if the device stalls.
+* **The timeline scrolls.** A horizontal scrollbar under the timeline follows and drives the view,
+  Ctrl+wheel zooms around the pointer, the wheel pans (Shift pans faster), and playback keeps the
+  playhead in view. Hit-testing, dragging, trimming and snapping read the same scroll offset, so they
+  behave the same at every zoom. The microsecond timeline model is unchanged.
 
 ## Multitrack projects
 
@@ -196,8 +215,47 @@ It writes `reports/milestone-c.json`, `logs/milestone-c-<timestamp>.log` and the
 stay in `reports/milestone-c/full/` (not committed) and the downscaled review copies in
 `docs/workspace/` are committed.
 
+```cmd
+powershell -ExecutionPolicy Bypass -File tests\preview-parity.ps1
+powershell -ExecutionPolicy Bypass -File tests\preview-audio.ps1
+powershell -ExecutionPolicy Bypass -File tests\mission003.ps1
+```
+
+Mission 003 adds the preview-fidelity suites. `preview-parity.ps1` renders the parity fixtures and
+compares the monitor's own compositing path against frames decoded from the exported MP4 at the same
+timeline position — resolution-normalised, PSNR and SSIM per case, thirteen cases covering a single
+layer, two overlapping layers, a portrait overlay with transparent side margins, letterboxing, a
+hidden upper track, a real gap, the frames either side of two cuts, and different source resolutions
+(`reports\preview-parity.json`). `preview-audio.ps1` renders the preview mix with the application's
+own mixer and compares it against the export's audio: format and duration, a silent gap at the same
+time in both, a muted track, band levels at named positions, and a 100 ms RMS envelope whose best lag
+must be zero (`reports\preview-audio.json`).
+
+`tests\mission003.ps1` is the Mission 003 acceptance run, driven through the real window: launch the
+layered fixture, check the composite by captured pixels, zoom, page the timeline scrollbar, drag a
+clip while scrolled, play with audio, resize to 1200x740 and re-check the layout, time a toolbar
+command while frames decode, sample memory and CPU, and close the window through the window manager
+(`reports\mission003.json`, screenshots in `docs\workspace\m3-*.png`).
+
+```cmd
+powershell -ExecutionPolicy Bypass -File tests\regression.ps1
+```
+
+Runs every suite above in one pass against one recorded build: it builds once, keeps each suite's own
+report and log, continues past a failing suite, and exits non-zero if any failed. The build is
+fingerprinted by the SHA256 of `ReaVideoTrim.dll` — the assembly the code lives in, not the apphost
+launcher, whose bytes do not change when the source does — before and after each invocation, so "every
+suite ran against the same build" is checked rather than asserted. Outputs `reports\regression.json` and
+`logs\regression-<timestamp>.log`; the per-suite console output lands in `logs\<suite>-<timestamp>.log`.
+
+All eleven suites take about ten minutes, longer than one command window, so `-Only a,b,c` runs a subset
+and `-Append` merges the result into the report an earlier invocation wrote. The report keeps every
+invocation's hash pair, so a merged report still shows whether the suites shared one build.
+
 All suites run against the freshly built executable and print the path they used; `tests\validate.ps1`,
-`tests\timeline-core.ps1` and `tests\milestone-c.ps1` build first.
+`tests\timeline-core.ps1`, `tests\milestone-c.ps1` and `tests\mission003.ps1` build first, and
+`tests\regression.ps1` builds once for all of them (its suites are then run with `-SkipBuild` where
+that is supported).
 
 ## Layout
 
@@ -228,6 +286,8 @@ src/ReaVideoTrim/     application source (WinForms, C#)
     SequenceExporter.cs transactional render, read-back validation
     SequencePreview.cs  preview proxy + frame access
     SequencePlayer.cs   wall-clock paced playback queue
+    CompositionLayout.cs shared layer placement, used by preview and export alike (Mission 003)
+    SequenceAudio.cs    timeline audio mix derived from the sequence graph (Mission 003)
   ProjectPreviewForm.cs project preview window
   Ui/                 Milestone C workspace (WinForms only, no editing rules):
     UiTheme.cs          palette, fonts, flat buttons
@@ -235,6 +295,7 @@ src/ReaVideoTrim/     application source (WinForms, C#)
     TimelineCanvas.cs   ruler, tracks, clips, trim handles, snap, zoom, playhead
     PreviewMonitor.cs   the program monitor
     TimelinePreview.cs  frame decode for the monitor
+    AudioPlayer.cs      winmm waveOut playback; the device position is the playback clock
     MiniToggle.cs       the inspector's track switches
 media/                generated test clip and exported results
 samples/              example .reatl projects
@@ -244,13 +305,19 @@ tests/validate.ps1    automated end-to-end validation
 tests/timeline-core.ps1  Milestone A suite runner
 tests/sequence.ps1    Milestone B sequence suite (generates its own media)
 tests/preview-verify.ps1  window-driven preview verification
+tests/preview-parity.ps1  preview vs decoded export frames (PSNR/SSIM per case)
+tests/preview-audio.ps1  preview mix vs export audio, envelope lag, mute and gaps
 tests/milestone-c.ps1   Milestone C acceptance run (drives the real window)
+tests/mission003.ps1    Mission 003 acceptance run (drives the real window)
+tests/regression.ps1    every suite in one pass against one recorded build
 tools/                desktop-control toolchain used by the acceptance run:
   DesktopTools.psm1     capture / input / UI Automation interface
   WindowsDesktopControl the physical-pixel input + Desktop Duplication capture tool (C#)
   uia-probe/            the UI Automation probe (C#)
   TestApp/              the disposable target for the health check
   Test-DesktopControlHealth.ps1  eight-check, non-destructive self-test
+  probe-responsiveness.ps1       toolbar-command latency while frames decode
+  probe-audio-device.ps1         does this machine render waveOut audio at all?
   TOOLS.md              how to call the tools and read their results
   workspace-visual/     the acceptance phases
 reports/              validation JSON, extracted frames, reference frames

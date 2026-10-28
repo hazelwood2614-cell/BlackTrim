@@ -40,6 +40,10 @@ internal static class CommandLine
                 "--sequence-frame" => SequenceFrameMode(options),
                 "--sequence-export" => SequenceExportMode(options),
                 "--sequence-proxy" => SequenceProxyMode(options),
+                "--preview-frame" => PreviewFrameMode(options),
+                "--preview-audio" => PreviewAudioMode(options),
+                "--preview-benchmark" => PreviewBenchmarkMode(options),
+                "--layout-fit" => LayoutFitMode(options),
                 "--help" or "-h" or "--?" => Help(),
                 "--version" => Version(),
                 _ => Usage($"Unknown option '{args[0]}'."),
@@ -465,6 +469,247 @@ internal static class CommandLine
         return result.Success ? ExitOk : ExitFailure;
     }
 
+    /// <summary>
+    /// The program monitor's own compositing path at one timeline position: writes the composed canvas
+    /// as a PNG and reports every layer's source time and placement. The preview/export parity checks
+    /// call this, so they measure the code the window runs rather than a copy of it.
+    /// </summary>
+    private static int PreviewFrameMode(Options o)
+    {
+        var path = o.Require("--preview-frame");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        var project = ApplyCanvas(load.Project, o);
+        var atUs = o.Value("--at-us") is not null
+            ? o.Int("--at-us", 0)
+            : TimelineMath.FromSeconds(o.Double("--at", 0));
+        var composition = SequenceEvaluator.Evaluate(project, atUs);
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        using var preview = new ReaVideoTrim.Ui.TimelinePreview();
+        using var frame = preview.Composite(project, composition);
+        sw.Stop();
+
+        if (frame is null)
+        {
+            Console.Error.WriteLine("ERROR: no frame was composited.");
+            return ExitFailure;
+        }
+
+        var outPath = o.Value("--out");
+        if (!string.IsNullOrWhiteSpace(outPath))
+        {
+            FrameSource.SavePng(frame, outPath);
+        }
+
+        var assets = project.Assets.ToDictionary(a => a.Id, StringComparer.Ordinal);
+        var layers = composition.VideoLayers.Select(layer =>
+        {
+            assets.TryGetValue(layer.Clip.AssetId, out var asset);
+            var sourceWidth = asset is { Width: > 0 } ? asset.Width : 0;
+            var sourceHeight = asset is { Height: > 0 } ? asset.Height : 0;
+            var placement = CompositionLayout.Fit(sourceWidth, sourceHeight, project.Canvas.Width, project.Canvas.Height);
+            return new
+            {
+                clip_id = layer.Clip.Id,
+                clip = layer.Clip.Name,
+                track = layer.Track.Index,
+                asset_id = layer.Clip.AssetId,
+                asset_width = sourceWidth,
+                asset_height = sourceHeight,
+                source_us = layer.SourceTimeUs,
+                x = placement.X,
+                y = placement.Y,
+                width = placement.Width,
+                height = placement.Height,
+            };
+        }).ToList();
+
+        var json = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            project = Path.GetFullPath(path),
+            at_us = atUs,
+            frame_index = composition.FrameIndex,
+            canvas_width = project.Canvas.Width,
+            canvas_height = project.Canvas.Height,
+            layer_count = layers.Count,
+            is_gap = composition.IsGap,
+            overlay = preview.DescribeComposition(project, composition),
+            failed_layers = preview.LastFailedLayers,
+            elapsed_ms = Math.Round(sw.Elapsed.TotalMilliseconds, 1),
+            frame_width = frame.Width,
+            frame_height = frame.Height,
+            saved = string.IsNullOrWhiteSpace(outPath) ? null : Path.GetFullPath(outPath),
+            layers,
+        }, JsonOpts.Instance);
+
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return ExitOk;
+    }
+
+    /// <summary>
+    /// Times the monitor's compositing path over consecutive frames at two output sizes: the canvas, and
+    /// the size the monitor draws at. This is what says whether interactive playback can keep up, and it
+    /// measures the same code the window calls.
+    /// </summary>
+    private static int PreviewBenchmarkMode(Options o)
+    {
+        var path = o.Require("--preview-benchmark");
+        var frames = Math.Clamp(o.Int("--frames", 30), 1, 600);
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        var project = load.Project;
+        var totalFrames = SequenceEvaluator.TotalFrames(project);
+        if (totalFrames <= 1)
+        {
+            Console.Error.WriteLine("ERROR: the timeline has too few frames to benchmark.");
+            return ExitFailure;
+        }
+
+        var startFrame = Math.Clamp(o.Int("--from-frame", (int)(totalFrames / 3)), 0, (int)totalFrames - 1);
+        var timings = new List<object>();
+
+        using var preview = new ReaVideoTrim.Ui.TimelinePreview();
+        foreach (var size in new[] { (Label: "canvas", Width: project.Canvas.Width, Height: project.Canvas.Height),
+                                     (Label: "display", Width: Math.Min(project.Canvas.Width, 768), Height: Math.Min(project.Canvas.Height, 432)) })
+        {
+            var samples = new List<double>();
+            for (var i = 0; i < frames; i++)
+            {
+                var frameIndex = (startFrame + i) % totalFrames;
+                var atUs = SequenceEvaluator.FrameStartUs(frameIndex, project.Canvas);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                using var frame = preview.FrameAt(project, atUs, size.Width, size.Height);
+                clock.Stop();
+                samples.Add(clock.Elapsed.TotalMilliseconds);
+            }
+
+            var ordered = samples.OrderBy(s => s).ToList();
+            timings.Add(new
+            {
+                size = size.Label,
+                width = size.Width,
+                height = size.Height,
+                frames,
+                mean_ms = Math.Round(ordered.Average(), 1),
+                median_ms = Math.Round(ordered[ordered.Count / 2], 1),
+                p95_ms = Math.Round(ordered[Math.Min(ordered.Count - 1, (int)(ordered.Count * 0.95))], 1),
+                max_ms = Math.Round(ordered[^1], 1),
+                fps = Math.Round(1000.0 / Math.Max(0.001, ordered.Average()), 1),
+            });
+        }
+
+        var json = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            project = Path.GetFullPath(path),
+            layers_at_start = SequenceEvaluator.Evaluate(project, SequenceEvaluator.FrameStartUs(startFrame, project.Canvas)).VideoLayers.Count,
+            start_frame = startFrame,
+            results = timings,
+        }, JsonOpts.Instance);
+
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return ExitOk;
+    }
+
+    /// <summary>
+    /// The program monitor's own audio path: mixes the sequence with the export's mixer and writes it as
+    /// PCM WAV, reporting what playback will load. The audio checks compare this against the export's
+    /// decoded audio, so they measure the mix the window plays.
+    /// </summary>
+    private static int PreviewAudioMode(Options o)
+    {
+        var path = o.Require("--preview-audio");
+        var outPath = o.Require("--out");
+        var load = ProjectStore.Load(path);
+        if (!load.Ok || load.Project is null)
+        {
+            Console.Error.WriteLine($"ERROR: {load.ErrorCode}: {load.Message}");
+            return ExitFailure;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        var result = SequenceAudio.Render(load.Project, Path.GetFullPath(outPath), cancellation.Token);
+        var json = result.ToJson();
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return result.Success ? ExitOk : ExitFailure;
+    }
+
+    /// <summary>
+    /// The placement table <see cref="CompositionLayout.Fit"/> produces, for checking it against what
+    /// ffmpeg's own aspect fitting does. Each --size is `WxH`.
+    /// </summary>
+    private static int LayoutFitMode(Options o)
+    {
+        var canvasText = o.Value("--canvas") ?? "1920x1080";
+        if (!TryParseSize(canvasText, out var canvasWidth, out var canvasHeight))
+        {
+            return Usage($"--canvas expects WxH, not '{canvasText}'.");
+        }
+
+        var sizes = o.All("--size");
+        if (sizes.Count == 0)
+        {
+            return Usage("--layout-fit needs at least one --size WxH.");
+        }
+
+        var rows = new List<object>();
+        foreach (var size in sizes)
+        {
+            if (!TryParseSize(size, out var width, out var height))
+            {
+                return Usage($"--size expects WxH, not '{size}'.");
+            }
+
+            var placement = CompositionLayout.Fit(width, height, canvasWidth, canvasHeight);
+            rows.Add(new
+            {
+                source = size,
+                source_width = width,
+                source_height = height,
+                width = placement.Width,
+                height = placement.Height,
+                x = placement.X,
+                y = placement.Y,
+            });
+        }
+
+        var json = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            canvas = canvasText,
+            canvas_width = canvasWidth,
+            canvas_height = canvasHeight,
+            placements = rows,
+        }, JsonOpts.Instance);
+
+        Console.WriteLine(json);
+        WriteReport(o, json);
+        return ExitOk;
+    }
+
+    private static bool TryParseSize(string text, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        var parts = text.Split('x', 'X');
+        return parts.Length == 2
+               && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out width)
+               && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out height)
+               && width > 0 && height > 0;
+    }
+
     /// <summary>Applies --width/--height/--fps overrides to the project's canvas.</summary>
     private static ProjectFile ApplyCanvas(ProjectFile project, Options o)
     {
@@ -511,6 +756,12 @@ internal static class CommandLine
                        [--width <px>] [--height <px>] [--fps <n>] [--crf <n>] [--preset <name>]
                        [--audio-bitrate <kbps>] [--cancel-after-ms <n>] [--log <file>] [--report <json>]
               --sequence-proxy <file.reatl> --out <mp4> [--width <px>] [--report <json>]
+
+            Workspace preview (Milestone C/D):
+              --preview-frame <file.reatl> --at <s> | --at-us <us> [--out <png>] [--report <json>]
+              --preview-audio <file.reatl> --out <wav> [--report <json>]
+              --preview-benchmark <file.reatl> [--frames <n>] [--from-frame <n>] [--report <json>]
+              --layout-fit --canvas <WxH> --size <WxH>... [--report <json>]
 
             Interactive:
               ReaVideoTrim.exe --preview-project <file.reatl>   open the project preview window

@@ -1,6 +1,6 @@
 ﻿{
     "mission":  "Mission 001.5 - interactive GUI verification (UI Automation + synthesized mouse)",
-    "generated":  "2026-10-26T20:19:43.0124681-05:00",
+    "generated":  "2026-10-27T20:14:53.9895625-05:00",
     "result":  "PASS",
     "method":  "Windows UI Automation for element discovery and readback; BM_CLICK / WM_LBUTTONDOWN posted to each control for input; PrintWindow for window captures",
     "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
@@ -19,7 +19,7 @@
                   {
                       "id":  "G01",
                       "action":  "Application window appears and is automatable",
-                      "observed":  "title=\u0027REA Video Trim — Mission 001 proof of concept\u0027 class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027 pid=27664",
+                      "observed":  "title=\u0027REA Video Trim — Mission 001 proof of concept\u0027 class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027 pid=8820",
                       "pass":  true,
                       "note":  ""
                   },
@@ -89,7 +89,7 @@
                   {
                       "id":  "G11",
                       "action":  "Export completes and reports success",
-                      "observed":  "Exported successfully.\n\nOutput: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\gui-trim_5-12.mp4\nDuration: 7.000 s (requested 7.000 s)\nVideo: h264 1280x720\nAudio: aac\nSize: 3.29 MiB in 1.0 s\nffmpeg log: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\logs\\export-20261026-201929.log",
+                      "observed":  "Exported successfully.\n\nOutput: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\gui-trim_5-12.mp4\nDuration: 7.000 s (requested 7.000 s)\nVideo: h264 1280x720\nAudio: aac\nSize: 3.29 MiB in 1.1 s\nffmpeg log: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\logs\\export-20261027-201439.log",
                       "pass":  true,
                       "note":  "completion dialog captured: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-04-export-complete.png"
                   },
@@ -103,7 +103,7 @@
                   {
                       "id":  "G13",
                       "action":  "Window stays responsive during export and blocks a second export",
-                      "observed":  "responding=True; status=\u0027exporting… 54%\u0027; export enabled=False; ui probe took 5 ms",
+                      "observed":  "responding=True; status=\u0027exporting… 70%\u0027; export enabled=False; ui probe took 8 ms",
                       "pass":  true,
                       "note":  "progress capture: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-05-exporting.png"
                   },
@@ -124,7 +124,7 @@
                   {
                       "id":  "G16",
                       "action":  "Window closes cleanly through the window manager",
-                      "observed":  "exited=True in 205 ms; exit code=0",
+                      "observed":  "exited=True in 102 ms; exit code=0",
                       "pass":  true,
                       "note":  ""
                   },

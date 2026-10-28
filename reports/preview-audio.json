@@ -1,0 +1,134 @@
+﻿{
+    "mission":  "mission003-preview-audio",
+    "generated":  "2026-10-27T20:13:50.7455710-05:00",
+    "result":  "PASS",
+    "passed":  6,
+    "failed":  0,
+    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "mix_ms":  {
+                   "mean":  84.7,
+                   "max":  100
+               },
+    "envelope":  {
+                     "windows":  342,
+                     "best_lag":  0,
+                     "mean_delta_db":  0.016,
+                     "max_delta_db":  0.08
+                 },
+    "bands":  [
+                  {
+                      "Window":  "red clip",
+                      "At":  1,
+                      "Frequency":  440,
+                      "Preview":  -23.8,
+                      "Export":  -23.8,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "red clip",
+                      "At":  1,
+                      "Frequency":  880,
+                      "Preview":  -50.5,
+                      "Export":  -50.5,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "red clip",
+                      "At":  1,
+                      "Frequency":  1000,
+                      "Preview":  -53.3,
+                      "Export":  -53.3,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "red clip",
+                      "At":  1,
+                      "Frequency":  1200,
+                      "Preview":  -57.1,
+                      "Export":  -57.1,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "blue clip",
+                      "At":  7.5,
+                      "Frequency":  440,
+                      "Preview":  -44.5,
+                      "Export":  -44.5,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "blue clip",
+                      "At":  7.5,
+                      "Frequency":  880,
+                      "Preview":  -23.7,
+                      "Export":  -23.7,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "blue clip",
+                      "At":  7.5,
+                      "Frequency":  1000,
+                      "Preview":  -36.5,
+                      "Export":  -36.5,
+                      "Delta":  0
+                  },
+                  {
+                      "Window":  "blue clip",
+                      "At":  7.5,
+                      "Frequency":  1200,
+                      "Preview":  -45.7,
+                      "Export":  -45.7,
+                      "Delta":  0
+                  }
+              ],
+    "checks":  [
+                   {
+                       "Id":  "A01",
+                       "Description":  "The preview mix is 48 kHz stereo PCM for the sequence duration",
+                       "Expected":  "48000 Hz, 2 channels, not silent, duration within 25 ms of the sequence",
+                       "Actual":  "48000 Hz, 2 ch, silent=False, duration 12.233 s, 100 ms to mix, 2348878 bytes",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "A02",
+                       "Description":  "The 3-6 s gap is silent in the preview mix exactly where the export is silent",
+                       "Expected":  "both silent 3.000-6.000 s, within 30 ms",
+                       "Actual":  "preview 3.000-6.005 s; export 3.000-6.005 s",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "A03",
+                       "Description":  "A muted track contributes nothing to the preview mix",
+                       "Expected":  "preview mix and export both below -55 dB",
+                       "Actual":  "preview -91.0 dB, export -91.0 dB",
+                       "Pass":  true,
+                       "Note":  "The muted fixture has the same clips as the gap fixture with V1 muted, so its mix would carry the red and blue tones if the mute were ignored."
+                   },
+                   {
+                       "Id":  "A04",
+                       "Description":  "Band levels of the preview mix match the export within 1.5 dB",
+                       "Expected":  "8 band readings within 1.5 dB",
+                       "Actual":  "worst 880 Hz at 7.5 s: preview -23.7 dB vs export -23.7 dB (delta 0 dB)",
+                       "Pass":  true,
+                       "Note":  "A single source of truth for the mix is what makes this an equality rather than an approximation."
+                   },
+                   {
+                       "Id":  "A05",
+                       "Description":  "The preview mix lines up with the export audibly: best envelope lag is zero",
+                       "Expected":  "best lag 0 windows, mean deviation under 2 dB, worst window under 8 dB",
+                       "Actual":  "342 windows; best lag 0 at 0.02 dB mean; worst window 0.08 dB",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "A06",
+                       "Description":  "Mixing the preview audio is fast enough to stay out of the way",
+                       "Expected":  "each mix under 2000 ms (a 12 s timeline measured here)",
+                       "Actual":  "mean 85 ms, max 100 ms over 3 timelines",
+                       "Pass":  true,
+                       "Note":  ""
+                   }
+               ]
+}

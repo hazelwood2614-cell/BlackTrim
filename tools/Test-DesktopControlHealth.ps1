@@ -55,6 +55,14 @@ if (-not $info.ok) {
     exit 1
 }
 
+$state = Get-DtwWorkstationState
+if ($state.locked) {
+    # Fails honestly instead of measuring the lock screen and calling it a tool defect.
+    Say ('BLOCKED: ' + $state.reason)
+    Say 'RESULT: BLOCKED - unlock the workstation and run this check again.'
+    exit 1
+}
+
 $targetPid = 0
 $hwnd = ''
 try {

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
@@ -56,6 +57,8 @@ internal static class Program
                 "windows" => CmdWindows(),
                 "dump" => CmdDump(Target(Option(args, "title"))),
                 "controls" => CmdControls(Target(Option(args, "title"))),
+                "poll" => CmdPoll(Target(Option(args, "title")), Option(args, "id"), Option(args, "name-prefix"),
+                    OptionInt(args, "timeout", 8000), OptionInt(args, "interval", 40), Option(args, "ready-file")),
                 "value" => CmdValue(Target(Option(args, "title")), Option(args, "id")),
                 "set" => CmdSet(Target(Option(args, "title")), Option(args, "id"), Option(args, "text")),
                 "invoke" => CmdInvoke(Target(Option(args, "title")), Option(args, "id")),
@@ -178,6 +181,15 @@ internal static class Program
               dump --title S               bounded UIA tree of a window
               controls --title S           every UIA control in a window, with automation ids and centres
               value --title S --id ID      read a control's value/text
+              poll --title S --id ID | --name-prefix S [--timeout ms] [--interval ms] [--ready-file P]
+                                           (the ready file is written once the watch is armed, so a caller
+                                           can act on a control only after the instrument is watching)
+                                           watch one control and report when its value changed, and how
+                                           long after the poll started. This is the responsiveness
+                                           instrument: one process watches the control every few
+                                           milliseconds, so the reading is not the cost of starting a
+                                           probe. Timestamps are UTC, so a caller can line the change up
+                                           with the moment it sent a command.
               set --title S --id ID --text S
                                            set a control's value, then read it back
               invoke --title S --id ID     invoke a control (UI Automation click), then report
@@ -288,6 +300,55 @@ internal static class Program
 
         return element.Current.Name;
     }
+
+    /// <summary>
+    /// The cached property set that 'controls' needs.
+    ///
+    /// Every <c>Current.*</c> read is its own cross-process call, and 'controls' reads eleven of them
+    /// per element. On the workspace (a hundred controls) the live version took ~850 ms per call,
+    /// which is what made the acceptance test's responsiveness poll look like an 18-second stall in
+    /// the application. Fetching the properties with the enumeration removes that probe cost.
+    /// </summary>
+    private static CacheRequest BuildControlCache()
+    {
+        var cache = new CacheRequest { TreeScope = TreeScope.Element, AutomationElementMode = AutomationElementMode.Full };
+        cache.Add(AutomationElement.NameProperty);
+        cache.Add(AutomationElement.AutomationIdProperty);
+        cache.Add(AutomationElement.ClassNameProperty);
+        cache.Add(AutomationElement.ControlTypeProperty);
+        cache.Add(AutomationElement.BoundingRectangleProperty);
+        cache.Add(AutomationElement.IsEnabledProperty);
+        cache.Add(AutomationElement.IsKeyboardFocusableProperty);
+        cache.Add(AutomationElement.HasKeyboardFocusProperty);
+        cache.Add(ValuePattern.Pattern);
+        cache.Add(ValuePattern.ValueProperty);
+        return cache;
+    }
+
+    /// <summary>The value of a cached element: its ValuePattern text, else its name.</summary>
+    private static string CachedText(AutomationElement element)
+    {
+        try
+        {
+            if (element.TryGetCachedPattern(ValuePattern.Pattern, out var raw) && raw is ValuePattern value)
+            {
+                return value.Current.Value;
+            }
+        }
+        catch (ElementNotAvailableException)
+        {
+            // Fall through to the name.
+        }
+        catch (InvalidOperationException)
+        {
+            // The pattern is not cached for this element.
+        }
+
+        return element.Cached.Name;
+    }
+
+    private static string CachedControlTypeName(AutomationElement element) =>
+        element.Cached.ControlType.ProgrammaticName.Replace("ControlType.", string.Empty);
 
     private static string RectText(AutomationElement element)
     {
@@ -408,10 +469,17 @@ internal static class Program
 
         Fact("window", Describe(window));
         var rows = new List<Dictionary<string, object?>>();
-        AutomationElementCollection all;
+        var all = new List<AutomationElement>();
         try
         {
-            all = window.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+            var cache = BuildControlCache();
+            using (cache.Activate())
+            {
+                foreach (AutomationElement element in window.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+                {
+                    all.Add(element);
+                }
+            }
         }
         catch (ElementNotAvailableException)
         {
@@ -419,23 +487,25 @@ internal static class Program
         }
 
         var index = 0;
-        foreach (AutomationElement element in all)
+        foreach (var element in all)
         {
             try
             {
+                var cached = element.Cached;
+                var rect = cached.BoundingRectangle;
                 var row = new Dictionary<string, object?>
                 {
                     ["index"] = index,
-                    ["type"] = ControlTypeName(element),
-                    ["name"] = element.Current.Name,
-                    ["automation_id"] = element.Current.AutomationId,
-                    ["class"] = element.Current.ClassName,
-                    ["rect"] = RectText(element),
-                    ["center"] = CentreText(element),
-                    ["enabled"] = element.Current.IsEnabled,
-                    ["focusable"] = element.Current.IsKeyboardFocusable,
-                    ["focused"] = element.Current.HasKeyboardFocus,
-                    ["value"] = ReadText(element)
+                    ["type"] = CachedControlTypeName(element),
+                    ["name"] = cached.Name,
+                    ["automation_id"] = cached.AutomationId,
+                    ["class"] = cached.ClassName,
+                    ["rect"] = $"{(int)rect.Left},{(int)rect.Top} {(int)rect.Width}x{(int)rect.Height}",
+                    ["center"] = $"{(int)(rect.Left + rect.Width / 2)},{(int)(rect.Top + rect.Height / 2)}",
+                    ["enabled"] = cached.IsEnabled,
+                    ["focusable"] = cached.IsKeyboardFocusable,
+                    ["focused"] = cached.HasKeyboardFocus,
+                    ["value"] = CachedText(element)
                 };
 
                 rows.Add(row);
@@ -541,6 +611,99 @@ internal static class Program
         invoke.Invoke();
         Fact("invoked", true);
         return 0;
+    }
+
+    /// <summary>
+    /// Watches one control and reports the moment its value changed.
+    ///
+    /// Measuring how long an application takes to answer a command needs an instrument whose own cost
+    /// is far below the answer time and whose cost does not grow with the command. Asking 'controls'
+    /// again and again does neither: it walks the whole tree, so every sample costs hundreds of
+    /// milliseconds and a polling loop turned an ordinary repaint into an apparent 18-second stall.
+    /// One process watching a single control every few milliseconds does neither.
+    /// </summary>
+    private static int CmdPoll(string? title, string? id, string? namePrefix, int timeoutMs, int intervalMs, string? readyFile)
+    {
+        if (title is null || (id is null && namePrefix is null))
+        {
+            return Fail("poll needs --title and one of --id or --name-prefix");
+        }
+
+        var window = Window(title);
+        if (window is null)
+        {
+            return Fail($"no top-level UIA window named like '{title}'");
+        }
+
+        var control = id is not null
+            ? FindControl(window, id)
+            : window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, namePrefix));
+
+        if (control is null && namePrefix is not null)
+        {
+            foreach (AutomationElement element in window.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+            {
+                if (element.Current.Name.StartsWith(namePrefix, StringComparison.Ordinal))
+                {
+                    control = element;
+                    break;
+                }
+            }
+        }
+
+        if (control is null)
+        {
+            return Fail("the control to watch was not found");
+        }
+
+        // Arming the watch takes a tree walk, so a caller that wants to line a command up with the
+        // change cannot just sleep and hope: it waits for this file instead.
+        if (readyFile is not null)
+        {
+            File.WriteAllText(readyFile, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+        }
+
+        var startedUtc = DateTime.UtcNow;
+        var watch = Stopwatch.StartNew();
+        var first = ReadText(control);
+        var samples = 1;
+        var changedAfterMs = -1.0;
+        var changedUtc = startedUtc;
+        var last = first;
+
+        while (watch.ElapsedMilliseconds < timeoutMs)
+        {
+            Thread.Sleep(Math.Max(1, intervalMs));
+            try
+            {
+                last = ReadText(control);
+            }
+            catch (ElementNotAvailableException)
+            {
+                break;
+            }
+
+            samples++;
+            if (!string.Equals(last, first, StringComparison.Ordinal))
+            {
+                changedAfterMs = watch.Elapsed.TotalMilliseconds;
+                changedUtc = DateTime.UtcNow;
+                break;
+            }
+        }
+
+        watch.Stop();
+        Fact("control", Describe(control));
+        Fact("watch", namePrefix ?? id ?? string.Empty);
+        Fact("started_utc", startedUtc.ToString("o", CultureInfo.InvariantCulture));
+        Fact("changed_utc", changedUtc.ToString("o", CultureInfo.InvariantCulture));
+        Fact("first_value", first);
+        Fact("last_value", last);
+        Fact("changed", changedAfterMs >= 0);
+        Fact("changed_after_ms", Math.Round(changedAfterMs, 1));
+        Fact("samples", samples);
+        Fact("interval_ms", intervalMs);
+        return changedAfterMs >= 0 ? 0 : 1;
     }
 
     private static int CmdClose(string? title, int timeoutMs)

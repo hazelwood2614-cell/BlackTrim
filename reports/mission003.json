@@ -1,0 +1,146 @@
+﻿{
+    "mission":  "003 - preview accuracy, timeline navigation and audio",
+    "stamp":  "20261027-201521",
+    "exe":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "exe_written":  "2026-10-27T19:44:57.1476427-05:00",
+    "passed":  9,
+    "total":  9,
+    "result":  "PASS",
+    "checks_passed":  9,
+    "checks_failed":  0,
+    "steps":  [
+                  {
+                      "Step":  "desktop-control health check",
+                      "Passed":  true,
+                      "Seconds":  5.9,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "launch the workspace on the layered fixture",
+                      "Passed":  true,
+                      "Seconds":  4.2,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "the monitor composites both layers",
+                      "Passed":  true,
+                      "Seconds":  9.2,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "zoom in, scroll, and edit a clip while scrolled",
+                      "Passed":  true,
+                      "Seconds":  16.6,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "playback with audio, measured",
+                      "Passed":  true,
+                      "Seconds":  13.8,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "resize to 1200x740 and re-check the layout",
+                      "Passed":  true,
+                      "Seconds":  16.7,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "the window stays responsive while frames decode",
+                      "Passed":  true,
+                      "Seconds":  13,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "sample memory and CPU",
+                      "Passed":  true,
+                      "Seconds":  3.3,
+                      "Error":  ""
+                  },
+                  {
+                      "Step":  "close the window",
+                      "Passed":  true,
+                      "Seconds":  0.5,
+                      "Error":  ""
+                  }
+              ],
+    "checks":  [
+                   {
+                       "Id":  "M301",
+                       "Description":  "The portrait overlay shows the lower track in its side margins",
+                       "Expected":  "a blue, green, blue band in the monitor of the captured window",
+                       "Actual":  "row 186: 94 blue / 89 green samples (other,blue,green,blue,other)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M302",
+                       "Description":  "The zoom-in control increases the timeline scale",
+                       "Expected":  "pixels per second increase after two zoom-in clicks",
+                       "Actual":  "104 px/s -\u003e 203 px/s",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M303",
+                       "Description":  "The timeline scrollbar moves the view along the sequence",
+                       "Expected":  "the visible range starts later after scrolling right",
+                       "Actual":  "3.44-9.80 s -\u003e 5.88-12.24 s",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M304",
+                       "Description":  "A clip can be dragged while the timeline is scrolled and zoomed",
+                       "Expected":  "the undo depth increases by one (the drag was accepted as an edit)",
+                       "Actual":  "undo 0 -\u003e 1",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M305",
+                       "Description":  "Playback reports the frames it displayed and the audio that went with them",
+                       "Expected":  "a paused status with a frame count, a rate and audio prepared",
+                       "Actual":  "paused at 00:08.583  |  73 frames in 8.8 s (8.3 fps)  |  frame 108 ms  |  audio 111 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M306",
+                       "Description":  "Every panel and navigation control survives the smallest window",
+                       "Expected":  "all of: MEDIA LIBRARY, PROGRAM MONITOR, INSPECTOR, Add video track, Play, Playhead",
+                       "Actual":  "all present",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M307",
+                       "Description":  "The composite still renders in the small window",
+                       "Expected":  "blue, green, blue band present at 1200x740",
+                       "Actual":  "row 139: 89 blue / 64 green samples",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M308",
+                       "Description":  "A toolbar command is handled while the monitor is decoding frames",
+                       "Expected":  "the zoom-in command changes the zoom within 1500 ms of the injected click, during playback",
+                       "Actual":  "zoom 203 -\u003e 285 px/s, label changed 376 ms after the click was sent (injection itself took 369 ms of that)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "M309",
+                       "Description":  "The workspace holds a sane working set while idle",
+                       "Expected":  "under 900 MB",
+                       "Actual":  "118.6 MB",
+                       "Pass":  true
+                   }
+               ],
+    "measurements":  {
+                         "fit_response_ms":  376,
+                         "fit_probe_samples":  52,
+                         "fit_probe_interval_ms":  25,
+                         "memory_mb":  118.6,
+                         "idle_cpu_percent":  0.5
+                     },
+    "screenshots":  [
+                        "m3-01-composite.png",
+                        "m3-02-scrolled.png",
+                        "m3-03-drag-scrolled.png",
+                        "m3-04-playing.png",
+                        "m3-05-small.png"
+                    ]
+}

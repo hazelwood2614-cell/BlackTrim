@@ -1,0 +1,43 @@
+{
+  "project": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-c\\acceptance.reatl",
+  "at_us": 7000000,
+  "frame_index": 210,
+  "canvas_width": 1920,
+  "canvas_height": 1080,
+  "layer_count": 2,
+  "is_gap": false,
+  "overlay": "seqC_480x640_green | layer 1 | \u002B1 below",
+  "failed_layers": [],
+  "elapsed_ms": 399.6,
+  "frame_width": 1920,
+  "frame_height": 1080,
+  "saved": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\parity\\probe-7s.png",
+  "layers": [
+    {
+      "clip_id": "c40359ae1",
+      "clip": "seqB_854x480_blue",
+      "track": 0,
+      "asset_id": "a0ec10678",
+      "asset_width": 854,
+      "asset_height": 480,
+      "source_us": 1000000,
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "clip_id": "c6f87044f",
+      "clip": "seqC_480x640_green",
+      "track": 1,
+      "asset_id": "a2c92e3e8",
+      "asset_width": 480,
+      "asset_height": 640,
+      "source_us": 763780,
+      "x": 555,
+      "y": 0,
+      "width": 810,
+      "height": 1080
+    }
+  ]
+}

@@ -40,6 +40,24 @@ public sealed class PreviewMonitor : Control
         }
     }
 
+    /// <summary>
+    /// The size this monitor will draw a frame at. Decoding at the canvas resolution to then shrink it
+    /// into a ~700-pixel pane spends most of the decode on pixels nobody sees; the composition is
+    /// identical either way because every rectangle is scaled with the same layout.
+    /// </summary>
+    public (int Width, int Height) SuggestedFrameSize(int canvasWidth, int canvasHeight)
+    {
+        var target = FrameRectangle();
+        if (target.Width <= 0 || target.Height <= 0 || canvasWidth <= 0 || canvasHeight <= 0)
+        {
+            return (Math.Max(2, canvasWidth), Math.Max(2, canvasHeight));
+        }
+
+        // A little headroom above the drawn size keeps the picture sharp on a resize without decoding
+        // the full canvas.
+        return (Math.Min(canvasWidth, target.Width + 64), Math.Min(canvasHeight, target.Height + 64));
+    }
+
     public void SetFrame(Bitmap? frame)
     {
         var previous = _frame;

@@ -74,22 +74,108 @@ function Invoke-DtwTool {
 
 # ------------------------------------------------------------------ screen and cursor
 
+function Clear-DtwCaptureOrphans {
+    <#
+      Kills ffmpeg capture processes left behind by a failed ddagrab attempt.
+
+      One orphan is enough to break every later capture: it keeps the Desktop Duplication session
+      open, so the next attempt fails with 'Too many open duplication sessions'. Only processes whose
+      command line contains ddagrab are touched, so encoding work already in flight is never affected.
+    #>
+    Get-CimInstance Win32_Process -Filter "Name='ffmpeg.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like '*ddagrab*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+function ConvertTo-DtwCommandLine {
+    <#
+      Quotes an argument list for Start-Process.
+
+      Start-Process flattens -ArgumentList by joining the elements with spaces WITHOUT quoting, so a
+      value that contains a space is split into several arguments. This repository lives under
+      '...\REA VIDEO EDITOR POC\...', so an unquoted --out path reaches the tool as '...\REA' and the
+      capture fails with ffmpeg's "Unable to choose an output format". Quoting every argument that
+      contains a space or a quote is what keeps the path in one piece.
+    #>
+    param([Parameter(Mandatory)][string[]]$Arguments)
+
+    ($Arguments | ForEach-Object {
+        if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+    }) -join ' '
+}
+
 function Save-DtwCapture {
     <#
       Captures the composited desktop (Desktop Duplication, GPU path) to a PNG.
       -Crop 'x,y,w,h' in physical pixels. The result reports png_size and, for a full-frame capture,
       whether it matches the physical screen.
+
+      Bounded on purpose. wdc launches ffmpeg, and ddagrab only produces a frame while the display is
+      presenting: if the monitor is asleep or the workstation is locked, ffmpeg waits forever and so
+      would the caller. So the capture is given -TimeoutMs, its output goes to a file instead of a
+      pipe (an orphan would otherwise hold the pipe open), and a timeout kills it and reports
+      ok = false with a reason a caller can act on.
     #>
     param(
         [Parameter(Mandatory)][string]$Out,
         [string]$Crop,
-        [switch]$NoCursor
+        [switch]$NoCursor,
+        [int]$TimeoutMs = 15000
     )
+
+    $exe = [System.IO.Path]::GetFullPath($script:Wdc)
+    if (-not (Test-Path $exe)) {
+        return [pscustomobject]@{ ok = $false; error = "tool not found: $exe" }
+    }
+
+    Clear-DtwCaptureOrphans
+
+    # A real injected pointer move is what brings a sleeping display back; SetCursorPos alone does not
+    # reach the input queue. It is also harmless: the cursor returns to where it already was.
+    try {
+        $here = Get-DtwCursor
+        if ($here.ok -and $here.cursor -match '^(-?\d+),(-?\d+)$') {
+            & $exe move $Matches[1] $Matches[2] *> $null
+        }
+    }
+    catch { }
 
     $args = @('capture', '--out', $Out)
     if ($Crop) { $args += @('--crop', $Crop) }
     if ($NoCursor) { $args += '--no-cursor' }
-    Invoke-DtwTool -Tool wdc -Arguments $args
+    $args += '--json'
+
+    $jsonPath = [System.IO.Path]::GetTempFileName()
+    try {
+        $proc = Start-Process -FilePath $exe -ArgumentList (ConvertTo-DtwCommandLine -Arguments $args) -PassThru -WindowStyle Hidden -RedirectStandardOutput $jsonPath
+        if (-not $proc.WaitForExit($TimeoutMs)) {
+            try { $proc.Kill() } catch { }
+            Clear-DtwCaptureOrphans
+            return [pscustomobject]@{
+                ok    = $false
+                error = "no frame within $TimeoutMs ms: Desktop Duplication is not presenting (display asleep or workstation locked)"
+                path  = $Out
+            }
+        }
+
+        $text = (Get-Content -LiteralPath $jsonPath -Raw -ErrorAction SilentlyContinue)
+        $data = $null
+        if ($text) { try { $data = $text.Trim() | ConvertFrom-Json } catch { $data = $null } }
+        if ($null -eq $data) {
+            Clear-DtwCaptureOrphans
+            return [pscustomobject]@{ ok = $false; exit_code = $proc.ExitCode; error = 'unparseable output from wdc capture'; raw = $text }
+        }
+
+        # A -PassThru process handle keeps its pre-exit state until it is refreshed, which would leave
+        # exit_code null in the result.
+        $proc.Refresh()
+        $data | Add-Member -NotePropertyName exit_code -NotePropertyValue $proc.ExitCode -Force
+        if (-not $data.ok) { Clear-DtwCaptureOrphans }
+        return $data
+    }
+    finally {
+        Remove-Item -LiteralPath $jsonPath -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Compare-DtwCapture {
@@ -105,6 +191,24 @@ function Compare-DtwCapture {
     $args = @('diff', $Before, $After, '--threshold', $Threshold, '--step', $Step)
     if ($Crop) { $args += @('--crop', $Crop) }
     Invoke-DtwTool -Tool wdc -Arguments $args
+}
+
+function Get-DtwWorkstationState {
+    <#
+      Is the interactive desktop actually available to a user right now?
+
+      A locked workstation still lets a process enumerate windows, move the pointer and even inject
+      input - the input lands on the lock screen - so every GUI check quietly measures the wrong
+      desktop. LogonUI.exe hosts the sign-in UI and only exists while that UI is up, which makes it
+      the cheapest reliable signal to test before blaming the tools.
+    #>
+    $logon = @(Get-Process LogonUI -ErrorAction SilentlyContinue)
+    [pscustomobject]@{
+        ok        = $true
+        locked    = ($logon.Count -gt 0)
+        logonui   = $logon.Count
+        reason    = if ($logon.Count -gt 0) { 'the workstation is locked (LogonUI is running): injected input goes to the lock screen, not to the application' } else { 'interactive desktop available' }
+    }
 }
 
 function Get-DtwScreen { Invoke-DtwTool -Tool wdc -Arguments @('dpi') }
@@ -226,6 +330,90 @@ function Get-DtwTargetArgs {
     throw 'pass -Title or -Hwnd to select a window'
 }
 
+# ------------------------------------------------------------------ measuring responsiveness
+
+function Start-DtwControlWatch {
+    <#
+      Arms a watch on one control and returns once the watch is actually reading it.
+
+      Measuring how long an application takes to answer a command needs an instrument whose own cost
+      is small and does not grow with the command. Re-reading the whole control list does neither:
+      each call walks the whole tree (~0.7 s on the workspace, ~6 s when the window is selected by
+      name), so a poll loop charges its own cost to the application - it once turned an ordinary
+      repaint into an apparent 18-second stall. One process reading a single control every few
+      milliseconds costs about a millisecond per sample.
+
+      The returned process must be passed to Wait-DtwControlWatch, which reads the result and the
+      timestamps. The watch is armed by the time this function returns, so the caller can send its
+      command immediately and trust `changed_utc` to describe that command.
+    #>
+    param(
+        [string]$Title,
+        [string]$Hwnd,
+        [Parameter(Mandatory)][string]$NamePrefix,
+        [int]$TimeoutMs = 8000,
+        [int]$IntervalMs = 25
+    )
+
+    $exe = [System.IO.Path]::GetFullPath($script:Uia)
+    if (-not (Test-Path $exe)) {
+        return [pscustomobject]@{ ok = $false; error = "tool not found: $exe" }
+    }
+
+    $out = [System.IO.Path]::GetTempFileName()
+    $ready = [System.IO.Path]::GetTempFileName()
+    Remove-Item -LiteralPath $ready -Force -ErrorAction SilentlyContinue
+
+    $args = @('poll') + (Get-DtwTargetArgs -Title $Title -Hwnd $Hwnd) + @(
+        '--name-prefix', $NamePrefix, '--timeout', "$TimeoutMs", '--interval', "$IntervalMs",
+        '--ready-file', $ready, '--json')
+    $proc = Start-Process -FilePath $exe -ArgumentList (ConvertTo-DtwCommandLine -Arguments $args) -PassThru -WindowStyle Hidden -RedirectStandardOutput $out
+
+    # The watch arms after a tree walk, so waiting for proof beats guessing a delay: acting before it
+    # is armed would time the command against an instrument that was not looking yet.
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $ready)) {
+        if ($proc.HasExited) { break }
+        Start-Sleep -Milliseconds 25
+    }
+
+    $armed = Test-Path -LiteralPath $ready
+    return [pscustomobject]@{
+        ok         = $armed
+        Process    = $proc
+        OutputPath = $out
+        ReadyPath  = $ready
+        started_at = if ($armed) { [DateTime]::Parse((Get-Content -LiteralPath $ready -Raw).Trim()).ToUniversalTime() } else { $null }
+        error      = if ($armed) { '' } else { 'the watch never armed (the control was not found)' }
+    }
+}
+
+function Wait-DtwControlWatch {
+    <#  Waits for a watch to finish and returns its result: changed, changed_utc, samples. #>
+    param(
+        [Parameter(Mandatory)]$Watch,
+        [int]$TimeoutMs = 20000
+    )
+
+    if (-not $Watch.ok) { return [pscustomobject]@{ ok = $false; error = $Watch.error } }
+    try { $Watch.Process.WaitForExit($TimeoutMs) | Out-Null } catch { }
+
+    $text = Get-Content -LiteralPath $Watch.OutputPath -Raw -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $Watch.OutputPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $Watch.ReadyPath -Force -ErrorAction SilentlyContinue
+    if (-not $text) { return [pscustomobject]@{ ok = $false; error = 'the watch produced no result' } }
+
+    $data = $null
+    try { $data = $text.Trim() | ConvertFrom-Json } catch { $data = $null }
+    if ($null -eq $data) { return [pscustomobject]@{ ok = $false; error = 'unparseable output from the watch'; raw = $text } }
+
+    if ($data.changed) {
+        $data | Add-Member -NotePropertyName changed_at -NotePropertyValue ([DateTime]::Parse($data.changed_utc).ToUniversalTime()) -Force
+    }
+
+    return $data
+}
+
 function Get-DtwControls {
     <#  Every UIA control in a window: type, automation id, name, value, centre, focus state. #>
     param([string]$Title, [string]$Hwnd)
@@ -263,9 +451,12 @@ function Close-DtwWindow {
 
 Export-ModuleMember -Function @(
     'Get-DtwInfo', 'Invoke-DtwTool',
-    'Save-DtwCapture', 'Compare-DtwCapture', 'Get-DtwScreen', 'Get-DtwCursor', 'Move-DtwCursor',
+    'Save-DtwCapture', 'Compare-DtwCapture', 'Clear-DtwCaptureOrphans', 'Get-DtwWorkstationState',
+    'ConvertTo-DtwCommandLine',
+    'Get-DtwScreen', 'Get-DtwCursor', 'Move-DtwCursor',
     'Invoke-DtwClick', 'Invoke-DtwDrag', 'Send-DtwKey',
     'Find-DtwWindow', 'Get-DtwWindow', 'Step-DtwActivate', 'Get-DtwWindowAt', 'Start-DtwApp',
     'Get-DtwControls', 'Get-DtwControlValue', 'Set-DtwControlValue', 'Invoke-DtwControl', 'Close-DtwWindow',
+    'Start-DtwControlWatch', 'Wait-DtwControlWatch',
     'Get-DtwTargetArgs'
 )

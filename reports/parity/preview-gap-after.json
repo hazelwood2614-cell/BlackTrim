@@ -1,0 +1,30 @@
+{
+  "project": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone3\\gap.reatl",
+  "at_us": 6000000,
+  "frame_index": 180,
+  "canvas_width": 1920,
+  "canvas_height": 1080,
+  "layer_count": 1,
+  "is_gap": false,
+  "overlay": "seqB_854x480_blue | layer 0",
+  "failed_layers": [],
+  "elapsed_ms": 240.9,
+  "frame_width": 1920,
+  "frame_height": 1080,
+  "saved": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\parity\\preview-gap-after.png",
+  "layers": [
+    {
+      "clip_id": "gap-blue",
+      "clip": "seqB_854x480_blue",
+      "track": 0,
+      "asset_id": "a0ec10678",
+      "asset_width": 854,
+      "asset_height": 480,
+      "source_us": 0,
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

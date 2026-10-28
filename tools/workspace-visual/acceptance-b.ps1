@@ -25,7 +25,12 @@ function Say($msg) { Write-Host ("  [{0,6:0.0}s] {1}" -f $script:clock.Elapsed.T
 function Fail($msg) { throw "FAILED: $msg" }
 
 function Controls {
-    $r = Get-DtwControls -Title $TITLE
+    # Attached by handle once the workspace window is known. A title search re-walks every top-level
+    # window on each call - measured at 5.8-6.4 s for this window against 0.8-2.0 s by handle. That is why
+    # this phase used to report "no 'Pause*' control" while the window was visibly playing: the read was
+    # issued before the playback started and finished after it ended, so it saw the button back at 'Play'.
+    $r = if ($script:wsHwnd) { Get-DtwControls -Hwnd $script:wsHwnd } else { Get-DtwControls -Title $TITLE }
+    if (-not $r.ok) { $r = Get-DtwControls -Title $TITLE }
     if (-not $r.ok) { Fail "UI Automation could not read the workspace ($($r.error))" }
     return $r.controls
 }
@@ -142,7 +147,8 @@ if (-not (Test-Path $project)) { Fail "phase A did not leave $project behind" }
 $launch = Start-DtwApp -Path $exe -AppArguments @('--workspace', $project) -TimeoutMs 40000
 if (-not $launch.ok) { Fail "the workspace did not open: $($launch.error)" }
 $script:appPid = $launch.launched_pid
-Say "reopened the saved project (pid $($script:appPid))"
+$script:wsHwnd = $launch.target_hwnd
+Say "reopened the saved project (pid $($script:appPid), hwnd $($script:wsHwnd))"
 Start-Sleep -Seconds 4
 
 $depth = History-Depth

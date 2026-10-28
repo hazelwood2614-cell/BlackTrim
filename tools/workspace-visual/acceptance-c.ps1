@@ -18,7 +18,11 @@ function Say($msg) { Write-Host ("  [{0,6:0.0}s] {1}" -f $script:clock.Elapsed.T
 function Fail($msg) { throw "FAILED: $msg" }
 
 function Controls {
-    $r = Get-DtwControls -Title $TITLE
+    # Attached by handle once the workspace window is known: a title search re-walks every top-level
+    # window on each call (5.8-6.4 s here against 0.8-2.0 s by handle), which is slow enough to miss a
+    # state that does not last the length of the read.
+    $r = if ($script:wsHwnd) { Get-DtwControls -Hwnd $script:wsHwnd } else { Get-DtwControls -Title $TITLE }
+    if (-not $r.ok) { $r = Get-DtwControls -Title $TITLE }
     if (-not $r.ok) { Fail "UI Automation could not read the workspace ($($r.error))" }
     return $r.controls
 }
@@ -57,6 +61,7 @@ Get-Process ReaVideoTrim -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 
 $launch = Start-DtwApp -Path $exe -AppArguments @('--workspace', $project) -TimeoutMs 40000
+$script:wsHwnd = $launch.target_hwnd
 if (-not $launch.ok) { Fail "the workspace did not open: $($launch.error)" }
 $script:appPid = $launch.launched_pid
 Start-Sleep -Seconds 4

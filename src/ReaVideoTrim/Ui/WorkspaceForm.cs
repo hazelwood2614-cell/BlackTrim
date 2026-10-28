@@ -51,6 +51,19 @@ public sealed class WorkspaceForm : Form
     private readonly Button _btnExport = UiTheme.ToolButton("Export…", "Export the complete sequence to MP4");
     private readonly Button _btnSave = UiTheme.ToolButton("Save", "Save project (Ctrl+S)");
     private readonly Label _zoomLabel = new();
+    private readonly HScrollBar _timelineScroll = new();
+    private bool _syncingTimelineScroll;
+
+    // Preview audio: mixed by the export graph, played by the sound card, and used as the playback
+    // clock while it is running so the picture cannot drift from the sound.
+    private readonly AudioPlayer _audio = new();
+    private readonly CancellationTokenSource _audioCts = new();
+    private readonly string _audioPath =
+        Path.Combine(Path.GetTempPath(), $"rea-preview-audio-{Environment.ProcessId}.wav");
+    private bool _audioDirty = true;
+    private bool _audioPreparing;
+    private bool _audioClock;
+    private string _audioNote = string.Empty;
 
     private TableLayoutPanel _inspectorGrid = new();
 
@@ -68,6 +81,12 @@ public sealed class WorkspaceForm : Form
     private bool _renderInFlight;
     private bool _renderQueued;
     private string? RenderError;
+
+    /// <summary>Milliseconds the last composed frame took, reported in the status line.</summary>
+    private double LastFrameMs { get; set; }
+
+    private int _playedFrames;
+    private double _playStartedMs;
     private string? _selectedAssetId;
 
     public WorkspaceForm(string? projectPath, IReadOnlyList<string> mediaToImport)
@@ -594,6 +613,20 @@ public sealed class WorkspaceForm : Form
         fit.Height = 24;
         fit.Click += (_, _) => { _timeline.FitToView(); UpdateZoomLabel(); };
 
+        // Navigation at high zoom: zoom around the playhead and jump the view back to it. The wheel
+        // and the scrollbar below the timeline cover the same ground without these buttons.
+        var zoomOut = UiTheme.ToolButton("\u2212", "Zoom out around the playhead (-)", 26);
+        zoomOut.Height = 24;
+        zoomOut.Click += (_, _) => { _timeline.ZoomBy(1 / 1.4, _playheadUs); UpdateZoomLabel(); };
+
+        var zoomIn = UiTheme.ToolButton("+", "Zoom in around the playhead (+)", 26);
+        zoomIn.Height = 24;
+        zoomIn.Click += (_, _) => { _timeline.ZoomBy(1.4, _playheadUs); UpdateZoomLabel(); };
+
+        var toPlayhead = UiTheme.ToolButton("Playhead", "Scroll the timeline to the playhead", 74);
+        toPlayhead.Height = 24;
+        toPlayhead.Click += (_, _) => { _timeline.ScrollToPlayhead(); UpdateZoomLabel(); };
+
         var snap = new CheckBox
         {
             Text = "Snap",
@@ -611,15 +644,69 @@ public sealed class WorkspaceForm : Form
 
         flow.Controls.Add(addTrack);
         flow.Controls.Add(fit);
+        flow.Controls.Add(zoomOut);
+        flow.Controls.Add(zoomIn);
+        flow.Controls.Add(toPlayhead);
         flow.Controls.Add(snap);
         flow.Controls.Add(_zoomLabel);
         strip.Controls.Add(flow);
 
         _timeline.Dock = DockStyle.Fill;
+        _timelineScroll.Dock = DockStyle.Bottom;
+        _timelineScroll.Minimum = 0;
+        _timelineScroll.Maximum = ScrollSpan;
+        _timelineScroll.LargeChange = ScrollSpan / 4;
+        _timelineScroll.SmallChange = ScrollSpan / 40;
+        _timelineScroll.TabStop = false;
 
         pane.Controls.Add(_timeline);
+        pane.Controls.Add(_timelineScroll);
         pane.Controls.Add(strip);
         return pane;
+    }
+
+    /// <summary>Resolution of the timeline scrollbar: it works in fractions, not microseconds.</summary>
+    private const int ScrollSpan = 1000;
+
+    /// <summary>
+    /// Translates the canvas view into scrollbar state. The canvas owns the scroll; the scrollbar is a
+    /// display of it, so dragging and zooming cannot disagree about where the view is.
+    /// </summary>
+    private void SyncTimelineScroll()
+    {
+        if (_timelineScroll.IsDisposed || _syncingTimelineScroll)
+        {
+            return;
+        }
+
+        _syncingTimelineScroll = true;
+        try
+        {
+            var large = Math.Max(1, (int)Math.Round(_timeline.ViewportFraction * ScrollSpan));
+            _timelineScroll.LargeChange = large;
+            _timelineScroll.SmallChange = Math.Max(1, large / 10);
+            var reachable = Math.Max(0, _timelineScroll.Maximum - _timelineScroll.LargeChange + 1);
+            _timelineScroll.Value = Math.Clamp((int)Math.Round(_timeline.ScrollFraction * reachable), 0, reachable);
+            _timelineScroll.Enabled = _timeline.MaxScrollUs > 0;
+        }
+        finally
+        {
+            _syncingTimelineScroll = false;
+        }
+
+        UpdateZoomLabel();
+    }
+
+    private void ScrollBarScrolled()
+    {
+        if (_syncingTimelineScroll)
+        {
+            return;
+        }
+
+        var reachable = Math.Max(1, _timelineScroll.Maximum - _timelineScroll.LargeChange + 1);
+        var fraction = Math.Clamp(_timelineScroll.Value / (double)reachable, 0, 1);
+        _timeline.SetScroll((long)Math.Round(fraction * Math.Max(0, Project.DurationUs - _timeline.ViewportUs)));
     }
 
     // ------------------------------------------------------------------ wiring
@@ -656,6 +743,15 @@ public sealed class WorkspaceForm : Form
             SetStatus(label + " applied", StatusKind.Ok);
         };
         _timeline.StatusMessage += message => SetStatus(message, StatusKind.Warn);
+        _timeline.ViewChanged += (_, _) =>
+        {
+            SyncTimelineScroll();
+            // The status line describes the view, so a zoom or a scroll has to refresh it too.
+            UpdateZoomLabel();
+            UpdateViewDetail();
+        };
+        _timelineScroll.Scroll += (_, _) => ScrollBarScrolled();
+        _timelineScroll.ValueChanged += (_, _) => ScrollBarScrolled();
 
         _media.DrawItem += MediaDrawItem;
         _media.SelectedIndexChanged += (_, _) => SelectAssetFromList();
@@ -746,6 +842,16 @@ public sealed class WorkspaceForm : Form
                 _timeline.FitToView();
                 UpdateZoomLabel();
                 return true;
+            case Keys.Add:
+            case Keys.Oemplus:
+                _timeline.ZoomBy(1.4, _playheadUs);
+                UpdateZoomLabel();
+                return true;
+            case Keys.Subtract:
+            case Keys.OemMinus:
+                _timeline.ZoomBy(1 / 1.4, _playheadUs);
+                UpdateZoomLabel();
+                return true;
         }
 
         return base.ProcessCmdKey(ref msg, keyData);
@@ -757,6 +863,8 @@ public sealed class WorkspaceForm : Form
     {
         StopPlayback();
         _session.Reset(NewProject("Untitled"));
+        _audioDirty = true;
+        _audioNote = string.Empty;
         _projectPath = null;
         _dirty = false;
         _playheadUs = 0;
@@ -793,6 +901,8 @@ public sealed class WorkspaceForm : Form
 
         StopPlayback();
         _session.Reset(load.Project);
+        _audioDirty = true;
+        _audioNote = string.Empty;
         _projectPath = load.Path;
         _dirty = false;
         _playheadUs = 0;
@@ -1286,15 +1396,217 @@ public sealed class WorkspaceForm : Form
         _playing = true;
         _playOriginUs = _playheadUs;
         _lastFrameMs = -1;
+        _playedFrames = 0;
+        _playStartedMs = _playWatch.Elapsed.TotalMilliseconds;
         _playWatch.Restart();
         _clock.Start();
         _btnPlay.Text = "Pause";
         SetStatus("playing", StatusKind.Info);
+        StartPreviewAudio();
+    }
+
+    /// <summary>
+    /// Gets the sequence's audio ready and starts it at the playhead. The mix is rendered once and
+    /// reused until an edit invalidates it; while it is being prepared the picture plays on the
+    /// stopwatch clock and switches to the audio clock the moment the device starts, anchored at the
+    /// playhead so the switch cannot jump.
+    /// </summary>
+    private void StartPreviewAudio()
+    {
+        if (_audioPreparing)
+        {
+            return;
+        }
+
+        if (!_audioDirty && _audio.HasAudio)
+        {
+            BeginAudioPlayback(0);
+            return;
+        }
+
+        if (!_audioDirty && !_audio.HasAudio)
+        {
+            SetStatus("playing (silent: this timeline has no audio)", StatusKind.Info);
+            return;
+        }
+
+        _audioPreparing = true;
+        var project = Project;
+        var path = _audioPath;
+        var token = _audioCts.Token;
+        SetStatus("preparing preview audio\u2026", StatusKind.Info);
+
+        Task.Run(() => SequenceAudio.Render(project, path, token), token).ContinueWith(task =>
+        {
+            var result = task.IsCompletedSuccessfully
+                ? task.Result
+                : new SequenceAudioResult { Success = false, Error = task.Exception?.GetBaseException().Message ?? "audio render failed" };
+
+            OnUi(() =>
+            {
+                _audioPreparing = false;
+                if (!result.Success)
+                {
+                    _audioReadyFailed(result.Error);
+                    return;
+                }
+
+                _audioNote = string.Format(CultureInfo.InvariantCulture, "audio {0:0} ms", result.ElapsedMs);
+                if (result.Silent)
+                {
+                    // The mix rendered as silence: keep it loaded so a later edit can reuse the file,
+                    // but do not open the device for silence.
+                    _audio.Load(new short[0], result.SampleRate, result.Channels);
+                    _audioDirty = false;
+                    SetStatus("playing (silent: every track is muted)", StatusKind.Info);
+                    return;
+                }
+
+                try
+                {
+                    var (samples, rate, channels, _) = SequenceAudio.ReadSamples(result.Path);
+                    _audio.Load(samples, rate, channels);
+                    _audioDirty = false;
+                }
+                catch (Exception ex)
+                {
+                    _audioReadyFailed(ex.Message);
+                    return;
+                }
+
+                BeginAudioPlayback(result.ElapsedMs);
+            });
+        }, TaskScheduler.Default);
+    }
+
+    private void _audioReadyFailed(string error)
+    {
+        _audioDirty = false;
+        _audioNote = "no audio: " + error;
+        SetStatus("playing without audio: " + error, StatusKind.Warn);
+    }
+
+    private void BeginAudioPlayback(double elapsedMs)
+    {
+        if (!_playing || _playheadUs >= Project.DurationUs)
+        {
+            return;
+        }
+
+        _audio.SeekUs(_playheadUs);
+        if (!_audio.Play())
+        {
+            _audioNote = _audio.LastError.Length > 0 ? _audio.LastError : "the audio device is unavailable";
+            SetStatus("playing without audio: " + _audioNote, StatusKind.Warn);
+            return;
+        }
+
+        _lastAudioUs = _audio.PositionUs;
+        _audioStallMs = 0;
+        _audioClock = true;
+        SetStatus(elapsedMs > 0
+            ? string.Format(CultureInfo.InvariantCulture, "playing (preview audio mixed in {0:0} ms)", elapsedMs)
+            : "playing (preview audio)", StatusKind.Ok);
+    }
+
+
+    /// <summary>
+    /// Optional per-tick trace of the playback clock, written to the file named by REA_AUDIO_TRACE.
+    /// A transport that jumps needs the numbers behind it (device position, anchor, what the picture
+    /// followed), and the status bar only holds the last one.
+    /// </summary>
+    private System.IO.StreamWriter? _clockTrace;
+
+    private void TraceClock(long target, string source)
+    {
+        if (_clockTrace is null)
+        {
+            var path = Environment.GetEnvironmentVariable("REA_AUDIO_TRACE");
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            try
+            {
+                _clockTrace = new System.IO.StreamWriter(path, append: false) { AutoFlush = true };
+                _clockTrace.WriteLine("watch_ms,origin_us,target_us,device_position_us,anchor_frames,published,queued,playing,source");
+            }
+            catch (Exception ex)
+            {
+                _audioNote = "clock trace unavailable: " + ex.Message;
+                return;
+            }
+        }
+
+        _clockTrace.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4},{5},{6},{7},{8}",
+            _playWatch.ElapsedMilliseconds, _playOriginUs, target, _audio.PositionUs, _audio.AnchorFrames,
+            _audio.PublishedDeviceFrames, _audio.QueuedBuffers, _audio.IsPlaying, source));
     }
 
     private void PlaybackTick()
     {
-        var target = _playOriginUs + _playWatch.ElapsedMilliseconds * 1000;
+        // While the device is playing, the sample it has finished is the clock: the picture follows the
+        // sound instead of both following a wall clock that does not know about a stalled decode.
+        long target;
+        if (_audioClock && _audio.IsPlaying && _audio.HasAudio)
+        {
+            var deviceUs = _audio.PositionUs;
+            if (deviceUs > _lastAudioUs)
+            {
+                _lastAudioUs = deviceUs;
+                _audioStallMs = 0;
+                target = deviceUs;
+            }
+            else
+            {
+                // A device that accepted the samples and then stopped consuming them - a virtual output
+                // with nothing behind it does exactly this - leaves PositionUs standing still. Following
+                // it froze the playhead, and with it the picture, while the status still said 'playing'.
+                // After a short grace period the timeline clock takes over and the note says why.
+                _audioStallMs += _clock.Interval;
+                if (_audioStallMs < AudioStallGraceMs)
+                {
+                    target = deviceUs;
+                }
+                else
+                {
+                    _audioClock = false;
+                    var detail = string.Format(CultureInfo.InvariantCulture,
+                        "queued {0} buffer(s), device at {1:0.000} s{2}",
+                        _audio.QueuedBuffers, _audio.DevicePositionUs / 1_000_000.0,
+                        _audio.LastError.Length > 0 ? ", last error: " + _audio.LastError : string.Empty);
+                    _audioNote = _audio.LastError.Length > 0
+                        ? "preview audio stopped: " + _audio.LastError
+                        : "the audio device is not advancing (" + detail + "); the preview is on the timeline clock";
+                    SetStatus("playing without audio: " + _audioNote, StatusKind.Warn);
+                    target = _playheadUs;
+                    _playOriginUs = _playheadUs;
+                    _playWatch.Restart();
+                }
+            }
+        }
+        else
+        {
+            if (_audioClock)
+            {
+                // Audio ran out (or stopped): hand the clock back to the stopwatch without a jump.
+                _audioClock = false;
+                if (_audio.LastError.Length > 0)
+                {
+                    _audioNote = "preview audio stopped: " + _audio.LastError;
+                }
+
+                _playOriginUs = _playheadUs;
+                _playWatch.Restart();
+            }
+
+            target = _playOriginUs + _playWatch.ElapsedMilliseconds * 1000;
+        }
+
+        TraceClock(target, _audioClock ? "audio" : "watch");
+
+
         if (target >= Project.DurationUs)
         {
             SetPlayhead(Project.DurationUs);
@@ -1306,6 +1618,9 @@ public sealed class WorkspaceForm : Form
         _timeline.PlayheadUs = target;
         _syncingPlayhead = false;
         _playheadUs = target;
+        // The view follows playback once the user has zoomed away from the fit view; at fit, the whole
+        // sequence is already on screen and scrolling would only jitter.
+        _timeline.EnsurePlayheadVisible();
         UpdateTimecode();
 
         // Frames are decoded on demand; asking for one every ~80 ms keeps the monitor current
@@ -1326,10 +1641,28 @@ public sealed class WorkspaceForm : Form
 
         _playing = false;
         _clock.Stop();
+        var shownSeconds = _playWatch.Elapsed.TotalSeconds;
         _playWatch.Stop();
+        _audioClock = false;
+        _audio.Pause();
         _btnPlay.Text = "Play";
-        SetStatus("paused at " + TimelineMath.FormatTimecode(_playheadUs), StatusKind.Info);
+
+        // Playback rate is reported rather than assumed: the monitor decodes on demand, so the honest
+        // figure is the number of frames it actually displayed per second of timeline.
+        var summary = shownSeconds > 0.2
+            ? string.Format(CultureInfo.InvariantCulture, "paused at {0}  |  {1} frames in {2:0.0} s ({3:0.0} fps)  |  frame {4:0} ms",
+                TimelineMath.FormatTimecode(_playheadUs), _playedFrames, shownSeconds,
+                _playedFrames / shownSeconds, LastFrameMs)
+            : "paused at " + TimelineMath.FormatTimecode(_playheadUs);
+        SetStatus(summary + (_audioNote.Length > 0 ? "  |  " + _audioNote : string.Empty), StatusKind.Info);
     }
+
+    /// <summary>How long the picture follows a device that is not advancing before the timeline clock takes over.</summary>
+    private const int AudioStallGraceMs = 250;
+
+    /// <summary>Device position seen on the previous tick, and how long it has stood still.</summary>
+    private long _lastAudioUs;
+    private int _audioStallMs;
 
     private void SetPlayhead(long us)
     {
@@ -1337,6 +1670,20 @@ public sealed class WorkspaceForm : Form
         _syncingPlayhead = true;
         _timeline.PlayheadUs = _playheadUs;
         _syncingPlayhead = false;
+
+        // A seek moves the sound with the picture. While playing this re-anchors the device; while
+        // paused it only moves the next start position.
+        if (_playing)
+        {
+            _audio.SeekUs(_playheadUs);
+            _playOriginUs = _playheadUs;
+            _playWatch.Restart();
+        }
+        else if (_audio.HasAudio)
+        {
+            _audio.SeekUs(_playheadUs);
+        }
+
         UpdateTimecode();
         RequestFrame();
     }
@@ -1365,6 +1712,8 @@ public sealed class WorkspaceForm : Form
         var project = Project;
         var at = _playheadUs;
         var overlay = _preview.Describe(project, at);
+        var (frameWidth, frameHeight) = _monitor.SuggestedFrameSize(project.Canvas.Width, project.Canvas.Height);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
 
         Task.Run(() =>
         {
@@ -1372,7 +1721,7 @@ public sealed class WorkspaceForm : Form
             // and the monitor silently kept showing the previous state (or its placeholder) forever.
             try
             {
-                return _preview.FrameAt(project, at);
+                return _preview.FrameAt(project, at, frameWidth, frameHeight);
             }
             catch (Exception ex)
             {
@@ -1393,9 +1742,14 @@ public sealed class WorkspaceForm : Form
             {
                 _renderInFlight = false;
                 var frame = task.IsCompletedSuccessfully ? task.Result : null;
+                LastFrameMs = clock.Elapsed.TotalMilliseconds;
                 if (generation == _renderGeneration)
                 {
                     _monitor.SetFrame(frame);
+                    if (_playing)
+                    {
+                        _playedFrames++;
+                    }
                 }
                 else
                 {
@@ -1439,11 +1793,26 @@ public sealed class WorkspaceForm : Form
         _timecodeLabel.Text = now + " / " + total;
         _monitor.Overlay = TimelineMath.FormatTimecode(_playheadUs) + "  " + _preview.Describe(Project, _playheadUs);
         _monitor.Invalidate();
+        UpdateViewDetail();
+    }
 
+    /// <summary>
+    /// The status line's zoom, view range and frame time.
+    ///
+    /// This used to be written only from <see cref="UpdateTimecode"/>, which runs when the playhead
+    /// moves, so zooming or scrolling left the status bar reporting the zoom and the view it had
+    /// before the gesture — the pane said 203 px/s while the status bar still said 104, and the view
+    /// range never changed at all. It is cheap string formatting with no repaint of the monitor, so
+    /// the view-changed handler can call it on every scroll.
+    /// </summary>
+    private void UpdateViewDetail()
+    {
         _status.Detail = string.Format(CultureInfo.InvariantCulture,
-            "zoom {0:0} px/s   |   {1} clip(s)   |   {2:0.000} s   |   {3}",
+            "zoom {0:0} px/s   |   {1} clip(s)   |   {2:0.000} s   |   {3}   |   view {4:0.00}-{5:0.00} s   |   frame {6:0} ms",
             _timeline.PixelsPerSecond, Project.AllClips.Count(), TimelineMath.ToSeconds(Project.DurationUs),
-            TimelineMath.FormatTimecode(_playheadUs));
+            TimelineMath.FormatTimecode(_playheadUs),
+            _timeline.ScrollUs / 1_000_000.0, (_timeline.ScrollUs + _timeline.ViewportUs) / 1_000_000.0,
+            LastFrameMs);
     }
 
     private static bool TrySeconds(TextBox box, out long us, out string error)
@@ -1755,6 +2124,9 @@ public sealed class WorkspaceForm : Form
     private void MarkDirty()
     {
         _dirty = true;
+        // Every edit path can change the mix (a moved clip, a mute, a deleted clip), so the rendered
+        // preview audio is rebuilt before the next play rather than played stale.
+        _audioDirty = true;
         RefreshHeader();
     }
 
@@ -1786,6 +2158,20 @@ public sealed class WorkspaceForm : Form
         StopPlayback();
         _clock.Stop();
         _exportCts?.Cancel();
+        _audioCts.Cancel();
+        _audio.Dispose();
+        try
+        {
+            if (File.Exists(_audioPath))
+            {
+                File.Delete(_audioPath);
+            }
+        }
+        catch
+        {
+            // A leftover temp file is harmless and is overwritten next time.
+        }
+
         _preview.Dispose();
         _poster.Image?.Dispose();
     }

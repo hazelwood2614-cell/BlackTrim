@@ -13,6 +13,7 @@ public static class FfmpegLocator
     public static string FfmpegVersion { get; private set; } = "unknown";
     public static string FfprobeVersion { get; private set; } = "unknown";
     private static bool _resolved;
+    private static readonly object Gate = new();
 
     public static void Resolve()
     {
@@ -21,7 +22,22 @@ public static class FfmpegLocator
             return;
         }
 
-        _resolved = true;
+        // Layer decodes now run in parallel, so two threads can arrive here together; the lock keeps
+        // them from probing twice and, more importantly, from reading a half-written path.
+        lock (Gate)
+        {
+            if (_resolved)
+            {
+                return;
+            }
+
+            ResolveCore();
+            _resolved = true;
+        }
+    }
+
+    private static void ResolveCore()
+    {
 
         FfmpegPath = Environment.GetEnvironmentVariable("REA_FFMPEG_PATH") is { Length: > 0 } ff ? ff : "ffmpeg.exe";
         FfprobePath = Environment.GetEnvironmentVariable("REA_FFPROBE_PATH") is { Length: > 0 } fp ? fp : "ffprobe.exe";

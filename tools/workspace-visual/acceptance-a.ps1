@@ -22,7 +22,11 @@ function Say($msg) { Write-Host ("  [{0,6:0.0}s] {1}" -f $script:clock.Elapsed.T
 function Fail($msg) { throw "FAILED: $msg" }
 
 function Controls {
-    $r = Get-DtwControls -Title $TITLE
+    # Attached by handle once the workspace window is known. A title search re-walks every top-level
+    # window on each call - measured at 5.8-6.4 s for this window against 0.8-2.0 s by handle - and a read
+    # that slow finishes after a playback that started before it has ended.
+    $r = if ($script:wsHwnd) { Get-DtwControls -Hwnd $script:wsHwnd } else { Get-DtwControls -Title $TITLE }
+    if (-not $r.ok) { $r = Get-DtwControls -Title $TITLE }
     if (-not $r.ok) { Fail "UI Automation could not read the workspace window ($($r.error))" }
     return $r.controls
 }
@@ -102,6 +106,7 @@ $launch = Start-DtwApp -Path $exe -AppArguments @('--workspace', $project) -Time
 if (-not $launch.ok) { Fail "the workspace did not open: $($launch.error)" }
 $script:appPid = $launch.launched_pid
 Say "workspace pid $($launch.launched_pid), hwnd $($launch.target_hwnd), rect $($launch.target_rect)"
+$script:wsHwnd = $launch.target_hwnd
 
 $fg = Get-DtwWindow -Pid $script:appPid
 Say "foreground=$($fg.is_foreground) dpi=$($fg.target_dpi) awareness=per-monitor"
