@@ -1,45 +1,83 @@
 ﻿{
     "milestone":  "C - professional editing workspace",
-    "stamp":  "20261028-210814",
+    "run_id":  "m3c-20261028-230129-6ec925",
+    "stamp":  "20261028-230129",
     "exe":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
-    "exe_written":  "2026-10-28T20:35:30.1042787-05:00",
-    "passed":  6,
-    "failed":  0,
-    "result":  "PASS",
+    "exe_written":  "2026-10-28T21:17:31.8974069-05:00",
+    "assembly_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
+    "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
+    "editor":  {
+                   "result":  "FAIL",
+                   "passed":  2,
+                   "total":  5,
+                   "failed":  [
+                                  "phase A: import + place clips",
+                                  "phase B: reload + edit + export",
+                                  "phase C: seek + window sizes"
+                              ]
+               },
+    "desktop_control":  {
+                            "result":  "PASS",
+                            "health":  "PASS",
+                            "advisory_steps":  [
+                                                   {
+                                                       "Step":  "desktop-control health check (advisory)",
+                                                       "Status":  "PASS",
+                                                       "Passed":  true,
+                                                       "Advisory":  true,
+                                                       "Seconds":  12.9,
+                                                       "Error":  ""
+                                                   }
+                                               ]
+                        },
+    "release_ready":  false,
+    "result":  "FAIL",
     "steps":  [
                   {
-                      "Step":  "desktop-control health check",
+                      "Step":  "desktop-control health check (advisory)",
+                      "Status":  "PASS",
                       "Passed":  true,
-                      "Seconds":  6.1,
+                      "Advisory":  true,
+                      "Seconds":  12.9,
                       "Error":  ""
                   },
                   {
                       "Step":  "phase A: import + place clips",
-                      "Passed":  true,
-                      "Seconds":  47.9,
-                      "Error":  ""
+                      "Status":  "FAIL",
+                      "Passed":  false,
+                      "Advisory":  false,
+                      "Seconds":  27,
+                      "Error":  "FAILED: UI Automation could not read the workspace window (no top-level UIA window named like \u0027REA Video Trim - "
                   },
                   {
                       "Step":  "phase B: reload + edit + export",
-                      "Passed":  true,
-                      "Seconds":  72.1,
-                      "Error":  ""
+                      "Status":  "FAIL",
+                      "Passed":  false,
+                      "Advisory":  false,
+                      "Seconds":  1.8,
+                      "Error":  "FAILED: phase A did not leave C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-c\\acceptance.reatl behind"
                   },
                   {
                       "Step":  "phase C: seek + window sizes",
-                      "Passed":  true,
-                      "Seconds":  39,
-                      "Error":  ""
+                      "Status":  "FAIL",
+                      "Passed":  false,
+                      "Advisory":  false,
+                      "Seconds":  7.2,
+                      "Error":  "uiaprobe.exe : Unhandled exception. System.Windows.Automation.ElementNotAvailableException: Unrecognized error."
                   },
                   {
                       "Step":  "window resize",
+                      "Status":  "PASS",
                       "Passed":  true,
-                      "Seconds":  30.2,
+                      "Advisory":  false,
+                      "Seconds":  38.6,
                       "Error":  ""
                   },
                   {
                       "Step":  "validate the exported video",
+                      "Status":  "PASS",
                       "Passed":  true,
+                      "Advisory":  false,
                       "Seconds":  0.4,
                       "Error":  ""
                   }
@@ -71,6 +109,7 @@
                         "ws-15-window-default.png",
                         "ws-15-window-min.png",
                         "ws-15-window-small.png",
-                        "ws-15-window-wide.png"
+                        "ws-15-window-wide.png",
+                        "ws-fail-after-enter.png"
                     ]
 }

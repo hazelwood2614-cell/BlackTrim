@@ -27,7 +27,12 @@ $exe = Join-Path $root 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTri
 # assembly beside it. Hashing the apphost reported "the same build" across changes to the application, so
 # the drift check follows the assembly.
 $assembly = Join-Path $root 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.dll'
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+# A unique id for this run, and the wall clock it started at. The stamp alone is only second-resolution
+# and identical across suites that share a driver invocation; the id is what a report, a log and a
+# screenshot can all be tied back to.
+$startedAtDate = Get-Date
+$stamp = $startedAtDate.ToString('yyyyMMdd-HHmmss')
+$runId = 'reg-' + $stamp + '-' + (-join ((48..57) + (97..102) | Get-Random -Count 6 | ForEach-Object { [char]$_ }))
 $logDir = Join-Path $root 'logs'
 $reportPath = Join-Path $root 'reports\regression.json'
 $logPath = Join-Path $logDir ('regression-' + $stamp + '.log')
@@ -40,9 +45,12 @@ function Say([string]$text) {
     $script:lines.Add($text)
 }
 
+# Category keeps the two kinds of result apart in the report: the editor suites answer "does the product
+# work", and desktop-health answers "is the automation tooling reliable right now". Both are reported,
+# and a failure in either still fails the run - they are just not the same claim.
 function Suite {
-    param([string]$Name, [string]$Kind, [string]$Path, [string[]]$Arguments = @())
-    return [pscustomobject]@{ Name = $Name; Kind = $Kind; Path = $Path; Arguments = $Arguments }
+    param([string]$Name, [string]$Kind, [string]$Path, [string[]]$Arguments = @(), [string]$Category = 'editor')
+    return [pscustomobject]@{ Name = $Name; Kind = $Kind; Path = $Path; Arguments = $Arguments; Category = $Category }
 }
 
 $suites = @(
@@ -52,7 +60,7 @@ $suites = @(
     (Suite 'preview-parity' 'ps1' 'tests\preview-parity.ps1')
     (Suite 'preview-audio'  'ps1' 'tests\preview-audio.ps1')
     (Suite 'preview-performance' 'ps1' 'tests\preview-performance.ps1' @('-SkipBuild'))
-    (Suite 'desktop-health' 'ps1' 'tools\Test-DesktopControlHealth.ps1')
+    (Suite 'desktop-health' 'ps1' 'tools\Test-DesktopControlHealth.ps1' @() 'desktop-control')
     (Suite 'preview-verify' 'ps1' 'tests\preview-verify.ps1')
     (Suite 'gui-verify'     'ps1' 'tests\gui-verify.ps1')
     (Suite 'failure-recovery' 'ps1' 'tests\failure-recovery.ps1')
@@ -104,6 +112,7 @@ function Invoke-Suite($suite) {
 }
 
 Say ('regression run ' + $stamp)
+Say ('run id          : ' + $runId)
 Say ('repository      : ' + $root)
 
 if (-not $SkipBuild) {
@@ -178,8 +187,24 @@ $failed = @($merged | Where-Object { $_.Status -ne 'PASS' })
 $binaryDrift = @($runs | Where-Object { -not $_.same_binary })
 $ok = ($failed.Count -eq 0) -and ($binaryDrift.Count -eq 0)
 
+# Pictures and reports the suites wrote while this run was going: the manifest names the artefacts, not
+# just the suites, so "which screenshots did this build produce" is answerable from the file itself.
+$artifactList = @(Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -ge $startedAtDate } |
+    ForEach-Object {
+        [pscustomobject]@{
+            file  = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+            bytes = $_.Length
+        }
+    } | Sort-Object file)
+
 $report = [pscustomobject]@{
     ok            = $ok
+    run_id        = $runId
+    started_at    = $startedAtDate.ToString('o')
+    finished_at   = (Get-Date).ToString('o')
+    git_commit    = (& git -C $root rev-parse HEAD 2>$null)
+    git_branch    = (& git -C $root branch --show-current 2>$null)
     stamp         = $stamp
     executable    = $exe
     assembly      = $assembly
@@ -190,8 +215,18 @@ $report = [pscustomobject]@{
     suites_run    = $merged.Count
     suites_passed = @($merged | Where-Object { $_.Status -eq 'PASS' }).Count
     suites_failed = $failed.Count
+    # Two answers, not one: the product and the tooling.
+    editor = [pscustomobject]@{
+        suites = @($merged | Where-Object { $_.Category -ne 'desktop-control' }).Count
+        failed = @($merged | Where-Object { $_.Category -ne 'desktop-control' -and $_.Status -ne 'PASS' }).Count
+    }
+    desktop_control = [pscustomobject]@{
+        suites = @($merged | Where-Object { $_.Category -eq 'desktop-control' }).Count
+        failed = @($merged | Where-Object { $_.Category -eq 'desktop-control' -and $_.Status -ne 'PASS' }).Count
+    }
     suites        = $merged
     runs          = $runs
+    artifacts     = $artifactList
 }
 $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding UTF8
 $script:lines | Set-Content -LiteralPath $logPath -Encoding UTF8

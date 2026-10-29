@@ -31,10 +31,13 @@ $inv = [System.Globalization.CultureInfo]::InvariantCulture
 
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe'
+$dll = Join-Path $root 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.dll'
 $fixtureDir = Join-Path $root 'samples\mission4'
 $reportDir = Join-Path $root 'reports\mission004a'
 $logDir = Join-Path $root 'logs'
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$startedAtDate = Get-Date
+$stamp = $startedAtDate.ToString('yyyyMMdd-HHmmss')
+$runId = 'm4perf-' + $stamp + '-' + (-join ((48..57) + (97..102) | Get-Random -Count 6 | ForEach-Object { [char]$_ }))
 $logPath = Join-Path $logDir "preview-performance-$stamp.log"
 
 New-Item -ItemType Directory -Force -Path $reportDir, $logDir | Out-Null
@@ -283,11 +286,21 @@ Say '=================================================================='
 
 $report = [pscustomobject]@{
     mission = 'mission004a-preview-performance'
+    run_id = $runId
+    started_at = $startedAtDate.ToString('o')
+    finished_at = (Get-Date).ToString('o')
     generated = (Get-Date).ToString('o')
     result = $result
     passed = $passed
     failed = $failed
     app = $exe
+    # Which binary produced these numbers. Recorded because two runs of this suite are only comparable
+    # if they ran the same assembly, and "the build was fresh" is an assumption otherwise.
+    assembly = [pscustomobject]@{
+        exe_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+        dll_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
+        exe_built = (Get-Item -LiteralPath $exe).LastWriteTime.ToString('o')
+    }
     targets = [pscustomobject]@{ realtime_fps = $minRealtimeFps; capacity_fps = $minCapacityFps; seek_p95_ms = 2000 }
     realtime = $playback
     capacity = $capacity

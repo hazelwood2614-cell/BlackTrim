@@ -87,10 +87,15 @@ try {
     if (-not $discoveryOk) { throw 'the target application did not start with a discoverable window' }
 
     # ---- 4. cursor movement ----------------------------------------------
+    # Exactness is the assertion, and it is justified by measurement: tools\diagnose-cursor-position.ps1
+    # moves to three coordinates in isolation and gets exact readbacks in the same process and in a
+    # separate one, with no drift 400 ms later. So a miss here means something else moved the pointer, not
+    # that the tool rounds; relaxing the assertion would hide exactly the case worth knowing about. The
+    # message names both readings so an interference event is recognisable from the log.
     $move = Move-DtwCursor -X 600 -Y 400
     $cursor = Get-DtwCursor
     Check '4 cursor movement' ([bool]$move.exact -and $cursor.cursor -eq '600,400') `
-        ("requested 600,400 - cursor now " + $cursor.cursor)
+        ("requested 600,400 - tool readback " + $move.cursor_after + ", script readback " + $cursor.cursor)
 
     # ---- 5. UIA targeting -------------------------------------------------
     $controls = Get-DtwControls -Title $title

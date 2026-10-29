@@ -15,9 +15,17 @@ $repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation
 Import-Module (Join-Path $repo 'tools\DesktopTools.psm1') -Force
 
 $exe = Join-Path $repo 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe'
+$dll = Join-Path $repo 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.dll'
 $project = Join-Path $repo 'samples\mission4\perf-two-layer-1080p.reatl'
 $out = Join-Path $repo 'docs\mission004a'
-New-Item -ItemType Directory -Force -Path $out | Out-Null
+$reportDir = Join-Path $repo 'reports\mission004a'
+New-Item -ItemType Directory -Force -Path $out, $reportDir | Out-Null
+
+# Every capture is recorded with the window it was taken from and the binary that drew it, so a picture
+# can be tied to a build afterwards instead of to "the run we think it came from".
+$script:shots = New-Object System.Collections.Generic.List[object]
+$script:runId = 'm4shots-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + (-join ((48..57) + (97..102) | Get-Random -Count 6 | ForEach-Object { [char]$_ }))
+$script:startedAt = (Get-Date).ToString('o')
 
 $script:clock = [System.Diagnostics.Stopwatch]::StartNew()
 function Say($msg) { Write-Host ("  [{0,6:0.0}s] {1}" -f $script:clock.Elapsed.TotalSeconds, $msg) }
@@ -74,6 +82,15 @@ function Shot([string]$name, [string]$crop) {
     $shot = if ($crop) { Save-DtwCapture -Out $path -Crop $crop } else { Save-DtwCapture -Out $path }
     if (-not $shot.ok) { Fail "capture $name failed: $($shot.error)" }
     Say ("captured {0} ({1}; physical screen {2}) on a {3}x{4} window" -f $name, $shot.png_size, $shot.physical_screen, $rect.W, $rect.H)
+    $file = Get-Item -LiteralPath $path
+    $script:shots.Add([pscustomobject]@{
+            file         = $name
+            png_size     = $shot.png_size
+            bytes        = $file.Length
+            sha256       = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+            window       = [pscustomobject]@{ pid = $script:appPid; hwnd = $script:hwnd; rect = ("{0},{1} {2}x{3}" -f $rect.X, $rect.Y, $rect.W, $rect.H) }
+            captured_at  = (Get-Date).ToString('o')
+        })
     return $path
 }
 
@@ -202,4 +219,39 @@ else {
     Say 'closed the window; the process exited on its own'
 }
 
+# Provenance: which window these captures came from and which binary drew it, written next to them.
+# A picture is evidence for the build it was taken of, so the fingerprint is stored with the file list
+# rather than left in this console's scrollback.
+$manifest = [pscustomobject]@{
+    mission     = 'mission004a-shots'
+    run_id      = $script:runId
+    started_at  = $script:startedAt
+    finished_at = (Get-Date).ToString('o')
+    git_commit  = (& git -C $repo rev-parse HEAD 2>$null)
+    git_branch  = (& git -C $repo branch --show-current 2>$null)
+    source_dirty = (@(& git -C $repo status --porcelain -- src 2>$null | Where-Object { $_ }).Count -gt 0)
+    assembly    = [pscustomobject]@{
+        exe_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+        dll_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
+        exe_built  = (Get-Item -LiteralPath $exe).LastWriteTime.ToString('o')
+    }
+    target      = [pscustomobject]@{
+        pid   = $script:appPid
+        hwnd  = $script:hwnd
+        class = $found.target_class
+        dpi   = $found.target_dpi
+        scale_percent = $found.target_scale_percent
+    }
+    project     = $project
+    screenshots = $script:shots
+}
+$manifestPath = Join-Path $reportDir 'shots.json'
+$manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+Write-Host ('run id      : ' + $script:runId)
+Write-Host ('window      : pid {0}, hwnd {1}' -f $script:appPid, $script:hwnd)
+Write-Host ('assembly    : ' + $manifest.assembly.dll_sha256)
+Write-Host ('built       : ' + $manifest.assembly.exe_built)
+Write-Host ('captures    : {0} ({1})' -f $script:shots.Count, (($script:shots | ForEach-Object { $_.file }) -join ', '))
+Write-Host ('manifest    : ' + $manifestPath)
 Write-Host 'MISSION004A SHOTS OK'

@@ -1,6 +1,6 @@
 ﻿{
     "mission":  "mission003-preview-parity",
-    "generated":  "2026-10-28T21:05:03.2382068-05:00",
+    "generated":  "2026-10-28T22:57:52.8200554-05:00",
     "result":  "PASS",
     "passed":  25,
     "failed":  0,
@@ -11,8 +11,8 @@
                        "probe_tolerance":  28
                    },
     "timing_ms":  {
-                      "mean":  229.8,
-                      "max":  334.4,
+                      "mean":  338.2,
+                      "max":  504.1,
                       "cases":  11
                   },
     "scores":  [
@@ -22,7 +22,7 @@
                        "Frame":  30,
                        "Psnr":  46.485514,
                        "Ssim":  0.998582,
-                       "ElapsedMs":  263.3,
+                       "ElapsedMs":  425.2,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -31,7 +31,7 @@
                        "Frame":  179,
                        "Psnr":  46.222876,
                        "Ssim":  0.998297,
-                       "ElapsedMs":  308.2,
+                       "ElapsedMs":  428.3,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -40,7 +40,7 @@
                        "Frame":  180,
                        "Psnr":  49.907286,
                        "Ssim":  0.998864,
-                       "ElapsedMs":  240.7,
+                       "ElapsedMs":  377.9,
                        "Overlay":  "seqB_854x480_blue | layer 0"
                    },
                    {
@@ -49,7 +49,7 @@
                        "Frame":  210,
                        "Psnr":  35.558403,
                        "Ssim":  0.908073,
-                       "ElapsedMs":  311,
+                       "ElapsedMs":  504.1,
                        "Overlay":  "seqC_480x640_green | layer 1 | +1 below"
                    },
                    {
@@ -58,7 +58,7 @@
                        "Frame":  300,
                        "Psnr":  35.541667,
                        "Ssim":  0.908321,
-                       "ElapsedMs":  334.4,
+                       "ElapsedMs":  498.5,
                        "Overlay":  "seqC_480x640_green | layer 1 | +1 below"
                    },
                    {
@@ -67,7 +67,7 @@
                        "Frame":  210,
                        "Psnr":  49.125889,
                        "Ssim":  0.998128,
-                       "ElapsedMs":  250.5,
+                       "ElapsedMs":  361.8,
                        "Overlay":  "seqB_854x480_blue | layer 0 | 1 hidden"
                    },
                    {
@@ -76,7 +76,7 @@
                        "Frame":  60,
                        "Psnr":  46.396247,
                        "Ssim":  0.998554,
-                       "ElapsedMs":  277.4,
+                       "ElapsedMs":  381.9,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -85,7 +85,7 @@
                        "Frame":  89,
                        "Psnr":  46.373539,
                        "Ssim":  0.998553,
-                       "ElapsedMs":  270,
+                       "ElapsedMs":  386.9,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -94,7 +94,7 @@
                        "Frame":  90,
                        "Psnr":  99,
                        "Ssim":  1,
-                       "ElapsedMs":  16.5,
+                       "ElapsedMs":  16.8,
                        "Overlay":  "gap - black"
                    },
                    {
@@ -103,7 +103,7 @@
                        "Frame":  135,
                        "Psnr":  99,
                        "Ssim":  1,
-                       "ElapsedMs":  14.7,
+                       "ElapsedMs":  21.5,
                        "Overlay":  "gap - black"
                    },
                    {
@@ -112,7 +112,7 @@
                        "Frame":  180,
                        "Psnr":  49.869935,
                        "Ssim":  0.998555,
-                       "ElapsedMs":  240.9,
+                       "ElapsedMs":  316.9,
                        "Overlay":  "seqB_854x480_blue | layer 0"
                    }
                ],
@@ -313,7 +313,7 @@
                        "Id":  "P13",
                        "Description":  "Compositing a two-layer frame stays under a second",
                        "Expected":  "every case under 1000 ms, reported for the responsiveness record",
-                       "Actual":  "mean 229.8 ms, max 334.4 ms over 11 cases",
+                       "Actual":  "mean 338.2 ms, max 504.1 ms over 11 cases",
                        "Pass":  true,
                        "Note":  ""
                    }

@@ -74,6 +74,16 @@ function Get-LeftoverTemps([string]$directory) {
     return @(Get-ChildItem -LiteralPath $directory -Filter '*.partial-*' -Force -ErrorAction SilentlyContinue)
 }
 
+# The output directory is shared with the parity suite and with anything else that exports into it, so
+# "no temp file in this directory" is not the same question as "did this export leave one". A file left by
+# an aborted run of another suite failed F06/F07 in the regression of 2026-10-28 22:34 while both exports
+# behaved. The check is therefore scoped to the temps this run created: anything present before it started
+# is recorded and ignored.
+function Get-TempsBefore { @(Get-LeftoverTemps $outDir | ForEach-Object { $_.Name }) }
+function Get-TempsLeftBy([string[]]$before) {
+    @(Get-LeftoverTemps $outDir | Where-Object { $before -notcontains $_.Name })
+}
+
 function Get-FfmpegProcesses { @(Get-Process ffmpeg -ErrorAction SilentlyContinue) }
 
 Log '=================================================================='
@@ -138,13 +148,15 @@ Log ''
 Log '-- 6. cancelling a running export --------------------------------'
 $cancelOut = Join-Path $outDir 'cancelled-export.mp4'
 if (Test-Path $cancelOut) { Remove-Item -Force $cancelOut }
+$tempsBefore = Get-TempsBefore
 $r = Invoke-App @('--export', $source, '--start', '0', '--end', '19', '--out', $cancelOut, '--cancel-after-ms', '300')
 Start-Sleep -Milliseconds 800
 $orphans = Get-FfmpegProcesses
+$tempsNow = @(Get-TempsLeftBy $tempsBefore)
 Add-Check -Id 'F06' -Scenario 'Cancel an export part way through' `
-    -Expected 'exit 3, "cancelled", no output file, no temp file, no surviving ffmpeg' `
-    -Observed ("exit={0} in {1}s; cancelled={2}; output={3}; temps={4}; ffmpeg left={5}" -f $r.ExitCode, $r.Seconds, ($r.Output -like '*cancelled*'), (Test-Path $cancelOut), (Get-LeftoverTemps $outDir).Count, $orphans.Count) `
-    -Pass ($r.ExitCode -eq 3 -and $r.Output -like '*cancelled*' -and -not (Test-Path $cancelOut) -and (Get-LeftoverTemps $outDir).Count -eq 0 -and $orphans.Count -eq 0)
+    -Expected 'exit 3, "cancelled", no output file, no temp file left by this export, no surviving ffmpeg' `
+    -Observed ("exit={0} in {1}s; cancelled={2}; output={3}; temps left by this run={4} (pre-existing ignored: {5}); ffmpeg left={6}" -f $r.ExitCode, $r.Seconds, ($r.Output -like '*cancelled*'), (Test-Path $cancelOut), $tempsNow.Count, $tempsBefore.Count, $orphans.Count) `
+    -Pass ($r.ExitCode -eq 3 -and $r.Output -like '*cancelled*' -and -not (Test-Path $cancelOut) -and $tempsNow.Count -eq 0 -and $orphans.Count -eq 0)
 
 # ---------------------------------------------------------------- 7. existing destination protected
 Log ''
@@ -153,10 +165,11 @@ $protected = Join-Path $outDir 'protected-existing.mp4'
 Copy-Item -LiteralPath (Join-Path $outDir 'trim_5-12.mp4') -Destination $protected -Force
 (Get-Item -LiteralPath $protected).IsReadOnly = $true
 $beforeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $protected).Hash
+$tempsBefore = Get-TempsBefore
 $r = Invoke-App @('--export', $source, '--start', '2', '--end', '4', '--out', $protected)
 $afterHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $protected).Hash
 $stillReadOnly = (Get-Item -LiteralPath $protected).IsReadOnly
-$temps = (Get-LeftoverTemps $outDir).Count
+$temps = @(Get-TempsLeftBy $tempsBefore).Count
 Add-Check -Id 'F07' -Scenario 'Failed export onto an existing read-only destination' `
     -Expected 'failure reported, original bytes unchanged, no temp left behind' `
     -Observed ("exit={0}; hash unchanged={1}; read-only still={2}; temps={3}; error={4}" -f $r.ExitCode, ($beforeHash -eq $afterHash), $stillReadOnly, $temps, (($r.Output -split "`n" | Where-Object { $_ -like '*could not be replaced*' } | Select-Object -First 1))) `

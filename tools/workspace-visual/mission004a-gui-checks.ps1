@@ -20,6 +20,7 @@ Import-Module (Join-Path $repo 'tools\DesktopTools.psm1') -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 
 $exe = Join-Path $repo 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe'
+$dll = Join-Path $repo 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.dll'
 $project = Join-Path $repo 'samples\mission4\perf-two-layer-1080p.reatl'
 $out = Join-Path $repo 'docs\mission004a'
 $reportDir = Join-Path $repo 'reports\mission004a'
@@ -27,6 +28,9 @@ New-Item -ItemType Directory -Force -Path $out, $reportDir | Out-Null
 
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $script:steps = New-Object System.Collections.Generic.List[object]
+$script:shots = New-Object System.Collections.Generic.List[object]
+$script:runId = 'm4gui-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + (-join ((48..57) + (97..102) | Get-Random -Count 6 | ForEach-Object { [char]$_ }))
+$script:startedAt = (Get-Date).ToString('o')
 $script:clock = [System.Diagnostics.Stopwatch]::StartNew()
 
 function Say($msg) { Write-Host ("  [{0,6:0.0}s] {1}" -f $script:clock.Elapsed.TotalSeconds, $msg) }
@@ -178,6 +182,12 @@ function Shot([string]$name, [string]$crop) {
     $shot = if ($crop) { Save-DtwCapture -Out $path -Crop $crop } else { Save-DtwCapture -Out $path }
     if (-not $shot.ok) { Fail "capture $name failed: $($shot.error)" }
     Say ("captured {0} ({1})" -f $name, $shot.png_size)
+    $script:shots.Add([pscustomobject]@{
+            file     = $name
+            png_size = $shot.png_size
+            sha256   = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+            window   = [pscustomobject]@{ pid = $script:appPid; hwnd = $script:hwnd }
+        })
     return $path
 }
 
@@ -424,9 +434,20 @@ $passed = @($script:steps | Where-Object { $_.pass }).Count
 $failed = @($script:steps | Where-Object { -not $_.pass }).Count
 $report = [pscustomobject]@{
     mission    = 'mission004a-gui-checks'
+    run_id     = $script:runId
+    started_at = $script:startedAt
     measured   = (Get-Date).ToString('o')
     executable = $exe
     project    = $project
+    # The window these captures came from, and the binary it was built from: a screenshot is only
+    # evidence for the build it was taken of.
+    window     = [pscustomobject]@{ pid = $script:appPid; hwnd = $script:hwnd }
+    assembly   = [pscustomobject]@{
+        exe_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+        dll_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
+        exe_built  = (Get-Item -LiteralPath $exe).LastWriteTime.ToString('o')
+    }
+    screenshots = $script:shots
     result     = if ($failed -eq 0) { 'PASS' } else { 'FAIL' }
     passed     = $passed
     failed     = $failed

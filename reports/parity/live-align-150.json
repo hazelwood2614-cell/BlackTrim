@@ -3,7 +3,7 @@
   "at_us": 5000000,
   "frame_start_us": 5000000,
   "size": "1920x1080",
-  "startup_ms": 589,
+  "startup_ms": 650,
   "saved": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\parity\\live-align-150.png",
   "sha256": "3ed48d7209a5b87e6203f6bd48028e6e0cf01ad8f6099eebd30679ab04ac9a67",
   "decoder_error": null

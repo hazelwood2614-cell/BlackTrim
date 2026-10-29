@@ -3,7 +3,7 @@
   "at_us": 10000000,
   "frame_start_us": 10000000,
   "size": "1920x1080",
-  "startup_ms": 323,
+  "startup_ms": 561,
   "saved": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\parity\\live-layered-10s.png",
   "sha256": "ecd994cd385eee2d54b99e42a7b596dcd777b0b276448e9f05fb77aab1105adc",
   "decoder_error": null

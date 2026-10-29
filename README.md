@@ -114,9 +114,9 @@ The timeline engine is untouched by this: the workspace calls `TimelineEditor` f
   same segments, placements and overlay order the export uses, written as raw BGRA and read in order.
   Measured before the change: 177 ms per frame (8 fps) for a single 1080p layer, of which 93 ms was
   starting ffmpeg and seeking — not compositing (7 ms) and not the preview size (480p cost the same as
-  1080p). After: **27.8–28.3 fps in the real window** (94–97 % of the 30 fps the timeline can show;
-  decode capacity is 71.5–90 fps), with the playback frame pixel-identical to the still composite and
-  35.56 dB against the encoded export, the same as before.
+  1080p). After: **27.3–28.3 fps in the real window** (91–94 % of the 30 fps the timeline can show;
+  decode capacity is 58.5–90 fps depending on machine load), with the playback frame pixel-identical to
+  the still composite and 35.56 dB against the encoded export, the same as before.
 * **Frames are delivered, not requested per layer.** `Rendering/LivePreview.cs` keeps a bounded queue of
   three frames over recycled buffers and hands over the newest frame that is not ahead of the clock;
   late frames are dropped rather than queued, so a slow moment costs picture quality, not audio sync.
@@ -133,7 +133,9 @@ The timeline engine is untouched by this: the workspace calls `TimelineEditor` f
 `tools\make-perf-fixtures.ps1` generates the 1080p fixtures used for these measurements
 (`media/perf`, gitignored) and the projects in `samples\mission4`. The full write-up, including the
 before/after tables, the parity bug this work found and the remaining limitations, is in
-[docs/mission004a.md](docs/mission004a.md).
+[docs/mission004a.md](docs/mission004a.md). The checkpoint is
+`v0.4.1-mission004a-real-time-preview`: twelve regression suites pass against that build, and every
+number and screenshot in that document names the assembly it came from.
 
 ## Multitrack projects
 
