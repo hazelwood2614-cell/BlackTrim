@@ -51,6 +51,7 @@ $suites = @(
     (Suite 'sequence'       'ps1' 'tests\sequence.ps1')
     (Suite 'preview-parity' 'ps1' 'tests\preview-parity.ps1')
     (Suite 'preview-audio'  'ps1' 'tests\preview-audio.ps1')
+    (Suite 'preview-performance' 'ps1' 'tests\preview-performance.ps1' @('-SkipBuild'))
     (Suite 'desktop-health' 'ps1' 'tools\Test-DesktopControlHealth.ps1')
     (Suite 'preview-verify' 'ps1' 'tests\preview-verify.ps1')
     (Suite 'gui-verify'     'ps1' 'tests\gui-verify.ps1')

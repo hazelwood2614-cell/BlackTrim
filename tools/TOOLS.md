@@ -170,6 +170,37 @@ watch_ms,origin_us,target_us,device_position_us,anchor_frames,published,queued,p
 time (compare `target_us` with `watch_ms`), whether the device counter advanced, and whether the
 fallback engaged. Off unless the variable is set.
 
+## Profiling the preview
+
+When the preview feels slow, measure it instead of guessing which stage to change. The modes below all
+run the shipped code; the numbers in `docs/mission004a.md` came from them.
+
+```powershell
+$exe = 'src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe'
+
+# per stage, per output size, cold and cached, plus spawn baseline and hardware decode comparison
+& $exe --preview-profile samples\mission4\perf-single-1080p.reatl --frames 12 --report reports\p.json
+
+# playback as the monitor consumes it: fps, dropped, starved, lag, per-frame cost
+& $exe --preview-playback samples\mission4\perf-two-layer-1080p.reatl --seconds 4 --size 1920x1080
+
+# how much faster than real time it *could* run (a 1x consumer cannot show more than the frame rate)
+& $exe --preview-playback samples\mission4\perf-two-layer-1080p.reatl --seconds 2 --tick-ms 1 --speed 4
+
+# the exact ffmpeg command a playback run builds, for timing it by hand
+& $exe --preview-plan samples\mission4\perf-two-layer-1080p.reatl --size 1280x720
+```
+
+Reading the numbers:
+
+* `decoder_fps` at 1x tracks the consumer by design — the bounded queue paces the decoder to the screen.
+  Only `--speed 4` measures capacity.
+* `lag_ms.first_frame` is the start-up skew (the clock starts before the graph produces its first
+  frame); `median`/`p95` are steady state. They are separate because adding them together reported a
+  96 ms p95 on a run whose steady state was 16 ms.
+* `still_compositing` in the performance suite is the per-frame compositor that playback no longer uses;
+  it is the before/after reference, not a target.
+
 ## Inspecting a click that did nothing
 
 ```powershell

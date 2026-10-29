@@ -1,13 +1,13 @@
 ﻿{
     "mission":  "mission003-preview-audio",
-    "generated":  "2026-10-27T20:13:50.7455710-05:00",
+    "generated":  "2026-10-28T19:56:55.2671220-05:00",
     "result":  "PASS",
     "passed":  6,
     "failed":  0,
     "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
     "mix_ms":  {
-                   "mean":  84.7,
-                   "max":  100
+                   "mean":  89.4,
+                   "max":  107.6
                },
     "envelope":  {
                      "windows":  342,
@@ -86,7 +86,7 @@
                        "Id":  "A01",
                        "Description":  "The preview mix is 48 kHz stereo PCM for the sequence duration",
                        "Expected":  "48000 Hz, 2 channels, not silent, duration within 25 ms of the sequence",
-                       "Actual":  "48000 Hz, 2 ch, silent=False, duration 12.233 s, 100 ms to mix, 2348878 bytes",
+                       "Actual":  "48000 Hz, 2 ch, silent=False, duration 12.233 s, 108 ms to mix, 2348878 bytes",
                        "Pass":  true,
                        "Note":  ""
                    },
@@ -126,7 +126,7 @@
                        "Id":  "A06",
                        "Description":  "Mixing the preview audio is fast enough to stay out of the way",
                        "Expected":  "each mix under 2000 ms (a 12 s timeline measured here)",
-                       "Actual":  "mean 85 ms, max 100 ms over 3 timelines",
+                       "Actual":  "mean 89 ms, max 108 ms over 3 timelines",
                        "Pass":  true,
                        "Note":  ""
                    }

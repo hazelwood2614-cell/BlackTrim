@@ -1,0 +1,244 @@
+﻿{
+    "mission":  "mission004a-preview-performance",
+    "generated":  "2026-10-28T19:58:02.0195836-05:00",
+    "result":  "PASS",
+    "passed":  13,
+    "failed":  0,
+    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "targets":  {
+                    "realtime_fps":  25,
+                    "capacity_fps":  45,
+                    "seek_p95_ms":  2000
+                },
+    "realtime":  {
+                     "single-720p":  {
+                                         "size":  "1280x720",
+                                         "startup_ms":  256,
+                                         "frames_shown":  116,
+                                         "fps":  29.1,
+                                         "dropped":  4,
+                                         "starved":  4,
+                                         "lag_median_ms":  -2.3,
+                                         "lag_p95_ms":  14.7,
+                                         "take_ms":  1.48
+                                     },
+                     "single-1080p":  {
+                                          "size":  "1920x1080",
+                                          "startup_ms":  306,
+                                          "frames_shown":  115,
+                                          "fps":  28.8,
+                                          "dropped":  5,
+                                          "starved":  5,
+                                          "lag_median_ms":  -1.6,
+                                          "lag_p95_ms":  15.4,
+                                          "take_ms":  3.36
+                                      },
+                     "two-layer-480p":  {
+                                            "size":  "854x480",
+                                            "startup_ms":  351,
+                                            "frames_shown":  114,
+                                            "fps":  28.5,
+                                            "dropped":  6,
+                                            "starved":  6,
+                                            "lag_median_ms":  -2.3,
+                                            "lag_p95_ms":  14.7,
+                                            "take_ms":  0.74
+                                        },
+                     "two-layer-720p":  {
+                                            "size":  "1280x720",
+                                            "startup_ms":  328,
+                                            "frames_shown":  114,
+                                            "fps":  28.5,
+                                            "dropped":  6,
+                                            "starved":  6,
+                                            "lag_median_ms":  -2,
+                                            "lag_p95_ms":  15,
+                                            "take_ms":  1.51
+                                        },
+                     "two-layer-1080p":  {
+                                             "size":  "1920x1080",
+                                             "startup_ms":  368,
+                                             "frames_shown":  113,
+                                             "fps":  28.3,
+                                             "dropped":  7,
+                                             "starved":  7,
+                                             "lag_median_ms":  -1,
+                                             "lag_p95_ms":  15.7,
+                                             "take_ms":  3.75
+                                         },
+                     "mixed-720p":  {
+                                        "size":  "1280x720",
+                                        "startup_ms":  336,
+                                        "frames_shown":  114,
+                                        "fps":  28.5,
+                                        "dropped":  6,
+                                        "starved":  6,
+                                        "lag_median_ms":  -2.3,
+                                        "lag_p95_ms":  14.7,
+                                        "take_ms":  1.49
+                                    }
+                 },
+    "capacity":  {
+                     "single-1080p":  {
+                                          "fps":  62,
+                                          "read_ms_per_frame":  16.13,
+                                          "take_ms_per_frame":  4.86
+                                      },
+                     "two-layer-720p":  {
+                                            "fps":  90,
+                                            "read_ms_per_frame":  9.35,
+                                            "take_ms_per_frame":  2.87
+                                        },
+                     "two-layer-1080p":  {
+                                             "fps":  55,
+                                             "read_ms_per_frame":  18.12,
+                                             "take_ms_per_frame":  5.55
+                                         }
+                 },
+    "still_compositing":  {
+                              "single-1080p":  {
+                                                   "canvas_ms":  173.4,
+                                                   "canvas_fps":  5.8,
+                                                   "display_ms":  138.7,
+                                                   "display_fps":  7.2,
+                                                   "layers":  1
+                                               },
+                              "two-layer-1080p":  {
+                                                      "canvas_ms":  234.1,
+                                                      "canvas_fps":  4.3,
+                                                      "display_ms":  174.8,
+                                                      "display_fps":  5.7,
+                                                      "layers":  2
+                                                  },
+                              "mixed":  {
+                                            "canvas_ms":  202.6,
+                                            "canvas_fps":  4.9,
+                                            "display_ms":  155.7,
+                                            "display_fps":  6.4,
+                                            "layers":  2
+                                        }
+                          },
+    "seeking":  {
+                    "still_ms":  {
+                                     "median":  607,
+                                     "p95":  711,
+                                     "samples":  [
+                                                     491.4,
+                                                     553.6,
+                                                     571.6,
+                                                     593.8,
+                                                     606.6,
+                                                     622.1,
+                                                     673.4,
+                                                     711.1
+                                                 ]
+                                 },
+                    "playback_restart_ms":  {
+                                                "median":  609,
+                                                "p95":  746,
+                                                "samples":  [
+                                                                450,
+                                                                513,
+                                                                523,
+                                                                605,
+                                                                609,
+                                                                673,
+                                                                728,
+                                                                746
+                                                            ]
+                                            }
+                },
+    "checks":  [
+                   {
+                       "Id":  "X01",
+                       "Description":  "real-time playback at 1280x720: single-1080p",
+                       "Expected":  "at least 25 displayed frames per second, lag p95 under one frame",
+                       "Actual":  "29.1 fps shown (116 frames in 3.99 s), 4 dropped, 4 starved, startup 256 ms, lag median -2.3 ms / p95 14.7 ms, take 1.48 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X02",
+                       "Description":  "real-time playback at 1920x1080: single-1080p",
+                       "Expected":  "at least 25 displayed frames per second, lag p95 under one frame",
+                       "Actual":  "28.8 fps shown (115 frames in 3.99 s), 5 dropped, 5 starved, startup 306 ms, lag median -1.6 ms / p95 15.4 ms, take 3.36 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X03",
+                       "Description":  "real-time playback at 854x480: two-layer-1080p",
+                       "Expected":  "at least 25 displayed frames per second, lag p95 under one frame",
+                       "Actual":  "28.5 fps shown (114 frames in 3.99 s), 6 dropped, 6 starved, startup 351 ms, lag median -2.3 ms / p95 14.7 ms, take 0.74 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X04",
+                       "Description":  "real-time playback at 1280x720: two-layer-1080p",
+                       "Expected":  "at least 25 displayed frames per second, lag p95 under one frame",
+                       "Actual":  "28.5 fps shown (114 frames in 3.99 s), 6 dropped, 6 starved, startup 328 ms, lag median -2 ms / p95 15 ms, take 1.51 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X05",
+                       "Description":  "real-time playback at 1920x1080: two-layer-1080p",
+                       "Expected":  "at least 25 displayed frames per second, lag p95 under one frame",
+                       "Actual":  "28.3 fps shown (113 frames in 3.99 s), 7 dropped, 7 starved, startup 368 ms, lag median -1 ms / p95 15.7 ms, take 3.75 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X06",
+                       "Description":  "real-time playback at 1280x720: mixed",
+                       "Expected":  "at least 25 displayed frames per second, lag p95 under one frame",
+                       "Actual":  "28.5 fps shown (114 frames in 3.99 s), 6 dropped, 6 starved, startup 336 ms, lag median -2.3 ms / p95 14.7 ms, take 1.49 ms",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X07",
+                       "Description":  "decode capacity at 1920x1080: single-1080p",
+                       "Expected":  "at least 45 frames per second when asked for more than real time",
+                       "Actual":  "62 fps (2.1x real time); read 16.13 ms and convert 4.86 ms per frame",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X08",
+                       "Description":  "decode capacity at 1280x720: two-layer-1080p",
+                       "Expected":  "at least 45 frames per second when asked for more than real time",
+                       "Actual":  "90 fps (3x real time); read 9.35 ms and convert 2.87 ms per frame",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X09",
+                       "Description":  "decode capacity at 1920x1080: two-layer-1080p",
+                       "Expected":  "at least 45 frames per second when asked for more than real time",
+                       "Actual":  "55 fps (1.8x real time); read 18.12 ms and convert 5.55 ms per frame",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X10",
+                       "Description":  "still-frame compositing (the replaced path) at single-1080p",
+                       "Expected":  "reported for the before/after comparison; no threshold, this is the code that was replaced",
+                       "Actual":  "canvas 173.4 ms (5.8 fps) for 1 layer(s); display 138.7 ms (7.2 fps)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X11",
+                       "Description":  "still-frame compositing (the replaced path) at two-layer-1080p",
+                       "Expected":  "reported for the before/after comparison; no threshold, this is the code that was replaced",
+                       "Actual":  "canvas 234.1 ms (4.3 fps) for 2 layer(s); display 174.8 ms (5.7 fps)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X12",
+                       "Description":  "still-frame compositing (the replaced path) at mixed",
+                       "Expected":  "reported for the before/after comparison; no threshold, this is the code that was replaced",
+                       "Actual":  "canvas 202.6 ms (4.9 fps) for 2 layer(s); display 155.7 ms (6.4 fps)",
+                       "Pass":  true
+                   },
+                   {
+                       "Id":  "X13",
+                       "Description":  "Seeking stays usable on a two-layer 1080p timeline",
+                       "Expected":  "still frame and a playback restart both answer within 1 s at 8 random positions, measured inside the application",
+                       "Actual":  "still median 607 ms / p95 711 ms (max 711); playback restart median 609 ms / p95 746 ms (max 746)",
+                       "Pass":  true
+                   }
+               ]
+}

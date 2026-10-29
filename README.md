@@ -108,6 +108,28 @@ The timeline engine is untouched by this: the workspace calls `TimelineEditor` f
   playhead in view. Hit-testing, dragging, trimming and snapping read the same scroll offset, so they
   behave the same at every zoom. The microsecond timeline model is unchanged.
 
+## Real-time preview (Mission 004A)
+
+* **Playback runs the export's own graph, once.** A playback run is one ffmpeg process decoding the
+  same segments, placements and overlay order the export uses, written as raw BGRA and read in order.
+  Measured before the change: 177 ms per frame (8 fps) for a single 1080p layer, of which 93 ms was
+  starting ffmpeg and seeking — not compositing (7 ms) and not the preview size (480p cost the same as
+  1080p). After: **28.3 fps in the real window**, with the playback frame pixel-identical to the still
+  composite and 35.56 dB against the encoded export, the same as before.
+* **Frames are delivered, not requested per layer.** `Rendering/LivePreview.cs` keeps a bounded queue of
+  three frames over recycled buffers and hands over the newest frame that is not ahead of the clock;
+  late frames are dropped rather than queued, so a slow moment costs picture quality, not audio sync.
+* **Scrubbing still uses the still-frame compositor**, which is the responsive path for a drag, and is
+  the fallback whenever the graph cannot be started.
+* **Hardware decoding is not used**, because it measured slower here (cuda 365 ms, d3d11va 498 ms,
+  dxva2 539 ms against software 173 ms per grab with identical pixels). Software is the default and the
+  fallback; `--preview-profile` keeps the comparison available.
+
+`tools\make-perf-fixtures.ps1` generates the 1080p fixtures used for these measurements
+(`media/perf`, gitignored) and the projects in `samples\mission4`. The full write-up, including the
+before/after tables, the parity bug this work found and the remaining limitations, is in
+[docs/mission004a.md](docs/mission004a.md).
+
 ## Multitrack projects
 
 ```cmd
@@ -155,6 +177,15 @@ rem sequences (Milestone B)
 %EXE% --sequence-export samples\milestone-B-sequence.reatl --out media\out\sequence.mp4 ^
        --log logs\sequence.ffmpeg.log --report reports\sequence-export.json
 %EXE% --sequence-proxy  samples\milestone-B-sequence.reatl --out media\out\proxy.mp4 --width 640
+
+rem workspace preview, profiling and playback measurement (Missions 003-004A)
+%EXE% --preview-frame     samples\milestone3\layered.reatl --at-us 7000000 --out reports\frames\preview.png
+%EXE% --preview-live-frame samples\milestone3\layered.reatl --at-us 7000000 --out reports\frames\live.png
+%EXE% --preview-audio     samples\milestone3\layered.reatl --out media\out\preview.wav
+%EXE% --preview-benchmark samples\mission4\perf-single-1080p.reatl --frames 6
+%EXE% --preview-profile   samples\mission4\perf-single-1080p.reatl --frames 12 --report reports\profile.json
+%EXE% --preview-playback  samples\mission4\perf-two-layer-1080p.reatl --seconds 4 --size 1920x1080
+%EXE% --preview-plan      samples\mission4\perf-two-layer-1080p.reatl --size 1280x720
 ```
 
 Exit codes: `0` success, `2` usage error, `3` failure.
@@ -218,6 +249,7 @@ stay in `reports/milestone-c/full/` (not committed) and the downscaled review co
 ```cmd
 powershell -ExecutionPolicy Bypass -File tests\preview-parity.ps1
 powershell -ExecutionPolicy Bypass -File tests\preview-audio.ps1
+powershell -ExecutionPolicy Bypass -File tests\preview-performance.ps1
 powershell -ExecutionPolicy Bypass -File tests\mission003.ps1
 ```
 
@@ -230,6 +262,15 @@ hidden upper track, a real gap, the frames either side of two cuts, and differen
 own mixer and compares it against the export's audio: format and duration, a silent gap at the same
 time in both, a muted track, band levels at named positions, and a 100 ms RMS envelope whose best lag
 must be zero (`reports\preview-audio.json`).
+
+Mission 004A adds `preview-performance.ps1`, which holds the preview to the real-time target: six
+playback runs across the 1080p fixtures at three preview sizes read frames per second, dropped frames,
+starvation and the lag between the clock and the picture; three capacity runs move the playhead at 4x,
+the only way to ask a correct real-time consumer for more than the timeline rate; three runs time the
+still-frame compositor that playback replaced, for the before/after comparison; and eight random
+positions measure seek latency inside the application (`reports\mission004a\performance.json`).
+`preview-parity.ps1` now also compares frames decoded by the playback path against the export, and
+checks that the same frame index scores highest against its neighbours on moving footage.
 
 `tests\mission003.ps1` is the Mission 003 acceptance run, driven through the real window: launch the
 layered fixture, check the composite by captured pixels, zoom, page the timeline scrollbar, drag a

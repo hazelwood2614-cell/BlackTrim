@@ -208,6 +208,21 @@ function Get-EdgeCentres {
     }
 }
 
+function Get-LiveFrame {
+    param([string]$Project, [long]$FrameIndex, [string]$Tag)
+    $png = Join-Path $parityDir ("live-{0}.png" -f $Tag)
+    $jsonPath = Join-Path $parityDir ("live-{0}.json" -f $Tag)
+    $atUs = [long][math]::Round($FrameIndex * 1000000.0 / 30.0)
+    $run = Invoke-App @('--preview-live-frame', $Project, '--at-us', "$atUs", '--out', $png, '--report', $jsonPath)
+    if ($run.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $png)) {
+        return $null
+    }
+    return [pscustomobject]@{
+        Png = $png
+        Report = (Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json)
+    }
+}
+
 function Get-PreviewFrame {
     param([string]$Project, [long]$FrameIndex, [string]$Tag)
     $png = Join-Path $parityDir ("preview-{0}.png" -f $Tag)
@@ -357,6 +372,106 @@ foreach ($case in $cases) {
         -Actual ("layers={0}; {1}; {2}" -f $preview.Report.layer_count, $scoreText, $(if ($notes.Count -eq 0) { 'probes agree' } else { $notes -join '; ' })) `
         -Pass ($scorePass -and $structure) `
         -Note ([string]$preview.Report.overlay)
+}
+
+# ---------------------------------------------------------------- the playback path
+#
+# The monitor plays through the render graph, not through the still-frame compositor, so parity has to
+# be checked on the frames that path produces. Each case is decoded by the playback decoder at a frame
+# index and compared with the same frame of the rendered export.
+
+$liveIndex = $cases.Count
+foreach ($case in $cases) {
+    $liveIndex++
+    $id = 'L{0:00}' -f ($liveIndex - $cases.Count)
+    $live = Get-LiveFrame -Project $fixtures[$case.Fixture] -FrameIndex $case.Frame -Tag $case.Tag
+    if ($null -eq $live) {
+        Add-Check -Id $id -Description ("playback frame for {0}" -f $case.Tag) -Expected 'a frame from the playback decoder' -Actual 'no frame or non-zero exit' -Pass $false
+        continue
+    }
+
+    $exportPng = Join-Path $parityDir ("export-{0}.png" -f $case.Tag)
+    if (-not (Test-Path -LiteralPath $exportPng)) {
+        $null = Get-FramePng -Video $exports[$case.Fixture] -Index $case.Frame -Out $exportPng
+    }
+
+    $match = Measure-Match -A $live.Png -B $exportPng
+    $structure = $true
+    $notes = @()
+
+    if ($case.Layers -eq 0) {
+        $centre = Get-Pixel -Path $live.Png -X $case.LowerProbe[0] -Y $case.LowerProbe[1]
+        if (-not (Test-Black $centre)) { $structure = $false; $notes += "centre is $($centre.R),$($centre.G),$($centre.B), not black" }
+    }
+    else {
+        $lower = Get-Pixel -Path $live.Png -X $case.LowerProbe[0] -Y $case.LowerProbe[1]
+        $exportLower = Get-Pixel -Path $exportPng -X $case.LowerProbe[0] -Y $case.LowerProbe[1]
+        if (-not (Test-Close $lower $exportLower $probeTolerance)) {
+            $structure = $false
+            $notes += ("lower probe playback {0},{1},{2} vs export {3},{4},{5}" -f $lower.R, $lower.G, $lower.B, $exportLower.R, $exportLower.G, $exportLower.B)
+        }
+
+        if ($null -ne $case.UpperProbe) {
+            $upper = Get-Pixel -Path $live.Png -X $case.UpperProbe[0] -Y $case.UpperProbe[1]
+            $exportUpper = Get-Pixel -Path $exportPng -X $case.UpperProbe[0] -Y $case.UpperProbe[1]
+            if (-not (Test-Close $upper $exportUpper $probeTolerance)) {
+                $structure = $false
+                $notes += ("upper probe playback {0},{1},{2} vs export {3},{4},{5}" -f $upper.R, $upper.G, $upper.B, $exportUpper.R, $exportUpper.G, $exportUpper.B)
+            }
+        }
+
+        if ($case.Fixture -eq 'hidden' -and $null -ne $case.UpperProbe) {
+            $upper = Get-Pixel -Path $live.Png -X $case.UpperProbe[0] -Y $case.UpperProbe[1]
+            if (-not (Test-Blue $upper)) { $structure = $false; $notes += "a hidden track contributed in playback ($($upper.R),$($upper.G),$($upper.B))" }
+        }
+    }
+
+    $scorePass = ($null -ne $match.Psnr -and $match.Psnr -ge $minPsnr -and $null -ne $match.Ssim -and $match.Ssim -ge $minSsim)
+    $scoreText = if ($null -eq $match.Psnr) { 'psnr n/a' } else { 'psnr {0:0.00} dB ssim {1:0.0000}' -f $match.Psnr, $match.Ssim }
+    Add-Check -Id $id -Description ("playback composition: {0}" -f $case.Expect) `
+        -Expected ("the export's composition; {0} >= {1:0} dB, ssim >= {2:0.00}" -f 'psnr', $minPsnr, $minSsim) `
+        -Actual ("{0}; {1}" -f $scoreText, $(if ($notes.Count -eq 0) { 'probes agree' } else { $notes -join '; ' })) `
+        -Pass ($scorePass -and $structure)
+}
+
+# Frame alignment. A range graph seeks each input by time, so an off-by-one-frame landing would still
+# score well on similar frames - which is why the check is that the same index matches better than its
+# neighbours, on moving footage where neighbours genuinely differ.
+$perfProject = Join-Path $root 'samples\mission4\perf-two-layer-1080p.reatl'
+if (Test-Path -LiteralPath $perfProject) {
+    $perfExport = Join-Path $outDir 'parity-perf-two-layer.mp4'
+    $perfRun = Invoke-App @('--sequence-export', $perfProject, '--out', $perfExport, '--preset', 'medium')
+    if ($perfRun.ExitCode -ne 0) {
+        Add-Check -Id 'L12' -Description 'frame alignment on moving footage' -Expected 'a rendered export of the perf fixture' -Actual ('export failed: exit ' + $perfRun.ExitCode) -Pass $false
+    }
+    else {
+        $alignments = @()
+        foreach ($probeFrame in @(45, 96, 150)) {
+            $liveFrame = Get-LiveFrame -Project $perfProject -FrameIndex $probeFrame -Tag ("align-{0}" -f $probeFrame)
+            if ($null -eq $liveFrame) { $alignments += "no playback frame at $probeFrame"; continue }
+            $neighbourScores = @{}
+            foreach ($offset in @(-1, 0, 1)) {
+                $png = Join-Path $parityDir ("perf-{0}-{1:+0;-0;0}.png" -f $probeFrame, $offset)
+                if (-not (Get-FramePng -Video $perfExport -Index ($probeFrame + $offset) -Out $png)) { continue }
+                $neighbourScores[$offset] = (Measure-Match -A $liveFrame.Png -B $png).Psnr
+            }
+
+            $same = $neighbourScores[0]
+            $best = ($neighbourScores.Values | Measure-Object -Maximum).Maximum
+            $scoresText = ($neighbourScores.Keys | Sort-Object | ForEach-Object { '{0:+0;-0;0} {1:0.00}' -f $_, $neighbourScores[$_] }) -join ' dB, '
+            if ($null -eq $same -or $null -eq $best -or $same -lt $best - 0.01) {
+                $alignments += ("frame {0}: same-index {1:0.00} dB is not the best ({2})" -f $probeFrame, $same, $scoresText)
+            }
+            else {
+                $alignments += ("frame {0}: same-index best ({1})" -f $probeFrame, $scoresText)
+            }
+        }
+
+        Add-Check -Id 'L12' -Description 'Playback frames land on the same index as the export' `
+            -Expected 'the same frame index scores highest against the export, at every probe' `
+            -Actual (($alignments | Where-Object { $_ -like 'frame*: same-index best*' }).Count.ToString() + '/3 probes aligned; ' + ($alignments -join '; ')) `
+            -Pass (@($alignments | Where-Object { $_ -like 'frame*: same-index best*' }).Count -eq 3)
+    }
 }
 
 # ---------------------------------------------------------------- placement table vs ffmpeg

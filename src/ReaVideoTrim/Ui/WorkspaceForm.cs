@@ -23,7 +23,11 @@ public sealed class WorkspaceForm : Form
     private readonly TimelinePreview _preview = new();
     private readonly TimelineCanvas _timeline;
     private readonly PreviewMonitor _monitor = new();
-    private readonly System.Windows.Forms.Timer _clock = new() { Interval = 33 };
+    // Half a frame, not a whole one. WinForms timers fire on the system tick (about 15.6 ms here), so a
+    // 33 ms interval lands late often enough to miss the frame that was due - measured as 59 dropped
+    // frames in 7 s of playback. Asking twice per frame costs a lock and a timestamp comparison when
+    // there is nothing new, and lets a frame be shown as soon as it is due instead of at the next tick.
+    private readonly System.Windows.Forms.Timer _clock = new() { Interval = 16 };
     private readonly Stopwatch _playWatch = new();
 
     private readonly ListBox _media = new();
@@ -87,6 +91,14 @@ public sealed class WorkspaceForm : Form
 
     private int _playedFrames;
     private double _playStartedMs;
+
+    /// <summary>
+    /// Playback runs through one graph process rather than a decode per layer per frame. Null means the
+    /// live graph could not start (a project the graph refuses, or no ffmpeg) and the monitor falls back
+    /// to compositing still frames, which is slower but always works.
+    /// </summary>
+    private LivePreview? _live;
+    private string _liveNote = string.Empty;
     private string? _selectedAssetId;
 
     public WorkspaceForm(string? projectPath, IReadOnlyList<string> mediaToImport)
@@ -1401,8 +1413,35 @@ public sealed class WorkspaceForm : Form
         _playWatch.Restart();
         _clock.Start();
         _btnPlay.Text = "Pause";
+        StartLivePreview();
         SetStatus("playing", StatusKind.Info);
         StartPreviewAudio();
+    }
+
+    /// <summary>
+    /// Starts the playback decoder for the current playhead, at the size the monitor draws.
+    ///
+    /// Measuring the old path showed the cost was not compositing (7 ms) or scaling but starting and
+    /// seeking an ffmpeg process per layer per frame (~93 ms of the 177 ms for one 1080p layer), so
+    /// playback now runs the export's graph once and reads its frames in order. The still-frame
+    /// compositor stays for scrubbing, where a 7 ms on-demand frame beats a graph that has to seek.
+    /// </summary>
+    private void StartLivePreview()
+    {
+        StopLivePreview();
+        var (width, height) = _monitor.SuggestedFrameSize(Project.Canvas.Width, Project.Canvas.Height);
+        _live = LivePreview.Start(Project, _playheadUs, width, height, out var error);
+        _liveNote = _live is null ? "still-frame preview: " + error : string.Empty;
+        if (_live is null && error.Length > 0)
+        {
+            SetStatus("playing without the live decoder: " + error, StatusKind.Warn);
+        }
+    }
+
+    private void StopLivePreview()
+    {
+        _live?.Dispose();
+        _live = null;
     }
 
     /// <summary>
@@ -1623,9 +1662,31 @@ public sealed class WorkspaceForm : Form
         _timeline.EnsurePlayheadVisible();
         UpdateTimecode();
 
-        // Frames are decoded on demand; asking for one every ~80 ms keeps the monitor current
-        // without queueing a decoder per timer tick.
-        if (_playWatch.ElapsedMilliseconds - _lastFrameMs >= 80)
+        // The live graph hands over the newest frame that is not ahead of the clock, and the timer is
+        // the only thing asking for one. When it is unavailable the still-frame compositor keeps the
+        // old behaviour, including its ~80 ms throttle: a decode request per tick with nothing pacing
+        // the decoder would queue work faster than it completes.
+        if (_live is not null)
+        {
+            var clockStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_live.TryTakeFrame(target, out var frame))
+            {
+                LastFrameMs = (System.Diagnostics.Stopwatch.GetTimestamp() - clockStart) * 1000.0
+                    / System.Diagnostics.Stopwatch.Frequency;
+                _monitor.SetFrame(frame);
+                _playedFrames++;
+                _monitor.Overlay = TimelineMath.FormatTimecode(target) + "  " + _preview.Describe(Project, target);
+                _monitor.Invalidate();
+            }
+            else if (_live.Ended)
+            {
+                // The run reached the end of the sequence: stop where the timeline ends.
+                SetPlayhead(Project.DurationUs);
+                StopPlayback();
+                return;
+            }
+        }
+        else if (_playWatch.ElapsedMilliseconds - _lastFrameMs >= 80)
         {
             _lastFrameMs = _playWatch.ElapsedMilliseconds;
             RequestFrame();
@@ -1647,14 +1708,25 @@ public sealed class WorkspaceForm : Form
         _audio.Pause();
         _btnPlay.Text = "Play";
 
-        // Playback rate is reported rather than assumed: the monitor decodes on demand, so the honest
-        // figure is the number of frames it actually displayed per second of timeline.
+        // The live counters are read before the decoder is stopped, so the report describes the run
+        // that just happened rather than a disposed object.
+        var dropped = _live?.FramesDropped ?? 0;
+        var starved = _live?.Underruns ?? 0;
+        var decoderError = _live?.Error;
+        StopLivePreview();
+
+        // Playback rate is reported rather than assumed: the honest figure is the number of frames the
+        // monitor actually displayed per second of timeline.
         var summary = shownSeconds > 0.2
-            ? string.Format(CultureInfo.InvariantCulture, "paused at {0}  |  {1} frames in {2:0.0} s ({3:0.0} fps)  |  frame {4:0} ms",
+            ? string.Format(CultureInfo.InvariantCulture,
+                "paused at {0}  |  {1} frames in {2:0.0} s ({3:0.0} fps)  |  {4} dropped, {5} starved  |  frame {6:0.#} ms",
                 TimelineMath.FormatTimecode(_playheadUs), _playedFrames, shownSeconds,
-                _playedFrames / shownSeconds, LastFrameMs)
+                _playedFrames / shownSeconds, dropped, starved, LastFrameMs)
             : "paused at " + TimelineMath.FormatTimecode(_playheadUs);
-        SetStatus(summary + (_audioNote.Length > 0 ? "  |  " + _audioNote : string.Empty), StatusKind.Info);
+        var notes = new[] { _audioNote, _liveNote, decoderError is { Length: > 0 } ? "decoder: " + decoderError : string.Empty }
+            .Where(n => n.Length > 0);
+        var joined = string.Join("  |  ", notes);
+        SetStatus(summary + (joined.Length > 0 ? "  |  " + joined : string.Empty), StatusKind.Info);
     }
 
     /// <summary>How long the picture follows a device that is not advancing before the timeline clock takes over.</summary>
@@ -1671,13 +1743,15 @@ public sealed class WorkspaceForm : Form
         _timeline.PlayheadUs = _playheadUs;
         _syncingPlayhead = false;
 
-        // A seek moves the sound with the picture. While playing this re-anchors the device; while
-        // paused it only moves the next start position.
+        // A seek moves the sound with the picture. While playing this re-anchors the device and
+        // restarts the decoder at the new position - a playback run is sequential, so jumping inside
+        // one would mean decoding everything it skipped; while paused it only moves the next start.
         if (_playing)
         {
             _audio.SeekUs(_playheadUs);
             _playOriginUs = _playheadUs;
             _playWatch.Restart();
+            StartLivePreview();
         }
         else if (_audio.HasAudio)
         {
@@ -2127,6 +2201,15 @@ public sealed class WorkspaceForm : Form
         // Every edit path can change the mix (a moved clip, a mute, a deleted clip), so the rendered
         // preview audio is rebuilt before the next play rather than played stale.
         _audioDirty = true;
+
+        // A playback run is a graph built from the timeline as it was when playback started, so an
+        // edit during playback would otherwise keep showing the old cut until the run ended. Restarting
+        // at the playhead keeps the picture on the timeline being edited.
+        if (_playing && _live is not null)
+        {
+            StartLivePreview();
+        }
+
         RefreshHeader();
     }
 
@@ -2172,6 +2255,9 @@ public sealed class WorkspaceForm : Form
             // A leftover temp file is harmless and is overwritten next time.
         }
 
+        // The decoder process outlives the window otherwise: a killed application would leave ffmpeg
+        // holding the clip open.
+        StopLivePreview();
         _preview.Dispose();
         _poster.Image?.Dispose();
     }
@@ -2180,6 +2266,7 @@ public sealed class WorkspaceForm : Form
     {
         if (disposing)
         {
+            StopLivePreview();
             _clock.Dispose();
         }
 

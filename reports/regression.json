@@ -1,22 +1,22 @@
 ﻿{
     "ok":  true,
-    "stamp":  "20261027-201701",
+    "stamp":  "20261028-195200",
     "executable":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
     "assembly":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.dll",
-    "built_at":  "2026-10-27 19:44:57",
-    "sha256":  "7BE7B6B17F139D985134AEA11D3EB8C42650348A1BA537662D568531BC1BAF74",
-    "suites_run":  11,
-    "suites_passed":  11,
+    "built_at":  "2026-10-28 19:50:43",
+    "sha256":  "E13D748CFC776EBC24C724D84F91D2CDB7296988FBA9DC77BC7C7416456353FB",
+    "suites_run":  12,
+    "suites_passed":  12,
     "suites_failed":  0,
     "suites":  [
                    {
                        "Suite":  "timeline-core",
                        "Path":  "tests\\timeline-core.ps1",
                        "Status":  "PASS",
-                       "Seconds":  3,
+                       "Seconds":  3.3,
                        "ExitCode":  0,
                        "LastLine":  "RESULT: PASS (235 checks)",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\timeline-core-20261027-201009.log"
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\timeline-core-20261028-195200.log"
                    },
                    {
                        "Suite":  "validate",
@@ -24,8 +24,8 @@
                        "Status":  "PASS",
                        "Seconds":  33.6,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261027-201012.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261028-195205.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261028-195200.log"
                    },
                    {
                        "Suite":  "sequence",
@@ -33,87 +33,96 @@
                        "Status":  "PASS",
                        "Seconds":  74,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\sequence-20261027-201046.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\sequence-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\sequence-20261028-195239.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\sequence-20261028-195200.log"
                    },
                    {
                        "Suite":  "preview-parity",
                        "Path":  "tests\\preview-parity.ps1",
                        "Status":  "PASS",
-                       "Seconds":  72.1,
+                       "Seconds":  143,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-parity-20261027-201200.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-parity-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-parity-20261028-195353.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-parity-20261028-195200.log"
                    },
                    {
                        "Suite":  "preview-audio",
                        "Path":  "tests\\preview-audio.ps1",
                        "Status":  "PASS",
-                       "Seconds":  38.4,
+                       "Seconds":  39.3,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-audio-20261027-201312.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-audio-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-audio-20261028-195616.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-audio-20261028-195200.log"
+                   },
+                   {
+                       "Suite":  "preview-performance",
+                       "Path":  "tests\\preview-performance.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  66.8,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-performance-20261028-195655.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-performance-20261028-195200.log"
                    },
                    {
                        "Suite":  "desktop-health",
                        "Path":  "tools\\Test-DesktopControlHealth.ps1",
                        "Status":  "PASS",
-                       "Seconds":  5.6,
+                       "Seconds":  6.8,
                        "ExitCode":  0,
-                       "LastLine":  "evidence: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\desktop-control\\health-20261027-201351",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\desktop-health-20261027-201009.log"
+                       "LastLine":  "evidence: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\desktop-control\\health-20261028-195802",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\desktop-health-20261028-195200.log"
                    },
                    {
                        "Suite":  "preview-verify",
                        "Path":  "tests\\preview-verify.ps1",
                        "Status":  "PASS",
-                       "Seconds":  18.9,
+                       "Seconds":  19.5,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-verify-20261027-201356.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-verify-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-verify-20261028-195809.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-verify-20261028-195200.log"
                    },
                    {
                        "Suite":  "gui-verify",
                        "Path":  "tests\\gui-verify.ps1",
                        "Status":  "PASS",
-                       "Seconds":  38.7,
+                       "Seconds":  40.7,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\gui-verify-20261027-201415.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\gui-verify-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\gui-verify-20261028-195828.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\gui-verify-20261028-195200.log"
                    },
                    {
                        "Suite":  "failure-recovery",
                        "Path":  "tests\\failure-recovery.ps1",
                        "Status":  "PASS",
-                       "Seconds":  27.3,
+                       "Seconds":  28.4,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\failure-recovery-20261027-201454.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\failure-recovery-20261027-201009.log"
-                   },
-                   {
-                       "Suite":  "mission003",
-                       "Path":  "tests\\mission003.ps1",
-                       "Status":  "PASS",
-                       "Seconds":  84.4,
-                       "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\mission003-20261027-201521.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\mission003-20261027-201009.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\failure-recovery-20261028-195909.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\failure-recovery-20261028-195200.log"
                    },
                    {
                        "Suite":  "milestone-c",
                        "Path":  "tests\\milestone-c.ps1",
                        "Status":  "PASS",
-                       "Seconds":  207.3,
+                       "Seconds":  223.6,
                        "ExitCode":  0,
-                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\milestone-c-20261027-201702.log",
-                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\milestone-c-20261027-201701.log"
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\milestone-c-20261028-195937.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\milestone-c-20261028-195200.log"
+                   },
+                   {
+                       "Suite":  "mission003",
+                       "Path":  "tests\\mission003.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  86,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\mission003-20261028-200321.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\mission003-20261028-195200.log"
                    }
                ],
     "runs":  [
                  {
-                     "stamp":  "20261027-201009",
-                     "sha256_before":  "7BE7B6B17F139D985134AEA11D3EB8C42650348A1BA537662D568531BC1BAF74",
-                     "sha256_after":  "7BE7B6B17F139D985134AEA11D3EB8C42650348A1BA537662D568531BC1BAF74",
+                     "stamp":  "20261028-195200",
+                     "sha256_before":  "E13D748CFC776EBC24C724D84F91D2CDB7296988FBA9DC77BC7C7416456353FB",
+                     "sha256_after":  "E13D748CFC776EBC24C724D84F91D2CDB7296988FBA9DC77BC7C7416456353FB",
                      "same_binary":  true,
                      "suites":  [
                                     "timeline-core",
@@ -121,20 +130,13 @@
                                     "sequence",
                                     "preview-parity",
                                     "preview-audio",
+                                    "preview-performance",
                                     "desktop-health",
                                     "preview-verify",
                                     "gui-verify",
                                     "failure-recovery",
+                                    "milestone-c",
                                     "mission003"
-                                ]
-                 },
-                 {
-                     "stamp":  "20261027-201701",
-                     "sha256_before":  "7BE7B6B17F139D985134AEA11D3EB8C42650348A1BA537662D568531BC1BAF74",
-                     "sha256_after":  "7BE7B6B17F139D985134AEA11D3EB8C42650348A1BA537662D568531BC1BAF74",
-                     "same_binary":  true,
-                     "suites":  [
-                                    "milestone-c"
                                 ]
                  }
              ]

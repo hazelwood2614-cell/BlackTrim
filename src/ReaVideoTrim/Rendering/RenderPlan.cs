@@ -45,6 +45,14 @@ public enum RenderPlanMode
     /// <summary>One still frame: the compositing graph without audio, for preview and comparisons.</summary>
     FrameOnly,
 
+    /// <summary>
+    /// A run of frames from one timeline position, as raw BGRA on stdout: the program monitor's
+    /// playback path. It is the export's graph - same segments, same placements, same compositing
+    /// order - so what plays is what renders, and it is one process for the whole run instead of one
+    /// decode per layer per frame.
+    /// </summary>
+    PreviewRange,
+
     /// <summary>Audio only, for preview playback: the same lanes and mixdown, no video filters.</summary>
     AudioOnly,
 }
@@ -223,11 +231,104 @@ public static class RenderPlanBuilder
         return BuildFromSegments(project, new List<TimelineSegment> { segment }, 1, request, RenderPlanMode.FrameOnly);
     }
 
+    /// <summary>
+    /// The graph for a run of frames starting at <paramref name="startFrame"/>, at a chosen output size.
+    ///
+    /// This is the export graph, narrowed: the segments from the start frame onward, with the first one
+    /// trimmed to the playhead, and the whole chain written as raw BGRA instead of encoded frames. The
+    /// decode is then a single sequential process - measured at roughly 90 fps for two 1080p layers into
+    /// a 1920x1080 pipe, against about 5 fps for a seek and decode per layer per frame - with the
+    /// composition decided by the same code as the export rather than by a second compositor.
+    /// </summary>
+    public static RenderPlan BuildPreviewRange(ProjectFile project, long startFrame, int? maxFrames, int width, int height)
+    {
+        var canvas = project.Canvas;
+        var totalFrames = SequenceEvaluator.TotalFrames(project);
+        if (startFrame < 0 || startFrame >= totalFrames)
+        {
+            throw new RenderPlanException("frame_out_of_range",
+                $"frame {startFrame} is outside the sequence (0..{totalFrames - 1})");
+        }
+
+        var frameUs = FrameUs(canvas);
+        var segments = SequenceEvaluator.Segments(project);
+        if (segments.Count > MaxSegments)
+        {
+            throw new RenderPlanException("too_many_segments",
+                $"this timeline needs {segments.Count} render segments; this build previews at most {MaxSegments}.");
+        }
+
+        var range = new List<TimelineSegment>();
+        var remaining = maxFrames is { } cap ? Math.Min(cap, (int)(totalFrames - startFrame)) : (int)(totalFrames - startFrame);
+        var skipInFirst = 0;
+        var index = (int)startFrame;
+        foreach (var segment in segments)
+        {
+            if (remaining <= 0)
+            {
+                break;
+            }
+
+            if (segment.EndFrame <= startFrame)
+            {
+                continue;
+            }
+
+            var skip = Math.Max(0, (int)(startFrame - segment.StartFrame));
+            var take = Math.Min(segment.FrameCount - skip, remaining);
+            if (take <= 0)
+            {
+                continue;
+            }
+
+            // The frames before the playhead are dropped by *frame count* inside the graph, not by
+            // moving the input seek earlier. Shifting the seek time was measurably wrong: for a source
+            // whose frame rate differs from the canvas (the 480x640 portrait is 25 fps on a 30 fps
+            // timeline) the fps conversion then starts from a different phase, and a moving pattern in
+            // that layer landed about one source frame away from where the export puts it - 27 dB
+            // against the export instead of 40, with the layer's edges still in the right place.
+            // Counting frames keeps the range identical to the export from the first frame onward.
+            if (range.Count == 0)
+            {
+                skipInFirst = skip;
+            }
+
+            range.Add(new TimelineSegment(segment.StartUs, segment.EndUs, segment.StartFrame, segment.EndFrame,
+                segment.VideoLayers, Array.Empty<ActiveLayer>()));
+            index = segment.EndFrame;
+            remaining -= take;
+        }
+
+        if (range.Count == 0)
+        {
+            throw new RenderPlanException("empty_range", "no frames were left to preview from that position");
+        }
+
+        // The run ends at the last frame asked for, so the graph does not decode past it.
+        var trimmed = new List<TimelineSegment>(range);
+        if (remaining > 0)
+        {
+            var last = trimmed[^1];
+            var keep = last.FrameCount - remaining;
+            trimmed[^1] = last with { EndFrame = last.StartFrame + keep, EndUs = last.StartUs + keep * frameUs };
+        }
+
+        var sized = WithCanvas(project, width, height, null, null);
+        var plan = BuildFromSegments(sized, trimmed, trimmed.Sum(s => (long)s.FrameCount), new ExportRequest(),
+            RenderPlanMode.PreviewRange, skipInFirst);
+        return plan;
+    }
+
     private static RenderPlan BuildFromSegments(
-        ProjectFile project, List<TimelineSegment> segments, long totalFrames, ExportRequest request, RenderPlanMode mode)
+        ProjectFile project, List<TimelineSegment> segments, long totalFrames, ExportRequest request, RenderPlanMode mode,
+        int skipInFirstSegment = 0)
     {
         var frameOnly = mode == RenderPlanMode.FrameOnly;
         var audioOnly = mode == RenderPlanMode.AudioOnly;
+        var previewRange = mode == RenderPlanMode.PreviewRange;
+        // A still frame and a preview run both carry video only; asking concat for an audio output
+        // nothing is mapped to makes ffmpeg reject the graph.
+        var videoOnly = frameOnly || previewRange;
         var wanted = !audioOnly;
         var canvas = project.Canvas;
         var assets = project.Assets.ToDictionary(a => a.Id, StringComparer.Ordinal);
@@ -297,7 +398,7 @@ public static class RenderPlanBuilder
             // so the frame path builds a video-only graph instead of an export graph with a dangling
             // output.
             var audioLanes = new List<LaneInput>();
-            foreach (var layer in frameOnly
+            foreach (var layer in videoOnly
                 ? Enumerable.Empty<ActiveLayer>()
                 : sourceSegment.AudioLayers.OrderBy(l => l.Track.Index).ThenBy(l => l.Clip.Id, StringComparer.Ordinal))
             {
@@ -329,13 +430,22 @@ public static class RenderPlanBuilder
 
             // Black base for this segment. An audio-only plan has no video half at all, so it does not
             // spend an input on a black frame nobody maps.
+            // Frames of the first segment that precede the playhead are skipped here. `trim` counts
+            // frames, so the run starts on exactly the frame the playhead is on regardless of the
+            // source's frame rate or where the decoder began.
+            var skipFrames = plan.Segments.Count == 0 ? Math.Max(0, skipInFirstSegment) : 0;
+            var frameTrim = skipFrames > 0
+                ? string.Format(ci, "trim=start_frame={0}:end_frame={1}", skipFrames, skipFrames + frameCount)
+                : $"trim=end_frame={frameCount}";
+            var laneFrameTrim = skipFrames > 0 ? frameTrim : $"trim=end_frame={frameCount}";
+
             var current = string.Empty;
             if (wanted)
             {
                 AddColorInput(plan, canvas, segmentDurationUs);
                 var baseInput = inputIndex;
                 inputIndex++;
-                filters.Add($"[{baseInput}:v]trim=end_frame={frameCount},setpts=PTS-STARTPTS[base{segmentIndex}]");
+                filters.Add($"[{baseInput}:v]{frameTrim},setpts=PTS-STARTPTS[base{segmentIndex}]");
 
                 current = $"base{segmentIndex}";
             }
@@ -360,10 +470,10 @@ public static class RenderPlanBuilder
                 // format=rgba must precede pad: padding with a transparent colour into a yuv frame
                 // would silently become opaque black and hide the layer underneath.
                 filters.Add(string.Format(ci,
-                    "[{0}:v]fps={1}/{2},{3},trim=end_frame={4},setpts=PTS-STARTPTS," +
-                    "tpad=stop_mode=clone:stop_duration={5},trim=end_frame={4},setpts=PTS-STARTPTS[{6}]",
-                    lane.InputIndex, plan.FpsNum, plan.FpsDen, geometry,
-                    frameCount, (frameCount / plan.Fps).ToString("0.000000", ci), label));
+                    "[{0}:v]fps={1}/{2},{3},{4},setpts=PTS-STARTPTS," +
+                    "tpad=stop_mode=clone:stop_duration={5},trim=end_frame={6},setpts=PTS-STARTPTS[{7}]",
+                    lane.InputIndex, plan.FpsNum, plan.FpsDen, geometry, laneFrameTrim,
+                    (frameCount / plan.Fps).ToString("0.000000", ci), frameCount, label));
 
                 var next = $"o{segmentIndex}_{laneIndex}";
                 filters.Add($"[{current}][{label}]overlay=0:0:format=auto:shortest=0[{next}]");
@@ -374,12 +484,17 @@ public static class RenderPlanBuilder
             if (wanted)
             {
                 var videoLabel = $"vseg{segmentIndex}";
-                filters.Add($"[{current}]format=yuv420p,trim=end_frame={frameCount},setpts=PTS-STARTPTS[{videoLabel}]");
+                // The preview run leaves the graph as BGRA: it is read straight into a bitmap, and a
+                // trip through yuv420p would cost a conversion and throw away the composite's alpha
+                // handling for no benefit.
+                filters.Add(previewRange
+                    ? $"[{current}]format=bgra,trim=end_frame={frameCount},setpts=PTS-STARTPTS[{videoLabel}]"
+                    : $"[{current}]format=yuv420p,trim=end_frame={frameCount},setpts=PTS-STARTPTS[{videoLabel}]");
                 videoLabels.Add(videoLabel);
             }
 
             var audioLabel = $"aseg{segmentIndex}";
-            if (frameOnly)
+            if (videoOnly)
             {
                 // nothing to build; the concat below carries video only
             }
@@ -418,7 +533,7 @@ public static class RenderPlanBuilder
                     inputs, laneLabels.Count, segmentSeconds.ToString("0.000000", ci), audioLabel));
             }
 
-            if (!frameOnly)
+            if (!videoOnly)
             {
                 audioLabels.Add(audioLabel);
             }
@@ -442,7 +557,7 @@ public static class RenderPlanBuilder
                 concatInputs.Append($"[{videoLabels[i]}]");
             }
 
-            if (!frameOnly)
+            if (!videoOnly)
             {
                 concatInputs.Append($"[{audioLabels[i]}]");
             }
@@ -450,7 +565,7 @@ public static class RenderPlanBuilder
 
         filters.Add(audioOnly
             ? $"{concatInputs}concat=n={concatCount}:v=0:a=1[aout]"
-            : frameOnly
+            : videoOnly
                 ? $"{concatInputs}concat=n={concatCount}:v=1:a=0[vout]"
                 : $"{concatInputs}concat=n={concatCount}:v=1:a=1[vout][aout]");
         plan.FilterComplex = string.Join(";", filters);
@@ -484,6 +599,18 @@ public static class RenderPlanBuilder
 
         args.Add("-map");
         args.Add("[vout]");
+
+        if (previewRange)
+        {
+            // Raw frames on stdout: the monitor reads them as they arrive, so a playback run costs one
+            // process start instead of an encode, and no intermediate file is written.
+            args.Add("-f");
+            args.Add("rawvideo");
+            args.Add("-pix_fmt");
+            args.Add("bgra");
+            args.Add("-");
+            return plan;
+        }
 
         if (frameOnly)
         {

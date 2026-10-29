@@ -99,6 +99,18 @@ public sealed class TimelinePreview : IDisposable
         Composite(project, SequenceEvaluator.Evaluate(project, atUs), maxWidth, maxHeight);
 
     /// <summary>
+    /// One frame at a timeline position, reporting its stages. The sequence evaluation is timed too:
+    /// it happens on every request and is easy to assume away as free.
+    /// </summary>
+    public Bitmap? FrameAt(ProjectFile project, long atUs, int? maxWidth, int? maxHeight, FrameStages stages)
+    {
+        var start = FrameStages.Now();
+        var composition = SequenceEvaluator.Evaluate(project, atUs);
+        stages.EvaluateMs = FrameStages.MsSince(start);
+        return Composite(project, composition, maxWidth, maxHeight, stages);
+    }
+
+    /// <summary>
     /// Composites a composition onto a bitmap. Safe to call from a worker thread; the caller owns the
     /// returned bitmap.
     ///
@@ -111,8 +123,18 @@ public sealed class TimelinePreview : IDisposable
     /// two-layer frame cost the sum of both decodes instead of the slower of the two - the single
     /// largest cost in interactive scrubbing when this was measured.
     /// </summary>
-    public Bitmap? Composite(ProjectFile project, FrameComposition composition, int? maxWidth = null, int? maxHeight = null)
+    public Bitmap? Composite(ProjectFile project, FrameComposition composition, int? maxWidth = null, int? maxHeight = null) =>
+        Composite(project, composition, maxWidth, maxHeight, null);
+
+    /// <summary>
+    /// The same composite, reporting where its time went. The profiler needs the split - decode versus
+    /// cache versus GDI blending - and taking it here means the numbers come from the code the window
+    /// runs, not from a re-implementation that could be flattered by the measurement.
+    /// </summary>
+    public Bitmap? Composite(ProjectFile project, FrameComposition composition, int? maxWidth, int? maxHeight,
+        FrameStages? stages)
     {
+        var entry = FrameStages.Now();
         var canvas = project.Canvas;
         var canvasWidth = Math.Max(2, canvas.Width);
         var canvasHeight = Math.Max(2, canvas.Height);
@@ -149,6 +171,7 @@ public sealed class TimelinePreview : IDisposable
         var keys = pending.Select(p => FrameKey(p.Layer, p.Info, p.Placement)).ToArray();
         var decoded = new Bitmap?[pending.Count];
         var misses = new List<int>();
+        var lookupStart = FrameStages.Now();
         for (var i = 0; i < pending.Count; i++)
         {
             var cached = TakeCached(keys[i]);
@@ -162,13 +185,25 @@ public sealed class TimelinePreview : IDisposable
             }
         }
 
+        if (stages is not null)
+        {
+            stages.CacheLookupMs = FrameStages.MsSince(lookupStart);
+            stages.Layers = pending.Count;
+            stages.CacheHits = pending.Count - misses.Count;
+            stages.CacheMisses = misses.Count;
+        }
+
+        var decodeStart = FrameStages.Now();
         if (misses.Count > 1)
         {
+            // Each miss reports into its own record, so a two-layer frame shows both decodes and how
+            // much of their cost the parallel run actually overlapped.
             Parallel.ForEach(misses, i =>
             {
                 var item = pending[i];
+                var layerStages = stages?.NewLayer();
                 decoded[i] = FrameSource.GrabFrame(item.Info, TimelineMath.ToSeconds(item.Layer.SourceTimeUs),
-                    item.Placement.Width, item.Placement.Height);
+                    item.Placement.Width, item.Placement.Height, layerStages);
             });
         }
         else if (misses.Count == 1)
@@ -176,9 +211,11 @@ public sealed class TimelinePreview : IDisposable
             var i = misses[0];
             var item = pending[i];
             decoded[i] = FrameSource.GrabFrame(item.Info, TimelineMath.ToSeconds(item.Layer.SourceTimeUs),
-                item.Placement.Width, item.Placement.Height);
+                item.Placement.Width, item.Placement.Height, stages?.NewLayer());
         }
 
+        var decodeWallMs = FrameStages.MsSince(decodeStart);
+        var storeStart = FrameStages.Now();
         for (var i = 0; i < decoded.Length; i++)
         {
             if (decoded[i] is not null)
@@ -187,6 +224,12 @@ public sealed class TimelinePreview : IDisposable
             }
         }
 
+        if (stages is not null)
+        {
+            stages.CacheStoreMs = FrameStages.MsSince(storeStart);
+        }
+
+        var compositeStart = FrameStages.Now();
         var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
         try
         {
@@ -223,6 +266,13 @@ public sealed class TimelinePreview : IDisposable
             {
                 frame?.Dispose();
             }
+        }
+
+        if (stages is not null)
+        {
+            stages.CompositeMs = FrameStages.MsSince(compositeStart);
+            stages.DecodeWallMs = decodeWallMs;
+            stages.TotalMs = FrameStages.MsSince(entry);
         }
 
         LastFailedLayers = failed;

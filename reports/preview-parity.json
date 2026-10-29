@@ -1,8 +1,8 @@
 ﻿{
     "mission":  "mission003-preview-parity",
-    "generated":  "2026-10-27T20:13:12.3206420-05:00",
+    "generated":  "2026-10-28T19:56:15.9735894-05:00",
     "result":  "PASS",
-    "passed":  13,
+    "passed":  25,
     "failed":  0,
     "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
     "thresholds":  {
@@ -11,8 +11,8 @@
                        "probe_tolerance":  28
                    },
     "timing_ms":  {
-                      "mean":  241,
-                      "max":  365.8,
+                      "mean":  250.4,
+                      "max":  352.9,
                       "cases":  11
                   },
     "scores":  [
@@ -22,7 +22,7 @@
                        "Frame":  30,
                        "Psnr":  46.485514,
                        "Ssim":  0.998582,
-                       "ElapsedMs":  365.8,
+                       "ElapsedMs":  277.1,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -31,7 +31,7 @@
                        "Frame":  179,
                        "Psnr":  46.222876,
                        "Ssim":  0.998297,
-                       "ElapsedMs":  292.5,
+                       "ElapsedMs":  314.3,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -40,7 +40,7 @@
                        "Frame":  180,
                        "Psnr":  49.907286,
                        "Ssim":  0.998864,
-                       "ElapsedMs":  247.3,
+                       "ElapsedMs":  274,
                        "Overlay":  "seqB_854x480_blue | layer 0"
                    },
                    {
@@ -49,7 +49,7 @@
                        "Frame":  210,
                        "Psnr":  35.558403,
                        "Ssim":  0.908073,
-                       "ElapsedMs":  299,
+                       "ElapsedMs":  337.8,
                        "Overlay":  "seqC_480x640_green | layer 1 | +1 below"
                    },
                    {
@@ -58,7 +58,7 @@
                        "Frame":  300,
                        "Psnr":  35.541667,
                        "Ssim":  0.908321,
-                       "ElapsedMs":  323.5,
+                       "ElapsedMs":  352.9,
                        "Overlay":  "seqC_480x640_green | layer 1 | +1 below"
                    },
                    {
@@ -67,7 +67,7 @@
                        "Frame":  210,
                        "Psnr":  49.125889,
                        "Ssim":  0.998128,
-                       "ElapsedMs":  297.8,
+                       "ElapsedMs":  271.4,
                        "Overlay":  "seqB_854x480_blue | layer 0 | 1 hidden"
                    },
                    {
@@ -76,7 +76,7 @@
                        "Frame":  60,
                        "Psnr":  46.396247,
                        "Ssim":  0.998554,
-                       "ElapsedMs":  283.5,
+                       "ElapsedMs":  312.3,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -85,7 +85,7 @@
                        "Frame":  89,
                        "Psnr":  46.373539,
                        "Ssim":  0.998553,
-                       "ElapsedMs":  274.3,
+                       "ElapsedMs":  328.3,
                        "Overlay":  "seqA_1280x720_red | layer 0"
                    },
                    {
@@ -94,7 +94,7 @@
                        "Frame":  90,
                        "Psnr":  99,
                        "Ssim":  1,
-                       "ElapsedMs":  13.9,
+                       "ElapsedMs":  16.1,
                        "Overlay":  "gap - black"
                    },
                    {
@@ -103,7 +103,7 @@
                        "Frame":  135,
                        "Psnr":  99,
                        "Ssim":  1,
-                       "ElapsedMs":  12.5,
+                       "ElapsedMs":  15.5,
                        "Overlay":  "gap - black"
                    },
                    {
@@ -112,7 +112,7 @@
                        "Frame":  180,
                        "Psnr":  49.869935,
                        "Ssim":  0.998555,
-                       "ElapsedMs":  240.9,
+                       "ElapsedMs":  254.7,
                        "Overlay":  "seqB_854x480_blue | layer 0"
                    }
                ],
@@ -206,6 +206,102 @@
                        "Note":  "seqB_854x480_blue | layer 0"
                    },
                    {
+                       "Id":  "L01",
+                       "Description":  "playback composition: red only",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 47.73 dB ssim 0.9986; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L02",
+                       "Description":  "playback composition: red, last frame before the cut",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 47.47 dB ssim 0.9983; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L03",
+                       "Description":  "playback composition: blue, first frame after the cut",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 51.16 dB ssim 0.9989; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L04",
+                       "Description":  "playback composition: blue with the green portrait centred",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 36.81 dB ssim 0.9081; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L05",
+                       "Description":  "playback composition: second blue clip with the green portrait",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 36.79 dB ssim 0.9083; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L06",
+                       "Description":  "playback composition: blue across the whole canvas, no green",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 50.38 dB ssim 0.9981; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L07",
+                       "Description":  "playback composition: red",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 47.65 dB ssim 0.9986; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L08",
+                       "Description":  "playback composition: red on the last frame before the gap",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 47.62 dB ssim 0.9986; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L09",
+                       "Description":  "playback composition: black, the first frame of the gap",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 99.00 dB ssim 1.0000; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L10",
+                       "Description":  "playback composition: black inside the gap",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 99.00 dB ssim 1.0000; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L11",
+                       "Description":  "playback composition: blue, first frame after the gap",
+                       "Expected":  "the export\u0027s composition; psnr \u003e= 32 dB, ssim \u003e= 0.90",
+                       "Actual":  "psnr 51.12 dB ssim 0.9986; probes agree",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
+                       "Id":  "L12",
+                       "Description":  "Playback frames land on the same index as the export",
+                       "Expected":  "the same frame index scores highest against the export, at every probe",
+                       "Actual":  "3/3 probes aligned; frame 45: same-index best (-1 21.24 dB, 0 41.79 dB, +1 21.38); frame 96: same-index best (-1 26.37 dB, 0 40.99 dB, +1 26.32); frame 150: same-index best (-1 23.64 dB, 0 40.63 dB, +1 23.59)",
+                       "Pass":  true,
+                       "Note":  ""
+                   },
+                   {
                        "Id":  "P12",
                        "Description":  "The shared placement table matches ffmpeg aspect fitting",
                        "Expected":  "8 sizes: identical scaled dimensions",
@@ -217,7 +313,7 @@
                        "Id":  "P13",
                        "Description":  "Compositing a two-layer frame stays under a second",
                        "Expected":  "every case under 1000 ms, reported for the responsiveness record",
-                       "Actual":  "mean 241.0 ms, max 365.8 ms over 11 cases",
+                       "Actual":  "mean 250.4 ms, max 352.9 ms over 11 cases",
                        "Pass":  true,
                        "Note":  ""
                    }
