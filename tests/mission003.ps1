@@ -142,6 +142,19 @@ function Drag([int]$x1, [int]$y1, [int]$x2, [int]$y2, [string]$what) {
 
 function Capture-Window([string]$name) {
     $r = Rect
+    # The crop is of the screen at the window's rectangle, so it photographs whatever is on top there.
+    # Raise the editor and verify it owns the centre of that rectangle before saving the shot.
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+        Step-DtwActivate -Title $TITLE | Out-Null
+        $at = Get-DtwWindowAt -X ($r.X + [int]($r.W / 2)) -Y ($r.Y + [int]($r.H / 2))
+        if ($at.root_pid -eq $script:appPid) { break }
+        Start-Sleep -Milliseconds 500
+    }
+
+    if ($at.root_pid -ne $script:appPid) {
+        Fail ("capture {0}: refusing to save a picture of another window (centre is pid {1})" -f $name, $at.root_pid)
+    }
+
     $path = Join-Path $shots $name
     $shot = Save-DtwCapture -Out $path -Crop ("{0},{1},{2},{3}" -f $r.X, $r.Y, $r.W, $r.H)
     if (-not $shot.ok) { Fail "capture failed: $($shot.error)" }

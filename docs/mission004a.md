@@ -4,8 +4,9 @@ Baseline: `v0.4.0-mission003-preview-fidelity` (`b3a57da`).
 Branch: `feature/mission004a-preview-performance`.
 
 The program monitor played at about **8 fps**. This mission measured where the time actually went,
-replaced the part that was measured as the bottleneck, and took playback to **28.3 fps in the real
-window** while keeping the picture pixel-identical to what it showed before.
+replaced the part that was measured as the bottleneck, and took playback to **27.8–28.3 fps in the real
+window** (measured through the shipped window, not a proxy) while keeping the picture pixel-identical to
+what it showed before.
 
 ---
 
@@ -100,6 +101,23 @@ that is visible in the start-up numbers below and is reported rather than hidden
 frame is **pixel-identical to the still composite** (99 dB, i.e. no difference) and both measure
 35.56 dB against the encoded export.
 
+### A defect the GUI pass found at the end of the sequence
+
+Driving the real window through a full playback run (the 6 s fixture, played to the end) surfaced a
+message that had nothing to do with performance but was wrong all the same: after every run the status
+bar read
+
+```
+paused at 00:06.000  |  audio 112 ms  |  still-frame preview: frame 180 is outside the sequence (0..179)
+```
+
+When playback runs off the end, the playhead is parked on the sequence duration, which is the start of a
+frame that does not exist (180 of 180). Restarting the decoder there, and asking the still compositor for
+that instant, both correctly refused — and the refusal was reported as a warning at a completely normal
+end state. `WorkspaceForm.MonitorAtUs()` now answers "the last frame" for that instant, and a seek that
+lands on the duration no longer restarts a decoder that has nothing to decode. The status after a
+completed run is `paused at 00:06.000  |  audio 112 ms`, verified through the same exploded window.
+
 ---
 
 ## 3. Frame delivery
@@ -117,37 +135,92 @@ frame is **pixel-identical to the still composite** (99 dB, i.e. no difference) 
 
 ## 4. Results
 
+### Before and after, at the three preview sizes the mission asked for
+
+The "before" column is the path that shipped in `v0.4.0`: one ffmpeg per layer per frame, composited in
+GDI by `TimelinePreview`. It is measured two ways, because machine load moves these numbers: the
+pre-change profile (`reports/mission004a/profile-before-single.json`, 19:24) and the same path on the
+shipped build (`still_compositing` in `reports/mission004a/performance.json`, 20:20). Both are shown so
+the comparison does not rest on one lucky run.
+
+| Case | before, per frame (pre-change profile) | before, per frame (shipped build) | after |
+| --- | --- | --- | --- |
+| single 1080p, canvas 1920x1080 | 122.2 ms mean / 177.6 ms median = **8.2 / 5.6 fps** | 148.0 ms = **6.8 fps** | **29.1 fps** at 1920x1080 |
+| single 1080p, 720p preview | 118.6 ms mean / 175.6 ms median = **8.4 / 5.7 fps** | 116.6 ms = **8.6 fps** | **28.5 fps** at 1280x720 |
+| single 1080p, 480p preview | 125.6 ms mean / 177.3 ms median = **8.0 / 5.6 fps** | — | 28.5 fps at 854x480 (two-layer case; the consumer path shows the same rate at every size) |
+| two-layer 1080p, canvas | 218.5 ms = **4.6 fps** | 185.9 ms = **5.4 fps** | **28.5 fps** at 1920x1080 |
+| two-layer 1080p, 720p / 480p preview | 168.7 ms = **5.9 fps** (display size) | 140.5 ms = **7.1 fps** (display size) | **28.5 fps** at both |
+| mixed 1080p + portrait | 196.6 ms = **5.1 fps** | 168.8 ms = **5.9 fps** | **28.5 fps** at 1280x720 |
+
+Two things are worth reading off it. The old path's frame rate barely moved with preview size — 480p and
+1080p cost the same 120–125 ms — which is why "decode smaller" could not have worked. And its per-frame
+cost is bimodal: a frame it has already composited is nearly free (a bitmap cache hit), a new one pays a
+process start, so the mean (8.2 fps) flatters it and the median (5.6 fps) is what a moving picture gets.
+The measured rate through the real consumer loop was **8.3 fps** before and **27.8–28.3 fps** after, so
+the honest summary is **3.4–3.5× for a single layer and about 5× for two layers**, not "8× because 8 fps
+became 64".
+
+30 fps is the ceiling here: the fixtures are a 30 fps timeline and a real-time consumer cannot show more
+frames than the timeline has, so 27.8–29.1 fps is **93–97 % of real time**.
+
 ### Playback, measured through the shipped consumer path
 
 | Case | fps shown | dropped | starved | lag median / p95 | start-up | convert per frame |
 | --- | --- | --- | --- | --- | --- | --- |
-| single 1080p → 1280x720 | **29.1** | 4 | 4 | −2.3 / 14.7 ms | 282 ms | 1.42 ms |
-| single 1080p → 1920x1080 | **28.8** | 5 | 5 | −1.6 / 15.4 ms | 317 ms | 3.05 ms |
-| two-layer 1080p → 854x480 | **28.5** | 6 | 6 | −2.3 / 14.7 ms | 332 ms | 0.71 ms |
-| two-layer 1080p → 1280x720 | **28.5** | 6 | 6 | −2.0 / 15.0 ms | 329 ms | 1.43 ms |
-| two-layer 1080p → 1920x1080 | **28.3** | 7 | 7 | −1.0 / 15.7 ms | 368 ms | 3.07 ms |
-| mixed 1080p + portrait → 720p | **28.5** | 6 | 6 | −2.0 / 15.0 ms | 335 ms | 1.40 ms |
+| single 1080p → 1280x720 | **28.5** | 6 | 6 | −2.0 / 15.0 ms | 381 ms | 1.83 ms |
+| single 1080p → 1920x1080 | **29.1** | 4 | 4 | −2.0 / 15.4 ms | 269 ms | 3.85 ms |
+| two-layer 1080p → 854x480 | **28.5** | 6 | 6 | −2.3 / 14.7 ms | 347 ms | 0.93 ms |
+| two-layer 1080p → 1280x720 | **28.5** | 6 | 6 | −2.3 / 14.7 ms | 326 ms | 1.77 ms |
+| two-layer 1080p → 1920x1080 | **28.5** | 6 | 6 | −1.3 / 15.7 ms | 342 ms | 3.44 ms |
+| mixed 1080p + portrait → 720p | **28.5** | 6 | 6 | −2.3 / 14.7 ms | 343 ms | 1.45 ms |
 
-A real-time consumer cannot display more than the timeline's 30 frames per second, so 28.3 fps is
-94 % of the ceiling; the remainder is the occasional late timer tick, counted as a dropped frame. Lag is
-reported separately from the first frame, which is necessarily late while the graph starts (that is the
-start-up figure).
+### What the 28 fps actually counts
+
+It is **displayed** frames, not decoded ones, and the distinction matters because the number is easy to
+inflate. In `WorkspaceForm.OnPlayTick` a frame counts only when all four of these happen: `LivePreview`
+hands over a frame that is not ahead of the clock (`TryTakeFrame`), that bitmap is pushed to the monitor
+(`_monitor.SetFrame`), the monitor is invalidated, and the count `_playedFrames` is incremented. The
+figure is `_playedFrames / shownSeconds`, where the clock is the same one the playhead follows, so it is
+"pictures the monitor was given per second of timeline" — frames decoded but skipped to catch up are not
+counted, and frames decoded and then dropped because they were late are not counted either. Both are
+reported separately (`dropped`, `starved`). The headless path (`--preview-playback`) computes it the same
+way from the same consumer call, which is why the two agree to a tenth of a frame.
+
+Decoded capacity is a different measurement and is reported as such: with the playhead driven at 4× real
+time it is **71.5–90 fps**, i.e. the decoder can produce 2.4–3× what the timeline needs.
+
+The ceiling is the timeline's own rate. These fixtures are 1920x1080 at **30 fps**, and a real-time
+consumer cannot show more than 30 pictures per second of a 30 fps timeline: the timer is 16 ms (a 60 Hz
+ceiling), the timeline asks for 33.3 ms per frame, and anything beyond that would be showing the same
+frame twice. 27.8–28.5 fps is therefore **93–95 % of the achievable ceiling**, and what is missing is the
+occasional late timer tick, counted as dropped (6 of ~170 frames in the acceptance runs). With no ceiling
+applied the same path delivers 71.5–90 fps; that is capacity, not playback.
 
 ### Capacity (playhead moved at 4× to force the decoder past real time)
 
 | Case | capacity | headroom | read / convert per frame |
 | --- | --- | --- | --- |
-| single 1080p → 1920x1080 | 73.5 fps | 2.4× real time | 13.7 / 4.5 ms |
-| two-layer 1080p → 1280x720 | 90 fps | 3.0× | 8.9 / 2.6 ms |
-| two-layer 1080p → 1920x1080 | 60 fps | 2.0× | 16.6 / 5.2 ms |
+| single 1080p → 1920x1080 | 90 fps | 3.0× real time | 10.5 / 3.8 ms |
+| two-layer 1080p → 1280x720 | 90 fps | 3.0× | 6.9 / 1.8 ms |
+| two-layer 1080p → 1920x1080 | 71.5 fps | 2.4× | 14.0 / 4.5 ms |
 
-### The path this replaced, measured on the same build and fixtures
+### What it costs the machine (external sampler, shipped binary)
 
-| Case | canvas | display size |
-| --- | --- | --- |
-| single 1080p | 168.0 ms (6.0 fps) | 134.3 ms (7.4 fps) |
-| two-layer 1080p | 218.5 ms (4.6 fps) | 168.7 ms (5.9 fps) |
-| mixed | 196.6 ms (5.1 fps) | 149.9 ms (6.7 fps) |
+`tools/measure-preview-resources.ps1` watches the playback run from outside, so the numbers describe the
+executable rather than an instrumented build (`reports/mission004a/resources.json`):
+
+| Measure | two-layer 1080p → 1920x1080, 6 s |
+| --- | --- |
+| CPU, application process | 79 % of one core (median 76 %, peak 165 %) |
+| CPU, application **plus its ffmpeg decoder** | **266 % of one core** mean (2.7 of 16 logical CPUs), peak 987 % during start-up |
+| GPU engine utilisation | **0 %** (GDI composition; no GPU work is asked for) |
+| peak working set | 89.7 MB |
+| managed allocations (profile mode, 12 frames) | 260 MB total, now without an 8.3 MB bitmap per frame |
+
+The GPU reading is the expected one, not a missing measurement: the pipeline composites and scales on
+the CPU, so the graphics engine is idle. That is also why "use the GPU" was not the answer to the
+8 fps problem — the time was in process start-up and seeking, and the hardware-decode experiments
+measured slower than software.
 
 ### In the real window
 
@@ -156,7 +229,61 @@ start-up figure).
 | | frames / time | fps | dropped |
 | --- | --- | --- | --- |
 | before (`v0.4.0`) | 73 in 8.8 s | 8.3 | not reported at the time |
-| after | **209 in 7.4 s** | **28.3** | 6 (5 starved) |
+| after, earlier run | 228 in 8.1 s | 28.1 | 8 (6 starved) |
+| after, earlier run | 209 in 7.4 s | 28.3 | 6 (5 starved) |
+| **after, the regression reported below** | **200 in 7.2 s** | **27.8** | 9 (4 starved) |
+
+The spread is 27.8–28.3 fps across runs of the same build, which is the timer-tick jitter described
+above, not a change in the code: the whole point of counting displayed frames is that the number moves
+with the machine. The conservative figure — 27.8 fps — is the one quoted for this checkpoint.
+
+### Pictures from the real window
+
+`tools/workspace-visual/mission004a-shots.ps1` launches the shipped executable on the two-layer 1080p
+fixture, checks that the handle it was given belongs to the process it launched, raises that handle, and
+refuses to capture unless the window under the centre of its own rectangle belongs to that pid. It then
+plays the timeline with a synthesized click on **Play** and reads the transport back through UI
+Automation.
+
+| Capture | Window | What it shows |
+| --- | --- | --- |
+| `docs/mission004a/m4-01-paused-1920x1020.png` | 1920x1020 px | the workspace at the full work area, paused on frame 0 |
+| `docs/mission004a/m4-02-playing-1920x1020-a.png` | 1920x1020 px | **playing** at 00:00:03:12, monitor overlay `layer 1 \| +1 below` |
+| `docs/mission004a/m4-03-playing-1920x1020-b.png` | 1920x1020 px | **playing** at 00:00:05:29, the mandelbrot layer advanced |
+| `docs/mission004a/m4-04-monitor-crop.png` | 730x420 crop | the program monitor band on its own |
+| `docs/mission004a/m4-05-small-1500x925.png` | 1500x925 px | the smallest window this UI accepts |
+| `docs/mission004a/m4-06-end-of-sequence.png` | 1920x1020 px | the parked end state: `paused at 00:06.000`, last frame in the monitor, no error |
+| `docs/mission004a/m4-07-playing-navigated.png` | 1920x1020 px | still playing after the zoom and seek checks above |
+
+The transport read 3.400 s and then 6.000 s in the two playing captures, so the picture was moving
+because the clock moved, not because a frame was drawn twice. The overlay names the layer that is
+contributing on top (`layer 1`) and the one showing through (`+1 below`), which is the composite the
+parity suite scores against the export.
+
+**The smallest window is not 1200x740.** `WorkspaceForm` sets `MinimumSize = (1180, 720)` in logical
+units, which is about 1475x900 physical at 125 % scaling; asking the window manager for 1200x740 physical
+comes back as **1500x925**. Mission 003 already recorded that request as `1200x740`, which was the size
+asked for rather than the size measured — this mission's capture is named after the measurement, and the
+limit is stated here rather than supported by a screenshot of a different size.
+
+### Two capture defects fixed while producing that evidence
+
+The full-screen captures in `tests/mission003.ps1`, `tools/workspace-visual/acceptance-c.ps1` and
+`tools/workspace-visual/resize.ps1` photographed the desktop, and a full-screen photograph records
+whatever is in front. In an earlier run of this mission that was this agent's own window, so four files
+named `ws-15-window-*.png` held pictures of the wrong application while the checks that read window
+geometry and UI Automation passed. Those four files were restored to the versions the previous checkpoint
+committed — they are **not** evidence for this mission — and all three scripts now raise the editor and
+verify, by hit-test, that it owns the centre of its own rectangle before writing a capture, failing
+instead of saving a picture of something else.
+
+`tests/gui-verify.ps1` had the same class of bug in a different place: its "window stays responsive while
+exporting" check sampled the status through UI Automation, which costs 0.7–6.4 s per walk on that window
+because of the log panel. The export it was watching takes 2.1 s, so the sample landed *after* the run
+finished and the check failed on a window that had behaved correctly — and the screenshot it saved as
+`gui-05-exporting.png` showed the finished state. The poll now reads the label's text and the button's
+enabled bit straight off their windows (sub-millisecond), the assertion is unchanged, and the capture now
+shows `exporting… 29 %` with **Export...** disabled while the ffmpeg progress lines scroll.
 
 ---
 
@@ -176,22 +303,38 @@ and compares them with the rendered export, in addition to the still path:
   **35.56 dB** against the encoded export, which is encoder loss.
 
 Audio sync is unchanged, because playback still uses the audio device as the clock and the picture
-follows it: `tests/preview-audio.ps1` passes 6/6 with **best envelope lag 0 Windows, mean deviation
-0.02 dB** over 342 windows, gap silence and mute behaviour intact.
+follows it. `tests/preview-audio.ps1` passes 6/6, measured on this build:
+
+| Check | Result |
+| --- | --- |
+| A01 mix | 48000 Hz, 2 ch, not silent, 12.233 s, 115 ms to mix, 2,348,878 bytes |
+| A02 alignment | preview 3.000–6.005 s vs export 3.000–6.005 s |
+| A03 gap | preview −91.0 dB, export −91.0 dB (silence on both) |
+| A04 tone level | 880 Hz at 7.5 s: preview −23.7 dB, export −23.7 dB (delta 0 dB) |
+| A05 envelope | 342 windows, **best lag 0 windows, 0.02 dB mean deviation**, worst window 0.08 dB |
+| A06 mix latency | 87 ms mean, 115 ms max over three timelines |
+
+The audio device is the playback clock, so a late video frame is dropped rather than allowed to slow the
+sound (the transport's own report shows this: the pause above recorded 22.4 fps with 7 dropped and 8
+starved frames while the audio kept its position).
 
 ---
 
 ## 6. Limitations, measured
 
-* **Start-up before the first playback frame was 282–368 ms** at these sizes. It grows with how far
-  into a segment playback starts, because the exact-range fix decodes the frames before the playhead:
-  measured 278 ms at 0 s and 690 ms at 4 s on the two-layer fixture. A seek during playback shows a
-  still frame immediately (the compositor path) so the picture does not freeze on nothing.
-* **Seek latency in the application**: still frame median 574 ms / p95 636 ms, playback restart median
-  603 ms / p95 677 ms on two-layer 1080p, over eight random positions (this includes the application's
-  own start-up and project load for a one-shot command).
-* **1080p leaves about 2× headroom, not 4×.** A 4K canvas would not be real-time on this machine with
-  this architecture; the measured ceiling is 60 fps at 1920x1080 with two layers.
+* **Start-up before the first playback frame was 256–321 ms** at these sizes in the acceptance runs, and
+  it grows with how far into the segment playback starts, because the exact-range fix decodes the frames
+  before the playhead: on the two-layer 1080p fixture, starting at 0 s / 2 s / 4 s measured **441 / 671 /
+  668 ms** (`reports/mission004a/startup-{0,2,4}.json`). A seek during playback shows the still frame
+  immediately (the compositor path), so the picture does not freeze on nothing while that start-up
+  happens.
+* **Seek latency in the application**: still frame median **514 ms** / p95 600 ms, playback restart
+  median **535 ms** / p95 589 ms on two-layer 1080p, over eight random positions (this includes the
+  application's own start-up and project load, because each sample is a one-shot command). Inside the
+  running window a ruler click on the same fixture parks the playhead in **17 ms** and a click during
+  playback lands in **476 ms** (section 4), which is the number a user experiences.
+* **1080p leaves 2.4× headroom, not 4×.** A 4K canvas would not be real-time on this machine with this
+  architecture: the measured ceiling is 71.5 fps at 1920x1080 with two layers of 1080p source.
 * **Each displayed frame is copied once** from the decoder's buffer into a GDI+ bitmap: 3.0 ms at
   1080p, 1.4 ms at 720p. Removing it means handing the monitor a bitmap over the reused buffer, which
   needs an ownership protocol; it is the next smallest change if 4K preview is wanted.
@@ -206,34 +349,61 @@ follows it: `tests/preview-audio.ps1` passes 6/6 with **best envelope lag 0 Wind
 
 ## 7. Regression
 
-`tests/regression.ps1` built once and ran every suite against that build; the assembly hash was
-recorded before and after and did not change (`E13D748CFC776EBC…`), so all twelve ran against the same
-code.
+`tests/regression.ps1` built once and ran every suite against that build. The assembly hash was recorded
+before and after and did not change, so all twelve ran against the same code:
+
+* assembly `src/ReaVideoTrim/bin/Release/net10.0-windows/ReaVideoTrim.dll`
+* **SHA-256 `F399FEBB69BB9289E36661A964C63F6BE733192AC171E57363669C05702149AA`**, built 2026-10-28 20:35:30
+* source revision `01c8feb` plus the `WorkspaceForm` change described in section 2 (which is in the
+  checkpoint commit this document ships with)
 
 | suite | result | time |
 | --- | --- | --- |
-| timeline-core | PASS (235 checks) | 3.3 s |
+| timeline-core | PASS (235 checks) | 3.0 s |
 | validate | PASS | 33.6 s |
-| sequence | PASS | 74.0 s |
-| preview-parity | PASS (25 checks, incl. 12 playback-path) | 143.0 s |
-| preview-audio | PASS (6 checks) | 39.3 s |
-| **preview-performance** | **PASS (13 checks)** | 66.8 s |
-| desktop-health | PASS (8 checks) | 6.8 s |
-| preview-verify | PASS | 19.5 s |
-| gui-verify | PASS | 40.7 s |
-| failure-recovery | PASS | 28.4 s |
-| milestone-c | PASS (7 steps) | 223.6 s |
-| mission003 | PASS (8 checks) | 86.0 s |
+| sequence | PASS | 73.8 s |
+| preview-parity | PASS (25 checks, incl. 12 playback-path) | 140.6 s |
+| preview-audio | PASS (6 checks) | 37.6 s |
+| **preview-performance** | **PASS (13 checks)** | 64.5 s |
+| desktop-health | PASS (6 checks) | 6.4 s |
+| preview-verify | PASS | 18.4 s |
+| gui-verify | PASS (17 steps) | 36.9 s |
+| failure-recovery | PASS | 26.8 s |
+| milestone-c | PASS (6 of 6 steps) | 196.8 s |
+| mission003 | PASS (9 checks) | 78.1 s |
 
-**12/12 suites passed, 0 failed.** The Mission 003 acceptance run measured playback through the real
-window in the same pass: **228 frames in 8.1 s (28.1 fps), 8 dropped, 6 starved**.
+**12/12 suites passed, 0 failed** (`reports/regression.json`, `ok: true`). The Mission 003 acceptance run
+measured playback through the real window in the same pass: **200 frames in 7.2 s (27.8 fps), 9 dropped,
+4 starved**.
 
-Screenshots from that run: `docs/workspace/ws-13-seek-*.png` (the monitor compositing V1+V2 at three
-positions) and `docs/workspace/ws-14-final.png` (the whole workspace). Note that the separate
-`ws-15-window-*.png` captures are full-screen grabs taken while another window was in front, so they
-show that window rather than the editor; the checks that matter in that step read the captured band and
-UI Automation, and passed. This is a pre-existing capture-method limitation in `mission003.ps1`, not
-something this mission changed.
+Running the suites in this order also re-ran the GUI evidence: `docs/gui/gui-05-exporting.png` was
+rewritten by the fixed probe and shows `exporting… 29 %`, and the four `ws-15-window-*.png` captures were
+rewritten by the guarded scripts, each verified to be the editor before it was saved. The previous
+checkpoint's versions of those four files remain in `v0.4.0-mission003-preview-fidelity` for history.
+
+### Interactive checks at the end of the sequence and under playback load
+
+`tools/workspace-visual/mission004a-gui-checks.ps1` drives the real window and measures how long each
+action takes to produce its effect (bounded polling, not fixed sleeps):
+
+| # | Check | Observed |
+| --- | --- | --- |
+| E01 | the window under test is the launched process | pid 37552, `WindowsForms10.Window…`, dpi 120 (125 %) |
+| E02 | a ruler click near the end seeks there | transport **5.200 s** 17 ms after clicking 5.2 s |
+| E03 | play from there starts and advances | `playing (preview audio mixed in 119 ms)` 417 ms after the click, advancing after 93 ms |
+| E04 | the run reaches the end and stops itself | `paused at 00:06.000  \|  audio 119 ms`, transport 6.000 s |
+| E05 | the end is not reported as an error | no `outside the sequence` in the status |
+| E06 | the monitor still shows a picture at the end | luminance mean 78.7, **std dev 61.2** over 62 752 samples (a blank frame is ~0) |
+| E07 | Play at the end replays from the start | transport 0.000 s 5 ms after the click |
+| E08 | Pause during two-layer playback stops the transport | paused 546 ms after the click; transport frozen at 0.800 s over 500 ms |
+| E09 | a ruler click during playback parks the playhead | 1.167 s → **4.500 s** in 476 ms |
+| E10 | zoom answers while two layers play | 206 → 288 px/s in 2 ms → 206 in 3 ms, still `playing` |
+| E11 | closing takes the decoder and the audio device | 1 decoder while playing, app exited in 4 ms, 0 ffmpeg left |
+
+Two behaviours are worth naming because they are design, not defects: a ruler click during playback
+stops the run and parks the playhead (the same as Premiere and Resolve), and the app raises its pause
+status within about half a second under two-layer load because the click is processed behind the frame
+timer. Both are measured above rather than assumed.
 
 ## 8. Reproducing
 
@@ -248,6 +418,15 @@ src\ReaVideoTrim\bin\Release\net10.0-windows\ReaVideoTrim.exe --preview-profile 
 # playback through the shipped consumer path, and its capacity
 ... --preview-playback samples\mission4\perf-two-layer-1080p.reatl --seconds 4 --size 1920x1080
 ... --preview-playback samples\mission4\perf-two-layer-1080p.reatl --seconds 2 --tick-ms 1 --speed 4 --size 1920x1080
+
+# what the playback run costs the machine (CPU, decoder included, GPU engines, working set)
+powershell -ExecutionPolicy Bypass -File tools\measure-preview-resources.ps1
+
+# the real window, playing, with every capture gated on a foreground check
+powershell -ExecutionPolicy Bypass -File tools\workspace-visual\mission004a-shots.ps1
+
+# the end of the sequence, replay, and how fast the UI answers under playback load (11 checks)
+powershell -ExecutionPolicy Bypass -File tools\workspace-visual\mission004a-gui-checks.ps1
 
 # the acceptance suite, the parity suite (including the playback path), and the audio suite
 powershell -ExecutionPolicy Bypass -File tests\preview-performance.ps1
@@ -275,4 +454,10 @@ preview-parity, preview-audio).
 | `tools/make-perf-fixtures.ps1` | new: 1080p fixtures and projects |
 | `tests/preview-performance.ps1` | new suite (13 checks) |
 | `tests/preview-parity.ps1` | playback-path parity and frame-alignment checks (12 new) |
-| `tests/regression.ps1` | runs the new suite with the others |
+| `tests/regression.ps1` | runs the new suite with the others; records the source revision and whether `src` was clean |
+| `tools/measure-preview-resources.ps1` | new: CPU (process and process tree), GPU engine and working-set sampler for a playback run |
+| `tools/workspace-visual/mission004a-shots.ps1` | new: verified screenshots of the real window while it plays |
+| `tools/workspace-visual/mission004a-gui-checks.ps1` | new: 11 interactive checks — end of sequence, replay, pause, seek and zoom latency under load |
+| `tests/gui-verify.ps1` | busy-state poll reads the controls directly instead of walking UI Automation |
+| `tests/mission003.ps1`, `tools/workspace-visual/acceptance-c.ps1`, `tools/workspace-visual/resize.ps1` | refuse to capture a window that is not verified to be in front |
+| `src/ReaVideoTrim/Ui/WorkspaceForm.cs` | `MonitorAtUs()`: the last frame is shown at the sequence end, and the decoder is not restarted there |

@@ -1,0 +1,32 @@
+{
+  "project": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-two-layer-1080p.reatl",
+  "size": "1920x1080",
+  "seconds": 0.99,
+  "tick_ms": 33,
+  "speed": 1,
+  "startup_ms": 668,
+  "frames_shown": 15,
+  "frames_per_second": 15.2,
+  "frames_decoded": 24,
+  "decoder_fps": 24.2,
+  "reader_ms": {
+    "in_pipe_read": 964,
+    "waiting_for_room": 8,
+    "waits": 1,
+    "per_frame_read": 40.18
+  },
+  "consumer_ms": {
+    "per_frame_take": 6.68,
+    "per_frame_dispose": 0.65
+  },
+  "frames_dropped": 9,
+  "underruns": 15,
+  "lag_ms": {
+    "median": 392.7,
+    "p95": 494.7,
+    "max": 494.7,
+    "first_frame": 495
+  },
+  "ended_early": false,
+  "decoder_error": null
+}

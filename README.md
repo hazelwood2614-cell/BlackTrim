@@ -114,8 +114,9 @@ The timeline engine is untouched by this: the workspace calls `TimelineEditor` f
   same segments, placements and overlay order the export uses, written as raw BGRA and read in order.
   Measured before the change: 177 ms per frame (8 fps) for a single 1080p layer, of which 93 ms was
   starting ffmpeg and seeking — not compositing (7 ms) and not the preview size (480p cost the same as
-  1080p). After: **28.3 fps in the real window**, with the playback frame pixel-identical to the still
-  composite and 35.56 dB against the encoded export, the same as before.
+  1080p). After: **27.8–28.3 fps in the real window** (94–97 % of the 30 fps the timeline can show;
+  decode capacity is 71.5–90 fps), with the playback frame pixel-identical to the still composite and
+  35.56 dB against the encoded export, the same as before.
 * **Frames are delivered, not requested per layer.** `Rendering/LivePreview.cs` keeps a bounded queue of
   three frames over recycled buffers and hands over the newest frame that is not ahead of the clock;
   late frames are dropped rather than queued, so a slow moment costs picture quality, not audio sync.
@@ -124,6 +125,10 @@ The timeline engine is untouched by this: the workspace calls `TimelineEditor` f
 * **Hardware decoding is not used**, because it measured slower here (cuda 365 ms, d3d11va 498 ms,
   dxva2 539 ms against software 173 ms per grab with identical pixels). Software is the default and the
   fallback; `--preview-profile` keeps the comparison available.
+* **It costs about 2.7 cores of a 16-core machine** to play two 1080p layers to 1920x1080 (application
+  plus its ffmpeg decoder, measured from outside the process), with the graphics engine idle at 0 % and
+  a 90 MB working set. `tools\measure-preview-resources.ps1` takes that measurement; screenshots of the
+  real window playing are in [docs/mission004a](docs/mission004a).
 
 `tools\make-perf-fixtures.ps1` generates the 1080p fixtures used for these measurements
 (`media/perf`, gitignored) and the projects in `samples\mission4`. The full write-up, including the

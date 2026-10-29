@@ -26,6 +26,28 @@ function Rect {
     return @{ X = [int]$r[0]; Y = [int]$r[1]; W = [int]$r[2]; H = [int]$r[3] }
 }
 
+# A full-screen capture records whatever is in front, not the window it is named after. Raise the editor,
+# then verify it is the window at the centre of its own rectangle before the shot is written.
+function Assert-EditorOnTop([string]$what) {
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+        Step-DtwActivate -Title $TITLE | Out-Null
+        $r = Get-DtwWindow -Pid $script:appPid
+        if (-not $r.ok) { Fail "${what}: the workspace window is gone" }
+        $r = Rect
+        $cx = $r.X + [int]($r.W / 2)
+        $cy = $r.Y + [int]($r.H / 2)
+        $at = Get-DtwWindowAt -X $cx -Y $cy
+        if ($at.root_pid -eq $script:appPid) {
+            Say ("${what}: editor is in front at {0},{1} (pid {2})" -f $cx, $cy, $script:appPid)
+            return
+        }
+
+        Start-Sleep -Milliseconds 500
+    }
+
+    Fail ("{0}: refusing to capture - the workspace is not the window in front (centre is pid {1})" -f $what, $at.root_pid)
+}
+
 function Resize-To([int]$w, [int]$h, [string]$label) {
     $r = Rect
     $fromX = $r.X + $r.W - 3
@@ -41,6 +63,7 @@ function Resize-To([int]$w, [int]$h, [string]$label) {
     if (-not $drag.ok) { Fail "resize drag failed: $($drag.error)" }
     Start-Sleep -Milliseconds 1200
     $after = Rect
+    Assert-EditorOnTop "window $label capture"
     $shot = Save-DtwCapture -Out (Join-Path $out ("ws-15-window-" + $label + '.png'))
     if (-not $shot.ok) { Fail "capture failed: $($shot.error)" }
     Say ("resize to ${w}x${h}: {0}x{1} -> dragged corner {2},{3} to {4},{5} -> now {6}x{7}; captured ws-15-window-{8}.png" -f `
@@ -74,6 +97,7 @@ if (-not $again.ok) { Fail "relaunch failed: $($again.error)" }
 $script:appPid = $again.launched_pid
 Start-Sleep -Seconds 4
 $default = Rect
+Assert-EditorOnTop 'relaunch capture'
 $shot = Save-DtwCapture -Out (Join-Path $out 'ws-15-window-default.png')
 if (-not $shot.ok) { Fail 'capture failed' }
 Say ("relaunched at the default size: {0}x{1}; captured ws-15-window-default.png" -f $default.W, $default.H)

@@ -1,0 +1,68 @@
+﻿{
+    "measured":  "2026-10-28T20:40:39.5603911-05:00",
+    "executable":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "project":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-two-layer-1080p.reatl",
+    "size":  "1920x1080",
+    "seconds":  6,
+    "interval_ms":  100,
+    "logical_cpus":  16,
+    "process_exit":  0,
+    "cpu_percent_of_one_core":  {
+                                    "count":  18,
+                                    "mean":  79.2,
+                                    "median":  76,
+                                    "max":  164.7
+                                },
+    "cpu_tree_percent_of_one_core":  {
+                                         "count":  18,
+                                         "mean":  266.2,
+                                         "median":  185.3,
+                                         "max":  986.8
+                                     },
+    "decoder_children":  [
+                             23808
+                         ],
+    "gpu_percent":  {
+                        "count":  1,
+                        "mean":  0,
+                        "median":  0,
+                        "max":  0
+                    },
+    "gpu_available":  true,
+    "peak_working_set_mb":  89.7,
+    "console":  [
+                    "{",
+                    "  \"project\": \"C:\\\\Users\\\\hazel\\\\Downloads\\\\REA VIDEO EDITOR POC\\\\samples\\\\mission4\\\\perf-two-layer-1080p.reatl\",",
+                    "  \"size\": \"1920x1080\",",
+                    "  \"seconds\": 5.97,",
+                    "  \"tick_ms\": 33,",
+                    "  \"speed\": 1,",
+                    "  \"startup_ms\": 397,",
+                    "  \"frames_shown\": 172,",
+                    "  \"frames_per_second\": 28.8,",
+                    "  \"frames_decoded\": 180,",
+                    "  \"decoder_fps\": 30.1,",
+                    "  \"reader_ms\": {",
+                    "    \"in_pipe_read\": 2223,",
+                    "    \"waiting_for_room\": 3668,",
+                    "    \"waits\": 272,",
+                    "    \"per_frame_read\": 12.35",
+                    "  },",
+                    "  \"consumer_ms\": {",
+                    "    \"per_frame_take\": 3.88,",
+                    "    \"per_frame_dispose\": 0.46",
+                    "  },",
+                    "  \"frames_dropped\": 7,",
+                    "  \"underruns\": 7,",
+                    "  \"lag_ms\": {",
+                    "    \"median\": -0.6,",
+                    "    \"p95\": 15.7,",
+                    "    \"max\": 230.7,",
+                    "    \"first_frame\": 231",
+                    "  },",
+                    "  \"ended_early\": true,",
+                    "  \"decoder_error\": null",
+                    "}",
+                    "report: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\mission004a\\resources-playback.json"
+                ]
+}

@@ -1,8 +1,8 @@
 ﻿{
     "mission":  "003 - preview accuracy, timeline navigation and audio",
-    "stamp":  "20261028-200321",
+    "stamp":  "20261028-211131",
     "exe":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
-    "exe_written":  "2026-10-28T19:50:43.3574790-05:00",
+    "exe_written":  "2026-10-28T20:35:30.1042787-05:00",
     "passed":  9,
     "total":  9,
     "result":  "PASS",
@@ -12,7 +12,7 @@
                   {
                       "Step":  "desktop-control health check",
                       "Passed":  true,
-                      "Seconds":  6,
+                      "Seconds":  6.1,
                       "Error":  ""
                   },
                   {
@@ -24,31 +24,31 @@
                   {
                       "Step":  "the monitor composites both layers",
                       "Passed":  true,
-                      "Seconds":  9.4,
+                      "Seconds":  8.7,
                       "Error":  ""
                   },
                   {
                       "Step":  "zoom in, scroll, and edit a clip while scrolled",
                       "Passed":  true,
-                      "Seconds":  17.8,
+                      "Seconds":  16.4,
                       "Error":  ""
                   },
                   {
                       "Step":  "playback with audio, measured",
                       "Passed":  true,
-                      "Seconds":  13.5,
+                      "Seconds":  12,
                       "Error":  ""
                   },
                   {
                       "Step":  "resize to 1200x740 and re-check the layout",
                       "Passed":  true,
-                      "Seconds":  18,
+                      "Seconds":  15.9,
                       "Error":  ""
                   },
                   {
                       "Step":  "the window stays responsive while frames decode",
                       "Passed":  true,
-                      "Seconds":  12.3,
+                      "Seconds":  10.1,
                       "Error":  ""
                   },
                   {
@@ -97,7 +97,7 @@
                        "Id":  "M305",
                        "Description":  "Playback reports the frames it displayed and the audio that went with them",
                        "Expected":  "a paused status with a frame count, a rate and audio prepared",
-                       "Actual":  "paused at 00:07.843  |  228 frames in 8.1 s (28.1 fps)  |  8 dropped, 6 starved  |  frame 0.4 ms  |  audio 120 ms",
+                       "Actual":  "paused at 00:06.937  |  200 frames in 7.2 s (27.8 fps)  |  9 dropped, 4 starved  |  frame 0.4 ms  |  audio 95 ms",
                        "Pass":  true
                    },
                    {
@@ -118,22 +118,22 @@
                        "Id":  "M308",
                        "Description":  "A toolbar command is handled while the monitor is decoding frames",
                        "Expected":  "the zoom-in command changes the zoom within 1500 ms of the injected click, during playback",
-                       "Actual":  "zoom 203 -\u003e 285 px/s, label changed 272 ms after the click was sent (injection itself took 283 ms of that)",
+                       "Actual":  "zoom 203 -\u003e 285 px/s, label changed 255 ms after the click was sent (injection itself took 263 ms of that)",
                        "Pass":  true
                    },
                    {
                        "Id":  "M309",
                        "Description":  "The workspace holds a sane working set while idle",
                        "Expected":  "under 900 MB",
-                       "Actual":  "123.9 MB",
+                       "Actual":  "123.1 MB",
                        "Pass":  true
                    }
                ],
     "measurements":  {
-                         "fit_response_ms":  272,
-                         "fit_probe_samples":  41,
+                         "fit_response_ms":  255,
+                         "fit_probe_samples":  37,
                          "fit_probe_interval_ms":  25,
-                         "memory_mb":  123.9,
+                         "memory_mb":  123.1,
                          "idle_cpu_percent":  0
                      },
     "screenshots":  [

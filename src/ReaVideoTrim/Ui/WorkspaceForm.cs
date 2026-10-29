@@ -1751,7 +1751,13 @@ public sealed class WorkspaceForm : Form
             _audio.SeekUs(_playheadUs);
             _playOriginUs = _playheadUs;
             _playWatch.Restart();
-            StartLivePreview();
+            // Running off the end lands the playhead on the sequence duration, which is the start of a
+            // frame that does not exist: asking the graph to decode from there only produced a 'frame N
+            // is outside the sequence' note in the status bar at the end of every playback run.
+            if (_playheadUs < Project.DurationUs)
+            {
+                StartLivePreview();
+            }
         }
         else if (_audio.HasAudio)
         {
@@ -1760,6 +1766,17 @@ public sealed class WorkspaceForm : Form
 
         UpdateTimecode();
         RequestFrame();
+    }
+
+    /// <summary>
+    /// The instant the monitor should show. The playhead may sit exactly on the sequence duration (the
+    /// transport is allowed to reach the end), and that instant belongs to no frame; the picture there is
+    /// the last frame, which is what one microsecond earlier resolves to.
+    /// </summary>
+    private long MonitorAtUs()
+    {
+        var duration = Project.DurationUs;
+        return duration > 0 && _playheadUs >= duration ? duration - 1 : _playheadUs;
     }
 
     private void RequestFrame()
@@ -1784,7 +1801,7 @@ public sealed class WorkspaceForm : Form
         _renderInFlight = true;
         var generation = ++_renderGeneration;
         var project = Project;
-        var at = _playheadUs;
+        var at = MonitorAtUs();
         var overlay = _preview.Describe(project, at);
         var (frameWidth, frameHeight) = _monitor.SuggestedFrameSize(project.Canvas.Width, project.Canvas.Height);
         var clock = System.Diagnostics.Stopwatch.StartNew();

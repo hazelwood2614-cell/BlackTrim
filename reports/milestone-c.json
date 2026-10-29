@@ -1,8 +1,8 @@
 ﻿{
     "milestone":  "C - professional editing workspace",
-    "stamp":  "20261027-201702",
+    "stamp":  "20261028-210814",
     "exe":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
-    "exe_written":  "2026-10-27T19:44:57.1476427-05:00",
+    "exe_written":  "2026-10-28T20:35:30.1042787-05:00",
     "passed":  6,
     "failed":  0,
     "result":  "PASS",
@@ -10,31 +10,31 @@
                   {
                       "Step":  "desktop-control health check",
                       "Passed":  true,
-                      "Seconds":  6.2,
+                      "Seconds":  6.1,
                       "Error":  ""
                   },
                   {
                       "Step":  "phase A: import + place clips",
                       "Passed":  true,
-                      "Seconds":  51.1,
+                      "Seconds":  47.9,
                       "Error":  ""
                   },
                   {
                       "Step":  "phase B: reload + edit + export",
                       "Passed":  true,
-                      "Seconds":  77.8,
+                      "Seconds":  72.1,
                       "Error":  ""
                   },
                   {
                       "Step":  "phase C: seek + window sizes",
                       "Passed":  true,
-                      "Seconds":  41.5,
+                      "Seconds":  39,
                       "Error":  ""
                   },
                   {
                       "Step":  "window resize",
                       "Passed":  true,
-                      "Seconds":  29.3,
+                      "Seconds":  30.2,
                       "Error":  ""
                   },
                   {

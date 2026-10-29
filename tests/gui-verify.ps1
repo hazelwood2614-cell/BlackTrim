@@ -58,15 +58,58 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, Sy
 if (-not ('ReaGuiNative' -as [type])) {        Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 public static class ReaGuiNative {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdc, uint flags);
-    [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(IntPtr hWnd, StringBuilder text, int max);
+    private delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr lParam);
+
+    // Cheap reads of a WinForms control's own window text and enabled bit, used instead of a UI
+    // Automation walk when a state is too short-lived to wait for: a descendant walk of this window
+    // costs 0.7-6.4 s because of the log panel, while these are sub-millisecond.
+    public static string FindChildTextPrefix(IntPtr parent, string prefix) {
+        string found = null;
+        EnumChildWindows(parent, delegate (IntPtr h, IntPtr l) {
+            var buffer = new StringBuilder(1024);
+            GetWindowTextW(h, buffer, buffer.Capacity);
+            var text = buffer.ToString();
+            if (text.Length > 0 && text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
+                found = text;
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static IntPtr FindChildHandleText(IntPtr parent, string text) {
+        IntPtr found = IntPtr.Zero;
+        EnumChildWindows(parent, delegate (IntPtr h, IntPtr l) {
+            var buffer = new StringBuilder(1024);
+            GetWindowTextW(h, buffer, buffer.Capacity);
+            if (string.Equals(buffer.ToString(), text, StringComparison.Ordinal)) {
+                found = h;
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static int ChildCount(IntPtr parent) {
+        int count = 0;
+        EnumChildWindows(parent, delegate (IntPtr h, IntPtr l) { count++; return true; }, IntPtr.Zero);
+        return count;
+    }
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetWindowText(IntPtr hWnd, string text);
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr hWnd);
+    [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     public const uint BM_CLICK = 0x00F5;
     public const uint WM_LBUTTONDOWN = 0x0201;
     public const uint WM_LBUTTONUP = 0x0202;
@@ -529,26 +572,43 @@ if (-not (Wait-Dialog-Closed $saveDialog2 15000)) { throw 'The second export dia
 # While the export runs, check the window still answers and refuses a second export. The status
 # label is written when ffmpeg reports its first progress tick, not the instant the file dialog
 # closes, so poll for the running state instead of sampling once and calling it a failure.
-$busyStart = Get-Date
-$stillResponsive = $proc.Responding
-$uiLatencyMs = ((Get-Date) - $busyStart).TotalMilliseconds
+#
+# The poll reads the label's text and the button's enabled bit straight off their windows. It used to
+# walk UI Automation on every sample, which measures 0.7-6.4 s per walk on this window (the log panel
+# is large) - longer than the 2.1 s export being watched, so the sample landed after the run had
+# finished and the check failed on a window that had behaved correctly, while saving a screenshot
+# named 'exporting' that showed the completed state. Two cheap reads fix the measurement, not the
+# assertion: the same busy status and the same disabled button are still required.
+$windowHwnd = [IntPtr]$window.Current.NativeWindowHandle
+$exportBtnHwnd = [ReaGuiNative]::FindChildHandleText($windowHwnd, 'Export...')
+if ($exportBtnHwnd -eq [IntPtr]::Zero) { throw 'The Export button has no window handle.' }
 
+$busyPoll = [System.Diagnostics.Stopwatch]::StartNew()
+$stillResponsive = $proc.Responding
 $statusDuring = $null
 $exportEnabledDuring = $null
-$busyDeadline = (Get-Date).AddSeconds(5)
-do {
-    Start-Sleep -Milliseconds 200
-    $statusDuring = $null
-    foreach ($t in (Find-All $window $CT_TEXT)) {
-        if ($t.Current.Name -like 'exporting*') { $statusDuring = $t.Current.Name; break }
+$busySeenAtMs = -1
+$readMs = 0.0
+$busyDeadline = (Get-Date).AddSeconds(10)
+while ((Get-Date) -lt $busyDeadline) {
+    $read = [System.Diagnostics.Stopwatch]::StartNew()
+    $statusDuring = [ReaGuiNative]::FindChildTextPrefix($windowHwnd, 'exporting')
+    $exportEnabledDuring = [ReaGuiNative]::IsWindowEnabled($exportBtnHwnd)
+    $read.Stop()
+    $readMs = $read.Elapsed.TotalMilliseconds
+    if (($statusDuring -like 'exporting*') -and ($exportEnabledDuring -eq $false)) {
+        $busySeenAtMs = $busyPoll.Elapsed.TotalMilliseconds
+        break
     }
-    $exportBtnDuring = Find-ByName $window $CT_BUTTON 'Export...'
-    $exportEnabledDuring = if ($exportBtnDuring) { $exportBtnDuring.Current.IsEnabled } else { $null }
-} until ((($statusDuring -like 'exporting*') -and ($exportEnabledDuring -eq $false)) -or ((Get-Date) -gt $busyDeadline))
+
+    Start-Sleep -Milliseconds 20
+}
+
+# Captured now, while the run is still going, so the picture is of the state the check describes.
 $shot = Save-WindowShot $window 'gui-05-exporting.png'
 
 Add-Step -Id 'G13' -Action 'Window stays responsive during export and blocks a second export' `
-    -Observed ("responding={0}; status='{1}'; export enabled={2}; ui probe took {3:0} ms" -f $stillResponsive, $statusDuring, $exportEnabledDuring, $uiLatencyMs) `
+    -Observed ("responding={0}; status='{1}'; export enabled={2}; busy seen at {3:0} ms with a {4:0.0} ms read" -f $stillResponsive, $statusDuring, $exportEnabledDuring, $busySeenAtMs, $readMs) `
     -Pass ($stillResponsive -and ($statusDuring -like 'exporting*') -and ($exportEnabledDuring -eq $false)) `
     -Note ("progress capture: {0}" -f $shot)
 

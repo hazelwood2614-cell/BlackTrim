@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "id": "5dc7e8c25dc94a56a0a6d84b1c04c255",
+  "id": "d5bbc7f0550a4b72b9d690d866512e92",
   "name": "Milestone B sequence fixture",
-  "created_utc_us": 1793063783914000,
-  "modified_utc_us": 1793063783922000,
+  "created_utc_us": 1793239292922000,
+  "modified_utc_us": 1793239292930000,
   "canvas": {
     "width": 1920,
     "height": 1080,

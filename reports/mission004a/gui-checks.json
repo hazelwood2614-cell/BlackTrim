@@ -1,0 +1,78 @@
+﻿{
+    "mission":  "mission004a-gui-checks",
+    "measured":  "2026-10-28T21:00:40.6653935-05:00",
+    "executable":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "project":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-two-layer-1080p.reatl",
+    "result":  "PASS",
+    "passed":  11,
+    "failed":  0,
+    "checks":  [
+                   {
+                       "id":  "E01",
+                       "check":  "The window under test is the process that was launched",
+                       "observed":  "pid=36080; hwnd=0x0000000001390710; class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027; title=\u0027REA Video Trim - Workspace - perf-two-layer-1080p\u0027; dpi=120",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E02",
+                       "check":  "A seek near the end of the sequence lands where it was clicked",
+                       "observed":  "transport 5.200 s after clicking 5.2 s, settled in 16 ms (one frame = 0.033 s)",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E03",
+                       "check":  "Playback starts from the seek position and the transport advances",
+                       "observed":  "status \u0027playing (preview audio mixed in 116 ms)\u0027 436 ms after the click; transport 5.367 s and advancing after 47 ms",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E04",
+                       "check":  "Playback runs to the end of the sequence and stops itself",
+                       "observed":  "status \u0027paused at 00:06.000  |  audio 116 ms\u0027 (named-end=True) at transport 6.000 s (within-a-frame=True), reached 3851 ms after the run started from 5.200 s",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E05",
+                       "check":  "The end of the sequence is not reported as a rendering error",
+                       "observed":  "status \u0027paused at 00:06.000  |  audio 116 ms\u0027",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E06",
+                       "check":  "The monitor still shows a picture at the end, not a blank frame",
+                       "observed":  "luminance mean 78.7, standard deviation 61.2 over 62752 sampled pixels",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E07",
+                       "check":  "Play from the end starts the sequence again rather than staying parked",
+                       "observed":  "transport 0.000 s 5 ms after Play (was 6.000 s); status \u0027paused at 00:06.000  |  audio 116 ms\u0027",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E08",
+                       "check":  "Pause during two-layer playback stops the transport",
+                       "observed":  "status \u0027paused at 00:00.795  |  19 frames in 0.8 s (22.4 fps)  |  7 dropped, 8 starved  |  frame 0.7 ms  |  audio 116 ms\u0027 546 ms after the click; transport 0.800 s then 0.800 s 500 ms later (was 0.367 s when clicked)",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E09",
+                       "check":  "A ruler click during playback parks the playhead where it was clicked",
+                       "observed":  "transport 1.167 s -\u003e 4.500 s for a click at 4.500 s, reached in 476 ms; status \u0027paused at 00:04.501  |  25 frames in 1.0 s (23.9 fps)  |  6 dropped, 9 starved  |  frame 0.6 ms  |  audio 116 ms\u0027",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E10",
+                       "check":  "Zoom controls respond while two layers are playing",
+                       "observed":  "zoom 206 -\u003e 288 in 2 ms -\u003e 206 in 3 ms px/s; status \u0027playing (preview audio)\u0027",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E11",
+                       "check":  "Closing the window takes the decoder and the audio device with it",
+                       "observed":  "was playing: True; decoders owned by the app then: 1; app exited in 4 ms: True; ffmpeg processes after close: 0",
+                       "pass":  true
+                   }
+               ],
+    "status_dump_on_failure":  null
+}

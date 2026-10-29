@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "id": "19c6efb8f04a47a58bdf29d7404092f1",
+  "id": "d3c0892d6cee426699ea767fde24d75a",
   "name": "acceptance",
-  "created_utc_us": 1793065143889000,
-  "modified_utc_us": 1793065602010000,
+  "created_utc_us": 1793239702066000,
+  "modified_utc_us": 1793239808125000,
   "canvas": {
     "width": 1920,
     "height": 1080,
@@ -12,7 +12,7 @@
   },
   "assets": [
     {
-      "id": "a5e73eb20",
+      "id": "aafe9872e",
       "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqA_1280x720_red.mp4",
       "size_bytes": 223710,
       "mtime_ticks": 639286458843639055,
@@ -26,7 +26,7 @@
       "audio_channels": 2
     },
     {
-      "id": "a0ec10678",
+      "id": "ac2bfe140",
       "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqB_854x480_blue.mp4",
       "size_bytes": 201847,
       "mtime_ticks": 639286458853293041,
@@ -40,7 +40,7 @@
       "audio_channels": 2
     },
     {
-      "id": "a2c92e3e8",
+      "id": "a3603bfd4",
       "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqC_480x640_green.mp4",
       "size_bytes": 53655,
       "mtime_ticks": 639286458862435350,
@@ -65,9 +65,9 @@
       "locked": false,
       "clips": [
         {
-          "id": "cbf2fb5b0",
+          "id": "c595a1d7c",
           "track_id": "t1",
-          "asset_id": "a5e73eb20",
+          "asset_id": "aafe9872e",
           "name": "seqA_1280x720_red",
           "enabled": true,
           "timeline_start_us": 0,
@@ -75,9 +75,9 @@
           "source_duration_us": 6000000
         },
         {
-          "id": "c40359ae1",
+          "id": "c40bcd7ff",
           "track_id": "t1",
-          "asset_id": "a0ec10678",
+          "asset_id": "ac2bfe140",
           "name": "seqB_854x480_blue",
           "enabled": true,
           "timeline_start_us": 6000000,
@@ -85,9 +85,9 @@
           "source_duration_us": 3008556
         },
         {
-          "id": "clip-2a261ae4",
+          "id": "clip-e8c571a6",
           "track_id": "t1",
-          "asset_id": "a0ec10678",
+          "asset_id": "ac2bfe140",
           "name": "seqB_854x480_blue",
           "enabled": true,
           "timeline_start_us": 9008556,
@@ -107,9 +107,9 @@
       "locked": false,
       "clips": [
         {
-          "id": "c6f87044f",
+          "id": "cb71bd88c",
           "track_id": "t2",
-          "asset_id": "a2c92e3e8",
+          "asset_id": "a3603bfd4",
           "name": "seqC_480x640_green",
           "enabled": true,
           "timeline_start_us": 6236220,

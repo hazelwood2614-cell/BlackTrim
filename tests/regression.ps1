@@ -124,9 +124,16 @@ if (-not (Test-Path -LiteralPath $exe)) { Say ('missing executable: ' + $exe); e
 if (-not (Test-Path -LiteralPath $assembly)) { Say ('missing assembly: ' + $assembly); exit 1 }
 $hashBefore = (Get-FileHash -LiteralPath $assembly -Algorithm SHA256).Hash
 $builtAt = (Get-Item -LiteralPath $assembly).LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss')
+
+# Which source is this binary? The assembly hash proves the suites shared one build; the revision and the
+# dirty flag prove which source that build came from, so a report can be tied to a commit rather than to
+# "whatever was on disk".
+$sourceRev = (& git -C $root rev-parse --short HEAD 2>$null)
+$sourceDirty = @(& git -C $root status --porcelain -- src 2>$null | Where-Object { $_ })
 Say ('executable      : ' + $exe)
 Say ('assembly        : ' + $assembly)
 Say ('built           : ' + $builtAt)
+Say ('source revision : ' + $sourceRev + $(if ($sourceDirty.Count -gt 0) { ' (src has uncommitted changes)' } else { ' (src clean)' }))
 Say ('sha256 (before) : ' + $hashBefore)
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -177,6 +184,8 @@ $report = [pscustomobject]@{
     executable    = $exe
     assembly      = $assembly
     built_at      = $builtAt
+    source_revision = $sourceRev
+    source_dirty  = ($sourceDirty.Count -gt 0)
     sha256        = $hashBefore
     suites_run    = $merged.Count
     suites_passed = @($merged | Where-Object { $_.Status -eq 'PASS' }).Count
