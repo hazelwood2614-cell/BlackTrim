@@ -1,0 +1,109 @@
+﻿{
+    "mission":  "mission004a-gui-checks",
+    "run_id":  "m4gui-20261028-230744-0b9a23",
+    "started_at":  "2026-10-28T23:07:44.4955377-05:00",
+    "measured":  "2026-10-28T23:08:22.5599229-05:00",
+    "executable":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "project":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-two-layer-1080p.reatl",
+    "window":  {
+                   "pid":  34184,
+                   "hwnd":  "0x00000000008B0904"
+               },
+    "assembly":  {
+                     "exe_sha256":  "e1068a62daf7f4d665ade73a9a1b7cbcaa46c4472b607c8abb92639167ee93c5",
+                     "dll_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
+                     "exe_built":  "2026-10-28T21:17:31.8974069-05:00"
+                 },
+    "screenshots":  [
+                        {
+                            "file":  "m4-06-end-of-sequence.png",
+                            "png_size":  "1920x1080",
+                            "sha256":  "9c26411f73c19e58d9d4dddf4b941d241ead1e6eef92de266f624c9c6aa17213",
+                            "window":  {
+                                           "pid":  34184,
+                                           "hwnd":  "0x00000000008B0904"
+                                       }
+                        },
+                        {
+                            "file":  "m4-07-playing-navigated.png",
+                            "png_size":  "1920x1080",
+                            "sha256":  "bf5068f2b6d0cf1a280c9909e75aecbf4a34113e990cf62bf9b3c86dff0996e2",
+                            "window":  {
+                                           "pid":  34184,
+                                           "hwnd":  "0x00000000008B0904"
+                                       }
+                        }
+                    ],
+    "result":  "FAIL",
+    "passed":  8,
+    "failed":  3,
+    "checks":  [
+                   {
+                       "id":  "E01",
+                       "check":  "The window under test is the process that was launched",
+                       "observed":  "pid=34184; hwnd=0x00000000008B0904; class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027; title=\u0027REA Video Trim - Workspace - perf-two-layer-1080p\u0027; dpi=120",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E02",
+                       "check":  "A seek near the end of the sequence lands where it was clicked",
+                       "observed":  "transport 0.000 s after clicking 5.2 s, settled in 2016 ms (one frame = 0.033 s)",
+                       "pass":  false
+                   },
+                   {
+                       "id":  "E03",
+                       "check":  "Playback starts from the seek position and the transport advances",
+                       "observed":  "status \u0027playing (preview audio mixed in 107 ms)\u0027 336 ms after the click; transport 0.167 s and advancing after 78 ms",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E04",
+                       "check":  "Playback runs to the end of the sequence and stops itself",
+                       "observed":  "status \u0027paused at 00:06.000  |  audio 107 ms\u0027 (named-end=True) at transport 6.000 s (within-a-frame=True), reached 9053 ms after the run started from 0.000 s",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E05",
+                       "check":  "The end of the sequence is not reported as a rendering error",
+                       "observed":  "status \u0027paused at 00:06.000  |  audio 107 ms\u0027",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E06",
+                       "check":  "The monitor still shows a picture at the end, not a blank frame",
+                       "observed":  "luminance mean 81.8, standard deviation 60.7 over 55896 sampled pixels",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E07",
+                       "check":  "Play from the end starts the sequence again rather than staying parked",
+                       "observed":  "transport 0.000 s 5 ms after Play (was 6.000 s); status \u0027paused at 00:06.000  |  audio 107 ms\u0027",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E08",
+                       "check":  "Pause during two-layer playback stops the transport",
+                       "observed":  "status \u0027paused at 00:00.783  |  19 frames in 0.8 s (22.6 fps)  |  7 dropped, 8 starved  |  frame 0.7 ms  |  audio 107 ms\u0027 556 ms after the click; transport 0.767 s then 0.767 s 500 ms later (was 0.367 s when clicked)",
+                       "pass":  true
+                   },
+                   {
+                       "id":  "E09",
+                       "check":  "A ruler click during playback parks the playhead where it was clicked",
+                       "observed":  "transport 1.200 s -\u003e 3.867 s for a click at 4.500 s, reached in 2005 ms; status \u0027playing (preview audio)\u0027",
+                       "pass":  false
+                   },
+                   {
+                       "id":  "E10",
+                       "check":  "Zoom controls respond while two layers are playing",
+                       "observed":  "zoom 208 -\u003e 291 in 160 ms -\u003e 208 in 3 ms px/s; status \u0027paused at 00:04.299  |  99 frames in 3.6 s (27.9 fps)  |  8 dropped, 10 starved  |  frame 0.6 ms  |  audio 107 ms\u0027",
+                       "pass":  false
+                   },
+                   {
+                       "id":  "E11",
+                       "check":  "Closing the window takes the decoder and the audio device with it",
+                       "observed":  "was playing: True; decoders owned by the app then: 1; app exited in 4 ms: True; ffmpeg processes after close: 0",
+                       "pass":  true
+                   }
+               ],
+    "status_dump_on_failure":  ""
+}

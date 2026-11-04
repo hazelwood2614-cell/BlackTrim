@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "19c6efb8f04a47a58bdf29d7404092f1",
+  "name": "parity-gap",
+  "created_utc_us": 1793065143889000,
+  "modified_utc_us": 1793065602010000,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 30,
+    "fps_den": 1
+  },
+  "assets": [
+    {
+      "id": "a5e73eb20",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqA_1280x720_red.mp4",
+      "size_bytes": 223710,
+      "mtime_ticks": 639286458843639055,
+      "duration_us": 6000000,
+      "width": 1280,
+      "height": 720,
+      "fps_num": 30,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    {
+      "id": "a0ec10678",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqB_854x480_blue.mp4",
+      "size_bytes": 201847,
+      "mtime_ticks": 639286458853293041,
+      "duration_us": 6000000,
+      "width": 854,
+      "height": 480,
+      "fps_num": 30,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    {
+      "id": "a2c92e3e8",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqC_480x640_green.mp4",
+      "size_bytes": 53655,
+      "mtime_ticks": 639286458862435350,
+      "duration_us": 6000000,
+      "width": 480,
+      "height": 640,
+      "fps_num": 25,
+      "fps_den": 1,
+      "has_audio": false,
+      "audio_sample_rate": 0,
+      "audio_channels": 0
+    }
+  ],
+  "tracks": [
+    {
+      "id": "t1",
+      "name": "V1",
+      "kind": "video",
+      "index": 0,
+      "muted": false,
+      "hidden": false,
+      "locked": false,
+      "clips": [
+        {
+          "id": "gap-red",
+          "track_id": "t1",
+          "asset_id": "a5e73eb20",
+          "name": "seqA_1280x720_red",
+          "enabled": true,
+          "timeline_start_us": 0,
+          "source_in_us": 0,
+          "source_duration_us": 3000000
+        },
+        {
+          "id": "gap-blue",
+          "track_id": "t1",
+          "asset_id": "a0ec10678",
+          "name": "seqB_854x480_blue",
+          "enabled": true,
+          "timeline_start_us": 6000000,
+          "source_in_us": 0,
+          "source_duration_us": 3000000
+        }
+      ]
+    }
+  ]
+}

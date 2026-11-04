@@ -1,0 +1,29 @@
+{
+  "project": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone3\\layered.reatl",
+  "layers_at_start": 2,
+  "start_frame": 210,
+  "results": [
+    {
+      "size": "canvas",
+      "width": 1920,
+      "height": 1080,
+      "frames": 20,
+      "mean_ms": 98,
+      "median_ms": 105.7,
+      "p95_ms": 339.2,
+      "max_ms": 339.2,
+      "fps": 10.2
+    },
+    {
+      "size": "display",
+      "width": 768,
+      "height": 432,
+      "frames": 20,
+      "mean_ms": 75.9,
+      "median_ms": 98.5,
+      "p95_ms": 106.9,
+      "max_ms": 106.9,
+      "fps": 13.2
+    }
+  ]
+}

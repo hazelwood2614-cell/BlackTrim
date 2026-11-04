@@ -1,9 +1,9 @@
 ﻿{
     "mission":  "Mission 001.5 - interactive GUI verification (UI Automation + synthesized mouse)",
-    "generated":  "2026-10-26T15:06:33.6882981-05:00",
+    "generated":  "2026-10-28T23:00:49.7522748-05:00",
     "result":  "PASS",
     "method":  "Windows UI Automation for element discovery and readback; BM_CLICK / WM_LBUTTONDOWN posted to each control for input; PrintWindow for window captures",
-    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\artifacts\\clean\\ReaVideoTrim.exe",
+    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
     "source":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
     "screenshots":  [
                         "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-01-launched.png",
@@ -19,7 +19,7 @@
                   {
                       "id":  "G01",
                       "action":  "Application window appears and is automatable",
-                      "observed":  "title=\u0027REA Video Trim — Mission 001 proof of concept\u0027 class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027 pid=25784",
+                      "observed":  "title=\u0027REA Video Trim — Mission 001 proof of concept\u0027 class=\u0027WindowsForms10.Window.8.app.0.21b46d2_r3_ad1\u0027 pid=29200",
                       "pass":  true,
                       "note":  ""
                   },
@@ -61,7 +61,7 @@
                   {
                       "id":  "G07",
                       "action":  "Play advances the playhead, Pause stops it",
-                      "observed":  "before=playhead 0.868 s / 20.000 s; during=playhead 3.201 s / 20.000 s; after pause=playhead 3.435 s / 20.000 s; 0.7 s later=playhead 3.435 s / 20.000 s",
+                      "observed":  "before=playhead 0.868 s / 20.000 s; during=playhead 3.368 s / 20.000 s; after pause=playhead 3.801 s / 20.000 s; 0.7 s later=playhead 3.801 s / 20.000 s",
                       "pass":  true,
                       "note":  "Playback is paced by ffmpeg -re, so about 1.8 s of wall time should advance the playhead by roughly that much."
                   },
@@ -89,7 +89,7 @@
                   {
                       "id":  "G11",
                       "action":  "Export completes and reports success",
-                      "observed":  "Exported successfully.\n\nOutput: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\gui-trim_5-12.mp4\nDuration: 7.000 s (requested 7.000 s)\nVideo: h264 1280x720\nAudio: aac\nSize: 3.29 MiB in 1.0 s\nffmpeg log: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\artifacts\\clean\\logs\\export-20261026-150619.log",
+                      "observed":  "Exported successfully.\n\nOutput: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\out\\gui-trim_5-12.mp4\nDuration: 7.000 s (requested 7.000 s)\nVideo: h264 1280x720\nAudio: aac\nSize: 3.29 MiB in 1.4 s\nffmpeg log: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\logs\\export-20261028-230034.log",
                       "pass":  true,
                       "note":  "completion dialog captured: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-04-export-complete.png"
                   },
@@ -103,7 +103,7 @@
                   {
                       "id":  "G13",
                       "action":  "Window stays responsive during export and blocks a second export",
-                      "observed":  "responding=True; status=\u0027exporting… 98%\u0027; export enabled=False; ui probe took 1356 ms",
+                      "observed":  "responding=True; status=\u0027exporting… 24%\u0027; export enabled=False; busy seen at 21 ms with a 8.3 ms read",
                       "pass":  true,
                       "note":  "progress capture: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\docs\\gui\\gui-05-exporting.png"
                   },
@@ -124,7 +124,7 @@
                   {
                       "id":  "G16",
                       "action":  "Window closes cleanly through the window manager",
-                      "observed":  "exited=True in 98 ms; exit code=0",
+                      "observed":  "exited=True in 129 ms; exit code=0",
                       "pass":  true,
                       "note":  ""
                   },

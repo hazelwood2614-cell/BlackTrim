@@ -1,0 +1,40 @@
+{
+  "mission": "mission002-milestoneB-benchmark",
+  "generated": "2026-10-26T16:34:57.5118836-05:00",
+  "machine": "HAMMERZ",
+  "runtime": "10.0.13",
+  "rows": [
+    {
+      "clips": 1000,
+      "tracks": 10,
+      "validate_ms": 0.16,
+      "normalize_ms": 0.08,
+      "serialize_ms": 1.36,
+      "save_ms": 3.58,
+      "load_ms": 10.45,
+      "move_ms": 0.24,
+      "undo_ms": 0,
+      "redo_ms": 0,
+      "delete_ms": 0.21,
+      "document_bytes": 279538,
+      "peak_working_set_mb": 42.6,
+      "managed_heap_mb": 4.1
+    },
+    {
+      "clips": 10000,
+      "tracks": 10,
+      "validate_ms": 17.83,
+      "normalize_ms": 1,
+      "serialize_ms": 14.22,
+      "save_ms": 21.76,
+      "load_ms": 103.23,
+      "move_ms": 2.45,
+      "undo_ms": 0,
+      "redo_ms": 0,
+      "delete_ms": 8.4,
+      "document_bytes": 2799553,
+      "peak_working_set_mb": 96.3,
+      "managed_heap_mb": 41
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 # Mission 002 — multitrack timeline: architecture and acceptance tests
 
-**Status: design only. No Mission 002 code has been written.** The prototype is verified and frozen at
-tag `v0.1.0-mission001.5` (see [baseline.md](baseline.md)); implementation starts only after this
-design is accepted.
+**Status: Milestone A implemented.** The timeline document, editing engine, undo/redo, snapping and
+persistence described here now exist; see [milestone-A.md](milestone-A.md) for the format as built,
+the behaviours verified, and the three places it deliberately differs from this sketch (clip source
+range stored as in + duration, `locked`/`hidden` present from the start, snapshot-based undo).
+Milestones B and C remain design-only.
 
 ## 0. Scope
 

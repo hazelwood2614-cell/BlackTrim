@@ -1,0 +1,9 @@
+C:\Program Files\dotnet\sdk\10.0.402\Sdks\Microsoft.NET.Sdk\targets\Microsoft.NET.Sdk.targets(1497,5): error MSB4184: The expression "[Microsoft.Build.Utilities.ToolLocationHelper]::GetPlatformSDKDisplayName(Windows, 7.0)" cannot be evaluated. Access to the path 'C:\Users\hazel\AppData\Local\Microsoft SDKs' is denied. [C:\Users\hazel\Downloads\REA VIDEO EDITOR POC\artifacts\mission004b-baseline\src\ReaVideoTrim\ReaVideoTrim.csproj]
+
+Build FAILED.
+
+C:\Program Files\dotnet\sdk\10.0.402\Sdks\Microsoft.NET.Sdk\targets\Microsoft.NET.Sdk.targets(1497,5): error MSB4184: The expression "[Microsoft.Build.Utilities.ToolLocationHelper]::GetPlatformSDKDisplayName(Windows, 7.0)" cannot be evaluated. Access to the path 'C:\Users\hazel\AppData\Local\Microsoft SDKs' is denied. [C:\Users\hazel\Downloads\REA VIDEO EDITOR POC\artifacts\mission004b-baseline\src\ReaVideoTrim\ReaVideoTrim.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:00.33

@@ -1,0 +1,21 @@
+{
+  "success": false,
+  "exit_code": 0,
+  "output": "",
+  "total_frames": 0,
+  "segments": 0,
+  "expected_duration_s": 0,
+  "actual_duration_s": 0,
+  "width": 0,
+  "height": 0,
+  "frame_rate": 0,
+  "video_codec": "",
+  "audio_codec": "",
+  "output_bytes": 0,
+  "elapsed_ms": 0,
+  "validated": false,
+  "decode_checked": false,
+  "ffmpeg_arguments": "",
+  "error": "media_missing: asset \u0027asset-a\u0027 (does-not-exist.mp4) is not available: no file at C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\does-not-exist.mp4",
+  "warnings": []
+}

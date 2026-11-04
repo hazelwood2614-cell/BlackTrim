@@ -1,0 +1,28 @@
+  [   1.4s] launched pid 37628, window handle 0x0000000000870250
+  [   1.5s] verified: hwnd 0x0000000000870250 pid 37628 class WindowsForms10.Window.8.app.0.21b46d2_r3_ad1 rect 230,60 1460x900 dpi 120 (125%) foreground True
+  [   7.1s] large window: requested 1536x816 -> window is 1920x1020 at 50,38
+  [   7.5s] m4-01-paused-1920x1020.png: editor is the window at 1010,548 (pid 37628); rect 50,38 1920x1020
+  [   8.5s] captured m4-01-paused-1920x1020.png (1920x1080; physical screen 1920x1080) on a 1920x1020 window
+  [  10.1s] transport reads 0.000 s, status ''
+  [  11.3s] click 'Play': editor is the window at 1010,548 (pid 37628); rect 50,38 1920x1020
+  [  11.6s] clicked 'Play' at 518,637; window under the point was 0x00000000002A0946 class='WindowsForms10.Button.app.0.21b46d2_r3_ad1' pid=37628
+  [  15.4s] m4-02-playing-1920x1020-a.png: editor is the window at 1010,548 (pid 37628); rect 50,38 1920x1020
+  [  16.4s] captured m4-02-playing-1920x1020-a.png (1920x1080; physical screen 1920x1080) on a 1920x1020 window
+  [  20.6s] m4-03-playing-1920x1020-b.png: editor is the window at 1010,548 (pid 37628); rect 50,38 1920x1020
+  [  21.4s] captured m4-03-playing-1920x1020-b.png (1920x1080; physical screen 1920x1080) on a 1920x1020 window
+  [  22.1s] playback: transport 3.033 s -> 6.000 s while status reads 'paused at 00:06.000  |  audio 145 ms' then 'paused at 00:06.000  |  audio 145 ms'
+  [  22.9s] playback had already reached the end of the sequence and stopped itself
+  [  25.1s] parked at 6.000 s, status 'paused at 00:06.000  |  audio 145 ms'
+  [  25.5s] m4-04-monitor-crop.png: editor is the window at 1010,548 (pid 37628); rect 50,38 1920x1020
+  [  26.3s] captured m4-04-monitor-crop.png (730x420; physical screen 1920x1080) on a 1920x1020 window
+  [  28.7s] small window: requested 1200x740 -> window is 1500x925 at 50,38
+  [  29.1s] m4-05-small-1500x925.png: editor is the window at 800,500 (pid 37628); rect 50,38 1500x925
+  [  29.9s] captured m4-05-small-1500x925.png (1920x1080; physical screen 1920x1080) on a 1500x925 window
+  [  31.4s] closed the window; the process exited on its own
+run id      : m4shots-20261028-230708-03294d
+window      : pid 37628, hwnd 0x0000000000870250
+assembly    : ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236
+built       : 2026-10-28T21:17:31.8974069-05:00
+captures    : 5 (m4-01-paused-1920x1020.png, m4-02-playing-1920x1020-a.png, m4-03-playing-1920x1020-b.png, m4-04-monitor-crop.png, m4-05-small-1500x925.png)
+manifest    : C:\Users\hazel\Downloads\REA VIDEO EDITOR POC\reports\mission004a\shots.json
+MISSION004A SHOTS OK

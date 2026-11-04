@@ -1,0 +1,10 @@
+{
+  "project": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-two-layer-1080p.reatl",
+  "at_us": 3200000,
+  "frame_start_us": 3200000,
+  "size": "1920x1080",
+  "startup_ms": 497,
+  "saved": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\parity\\live-align-96.png",
+  "sha256": "59912333873e9a62d45aabdbac6ac28aab8455aefa7a5d097666931a8f6fb362",
+  "decoder_error": null
+}

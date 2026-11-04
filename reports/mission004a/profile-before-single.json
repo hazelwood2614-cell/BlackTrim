@@ -1,0 +1,254 @@
+{
+  "project": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-single-1080p.reatl",
+  "frames": 12,
+  "start_frame": 60,
+  "canvas": "1920x1080@30",
+  "environment": {
+    "logical_cpus": 16,
+    "ffmpeg": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffmpeg_hwaccels": [
+      "cuda",
+      "vaapi",
+      "dxva2",
+      "qsv",
+      "d3d11va",
+      "opencl",
+      "vulkan",
+      "d3d12va",
+      "amf"
+    ],
+    "process_spawn": {
+      "runs": 5,
+      "median_ms": 41.7,
+      "max_ms": 49.7
+    },
+    "cpu_percent_of_one_core": 10.4,
+    "working_set_mb": 160.7,
+    "managed_allocated_mb": 260
+  },
+  "sizes": [
+    {
+      "label": "480p",
+      "width": 852,
+      "height": 480,
+      "layers": 1,
+      "cold": {
+        "frames": 12,
+        "layers": 1,
+        "cache_hit_rate": 0.333,
+        "fps": 8,
+        "total_ms": {
+          "mean": 125.6,
+          "median": 177.3,
+          "p95": 240.1,
+          "max": 240.1
+        },
+        "stage_means_ms": {
+          "evaluate": 0.1,
+          "cache_lookup": 0,
+          "decode_wall": 119.1,
+          "decode_sum": 119,
+          "spawn": 3.1,
+          "first_frame": 97,
+          "pipe": 18.3,
+          "convert": 0.6,
+          "cache_store": 0,
+          "composite": 1.5
+        },
+        "first_frame_ms": {
+          "median": 143.8,
+          "p95": 149.7
+        }
+      },
+      "warm": {
+        "frames": 12,
+        "layers": 1,
+        "cache_hit_rate": 1,
+        "fps": 662.2,
+        "total_ms": {
+          "mean": 1.5,
+          "median": 1.5,
+          "p95": 1.8,
+          "max": 1.8
+        },
+        "stage_means_ms": {
+          "evaluate": 0,
+          "cache_lookup": 0,
+          "decode_wall": 0,
+          "decode_sum": 0,
+          "spawn": 0,
+          "first_frame": 0,
+          "pipe": 0,
+          "convert": 0,
+          "cache_store": 0,
+          "composite": 1.5
+        },
+        "first_frame_ms": {
+          "median": 0,
+          "p95": 0
+        }
+      }
+    },
+    {
+      "label": "720p",
+      "width": 1280,
+      "height": 720,
+      "layers": 1,
+      "cold": {
+        "frames": 12,
+        "layers": 1,
+        "cache_hit_rate": 0.333,
+        "fps": 8.4,
+        "total_ms": {
+          "mean": 118.6,
+          "median": 175.6,
+          "p95": 177.8,
+          "max": 177.8
+        },
+        "stage_means_ms": {
+          "evaluate": 0,
+          "cache_lookup": 0,
+          "decode_wall": 115.4,
+          "decode_sum": 115.4,
+          "spawn": 3,
+          "first_frame": 95.3,
+          "pipe": 16.4,
+          "convert": 0.7,
+          "cache_store": 0,
+          "composite": 3.1
+        },
+        "first_frame_ms": {
+          "median": 141.2,
+          "p95": 144.6
+        }
+      },
+      "warm": {
+        "frames": 12,
+        "layers": 1,
+        "cache_hit_rate": 1,
+        "fps": 327,
+        "total_ms": {
+          "mean": 3.1,
+          "median": 3,
+          "p95": 3.4,
+          "max": 3.4
+        },
+        "stage_means_ms": {
+          "evaluate": 0,
+          "cache_lookup": 0,
+          "decode_wall": 0,
+          "decode_sum": 0,
+          "spawn": 0,
+          "first_frame": 0,
+          "pipe": 0,
+          "convert": 0,
+          "cache_store": 0,
+          "composite": 3
+        },
+        "first_frame_ms": {
+          "median": 0,
+          "p95": 0
+        }
+      }
+    },
+    {
+      "label": "1080p",
+      "width": 1920,
+      "height": 1080,
+      "layers": 1,
+      "cold": {
+        "frames": 12,
+        "layers": 1,
+        "cache_hit_rate": 0.333,
+        "fps": 8.2,
+        "total_ms": {
+          "mean": 122.2,
+          "median": 177.6,
+          "p95": 189,
+          "max": 189
+        },
+        "stage_means_ms": {
+          "evaluate": 0,
+          "cache_lookup": 0,
+          "decode_wall": 115.1,
+          "decode_sum": 115.1,
+          "spawn": 3,
+          "first_frame": 92.9,
+          "pipe": 17.3,
+          "convert": 1.8,
+          "cache_store": 0,
+          "composite": 7.1
+        },
+        "first_frame_ms": {
+          "median": 138.5,
+          "p95": 144.4
+        }
+      },
+      "warm": {
+        "frames": 12,
+        "layers": 1,
+        "cache_hit_rate": 1,
+        "fps": 145.7,
+        "total_ms": {
+          "mean": 6.9,
+          "median": 6.8,
+          "p95": 7.1,
+          "max": 7.1
+        },
+        "stage_means_ms": {
+          "evaluate": 0,
+          "cache_lookup": 0,
+          "decode_wall": 0,
+          "decode_sum": 0,
+          "spawn": 0,
+          "first_frame": 0,
+          "pipe": 0,
+          "convert": 0,
+          "cache_store": 0,
+          "composite": 6.8
+        },
+        "first_frame_ms": {
+          "median": 0,
+          "p95": 0
+        }
+      }
+    }
+  ],
+  "hwaccel": [
+    {
+      "method": "software",
+      "usable": true,
+      "frames": 10,
+      "median_ms": 172.8,
+      "error": null
+    },
+    {
+      "method": "d3d11va",
+      "usable": true,
+      "frames": 10,
+      "median_ms": 497.6,
+      "error": null
+    },
+    {
+      "method": "cuda",
+      "usable": true,
+      "frames": 10,
+      "median_ms": 365.2,
+      "error": null
+    },
+    {
+      "method": "qsv",
+      "usable": false,
+      "frames": 0,
+      "median_ms": 0,
+      "error": "no frame decoded"
+    },
+    {
+      "method": "dxva2",
+      "usable": true,
+      "frames": 10,
+      "median_ms": 539.3,
+      "error": null
+    }
+  ]
+}

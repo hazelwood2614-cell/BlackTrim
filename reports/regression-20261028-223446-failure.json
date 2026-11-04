@@ -1,0 +1,320 @@
+﻿{
+    "ok":  false,
+    "run_id":  "reg-20261028-223446-e69b70",
+    "started_at":  "2026-10-28T22:34:46.9280159-05:00",
+    "finished_at":  "2026-10-28T22:49:01.3561309-05:00",
+    "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
+    "git_branch":  "feature/mission004a-preview-performance",
+    "stamp":  "20261028-223446",
+    "executable":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "assembly":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.dll",
+    "built_at":  "2026-10-28 21:17:31",
+    "source_revision":  "62fee38",
+    "source_dirty":  false,
+    "sha256":  "AD619E4B0ED889DFA19180D579DDB11716C6E6E2D3A8704152660D3B323D9236",
+    "suites_run":  12,
+    "suites_passed":  11,
+    "suites_failed":  1,
+    "editor":  {
+                   "suites":  12,
+                   "failed":  1
+               },
+    "desktop_control":  {
+                            "suites":  0,
+                            "failed":  0
+                        },
+    "suites":  [
+                   {
+                       "Suite":  "timeline-core",
+                       "Path":  "tests\\timeline-core.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  3.4,
+                       "ExitCode":  0,
+                       "LastLine":  "RESULT: PASS (235 checks)",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\timeline-core-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "validate",
+                       "Path":  "tests\\validate.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  33.8,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261028-223452.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\validate-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "sequence",
+                       "Path":  "tests\\sequence.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  73.7,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\sequence-20261028-223525.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\sequence-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "preview-parity",
+                       "Path":  "tests\\preview-parity.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  144.5,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-parity-20261028-223639.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-parity-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "preview-audio",
+                       "Path":  "tests\\preview-audio.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  39.9,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-audio-20261028-223904.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-audio-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "preview-performance",
+                       "Path":  "tests\\preview-performance.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  69.1,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-performance-20261028-223943.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-performance-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "desktop-health",
+                       "Path":  "tools\\Test-DesktopControlHealth.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  7.2,
+                       "ExitCode":  0,
+                       "LastLine":  "evidence: C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\reports\\desktop-control\\health-20261028-224053",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\desktop-health-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "preview-verify",
+                       "Path":  "tests\\preview-verify.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  20.3,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-verify-20261028-224100.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\preview-verify-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "gui-verify",
+                       "Path":  "tests\\gui-verify.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  45.2,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\gui-verify-20261028-224120.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\gui-verify-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "failure-recovery",
+                       "Path":  "tests\\failure-recovery.ps1",
+                       "Status":  "FAIL",
+                       "Seconds":  31.5,
+                       "ExitCode":  1,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\failure-recovery-20261028-224205.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\failure-recovery-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "milestone-c",
+                       "Path":  "tests\\milestone-c.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  241.4,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\milestone-c-20261028-224237.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\milestone-c-20261028-223446.log"
+                   },
+                   {
+                       "Suite":  "mission003",
+                       "Path":  "tests\\mission003.ps1",
+                       "Status":  "PASS",
+                       "Seconds":  142.9,
+                       "ExitCode":  0,
+                       "LastLine":  "log    : C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\mission003-20261028-224638.log",
+                       "Log":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\logs\\mission003-20261028-223446.log"
+                   }
+               ],
+    "runs":  [
+                 {
+                     "stamp":  "20261028-223446",
+                     "sha256_before":  "AD619E4B0ED889DFA19180D579DDB11716C6E6E2D3A8704152660D3B323D9236",
+                     "sha256_after":  "AD619E4B0ED889DFA19180D579DDB11716C6E6E2D3A8704152660D3B323D9236",
+                     "same_binary":  true,
+                     "suites":  [
+                                    "timeline-core",
+                                    "validate",
+                                    "sequence",
+                                    "preview-parity",
+                                    "preview-audio",
+                                    "preview-performance",
+                                    "desktop-health",
+                                    "preview-verify",
+                                    "gui-verify",
+                                    "failure-recovery",
+                                    "milestone-c",
+                                    "mission003"
+                                ]
+                 }
+             ],
+    "artifacts":  [
+                      {
+                          "file":  "docs/gui/gui-01-launched.png",
+                          "bytes":  35868
+                      },
+                      {
+                          "file":  "docs/gui/gui-02-imported.png",
+                          "bytes":  104435
+                      },
+                      {
+                          "file":  "docs/gui/gui-03-playback.png",
+                          "bytes":  112588
+                      },
+                      {
+                          "file":  "docs/gui/gui-04-export-complete.png",
+                          "bytes":  20164
+                      },
+                      {
+                          "file":  "docs/gui/gui-05-exporting.png",
+                          "bytes":  108117
+                      },
+                      {
+                          "file":  "docs/gui/gui-06-after-exports.png",
+                          "bytes":  107442
+                      },
+                      {
+                          "file":  "docs/gui/preview-01-overlap-3s.png",
+                          "bytes":  46784
+                      },
+                      {
+                          "file":  "docs/gui/preview-02-gap-5.5s.png",
+                          "bytes":  20562
+                      },
+                      {
+                          "file":  "docs/gui/preview-03-second-clip-7s.png",
+                          "bytes":  31994
+                      },
+                      {
+                          "file":  "docs/workspace/m3-01-composite.png",
+                          "bytes":  98848
+                      },
+                      {
+                          "file":  "docs/workspace/m3-02-scrolled.png",
+                          "bytes":  98048
+                      },
+                      {
+                          "file":  "docs/workspace/m3-03-drag-scrolled.png",
+                          "bytes":  90251
+                      },
+                      {
+                          "file":  "docs/workspace/m3-04-playing.png",
+                          "bytes":  91444
+                      },
+                      {
+                          "file":  "docs/workspace/m3-05-small.png",
+                          "bytes":  85646
+                      },
+                      {
+                          "file":  "docs/workspace/ws-02-empty.png",
+                          "bytes":  203955
+                      },
+                      {
+                          "file":  "docs/workspace/ws-03a-import-dialog-seqA_1280x720_red.png",
+                          "bytes":  240661
+                      },
+                      {
+                          "file":  "docs/workspace/ws-03a-import-dialog-seqB_854x480_blue.png",
+                          "bytes":  243385
+                      },
+                      {
+                          "file":  "docs/workspace/ws-03a-import-dialog-seqC_480x640_green.png",
+                          "bytes":  243351
+                      },
+                      {
+                          "file":  "docs/workspace/ws-03-imported.png",
+                          "bytes":  211916
+                      },
+                      {
+                          "file":  "docs/workspace/ws-04-three-clips.png",
+                          "bytes":  229096
+                      },
+                      {
+                          "file":  "docs/workspace/ws-05-reloaded.png",
+                          "bytes":  230717
+                      },
+                      {
+                          "file":  "docs/workspace/ws-06a-playing-1s.png",
+                          "bytes":  15430
+                      },
+                      {
+                          "file":  "docs/workspace/ws-06b-playing-2s.png",
+                          "bytes":  17224
+                      },
+                      {
+                          "file":  "docs/workspace/ws-06-playing.png",
+                          "bytes":  230940
+                      },
+                      {
+                          "file":  "docs/workspace/ws-07-moved.png",
+                          "bytes":  230677
+                      },
+                      {
+                          "file":  "docs/workspace/ws-08-trimmed.png",
+                          "bytes":  230872
+                      },
+                      {
+                          "file":  "docs/workspace/ws-09-split.png",
+                          "bytes":  232315
+                      },
+                      {
+                          "file":  "docs/workspace/ws-10-undone.png",
+                          "bytes":  229080
+                      },
+                      {
+                          "file":  "docs/workspace/ws-11-redone.png",
+                          "bytes":  230272
+                      },
+                      {
+                          "file":  "docs/workspace/ws-12-exported.png",
+                          "bytes":  234100
+                      },
+                      {
+                          "file":  "docs/workspace/ws-13-seek-0s-start.png",
+                          "bytes":  8958
+                      },
+                      {
+                          "file":  "docs/workspace/ws-13-seek-10s5-V1V2.png",
+                          "bytes":  15352
+                      },
+                      {
+                          "file":  "docs/workspace/ws-13-seek-1s-V1-only.png",
+                          "bytes":  9783
+                      },
+                      {
+                          "file":  "docs/workspace/ws-13-seek-4s-V1-only.png",
+                          "bytes":  10541
+                      },
+                      {
+                          "file":  "docs/workspace/ws-13-seek-7s-V1V2.png",
+                          "bytes":  15580
+                      },
+                      {
+                          "file":  "docs/workspace/ws-14-final.png",
+                          "bytes":  226991
+                      },
+                      {
+                          "file":  "docs/workspace/ws-15-window-default.png",
+                          "bytes":  225211
+                      },
+                      {
+                          "file":  "docs/workspace/ws-15-window-min.png",
+                          "bytes":  211334
+                      },
+                      {
+                          "file":  "docs/workspace/ws-15-window-small.png",
+                          "bytes":  261153
+                      },
+                      {
+                          "file":  "docs/workspace/ws-15-window-wide.png",
+                          "bytes":  207686
+                      }
+                  ]
+}

@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "id": "d5bbc7f0550a4b72b9d690d866512e92",
+  "name": "Milestone B sequence fixture",
+  "created_utc_us": 1793239292922000,
+  "modified_utc_us": 1793239292930000,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 30,
+    "fps_den": 1
+  },
+  "assets": [
+    {
+      "id": "asset-a",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqA_1280x720_red.mp4",
+      "size_bytes": 223710,
+      "mtime_ticks": 639286458843639055,
+      "duration_us": 6000000,
+      "width": 1280,
+      "height": 720,
+      "fps_num": 30,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    {
+      "id": "asset-b",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqB_854x480_blue.mp4",
+      "size_bytes": 201847,
+      "mtime_ticks": 639286458853293041,
+      "duration_us": 6000000,
+      "width": 854,
+      "height": 480,
+      "fps_num": 30,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    {
+      "id": "asset-c",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqC_480x640_green.mp4",
+      "size_bytes": 53655,
+      "mtime_ticks": 639286458862435350,
+      "duration_us": 6000000,
+      "width": 480,
+      "height": 640,
+      "fps_num": 25,
+      "fps_den": 1,
+      "has_audio": false,
+      "audio_sample_rate": 0,
+      "audio_channels": 0
+    },
+    {
+      "id": "asset-d",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\seqD_640x360_magenta.mp4",
+      "size_bytes": 250494,
+      "mtime_ticks": 639286458879244884,
+      "duration_us": 10000000,
+      "width": 640,
+      "height": 360,
+      "fps_num": 30,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    {
+      "id": "asset-t1",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\tone1_1000hz.wav",
+      "size_bytes": 768078,
+      "mtime_ticks": 639286458882337506,
+      "duration_us": 4000000,
+      "width": 0,
+      "height": 0,
+      "fps_num": 0,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    },
+    {
+      "id": "asset-t2",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\tone2_1200hz.wav",
+      "size_bytes": 768078,
+      "mtime_ticks": 639286458892665041,
+      "duration_us": 4000000,
+      "width": 0,
+      "height": 0,
+      "fps_num": 0,
+      "fps_den": 1,
+      "has_audio": true,
+      "audio_sample_rate": 48000,
+      "audio_channels": 2
+    }
+  ],
+  "tracks": [
+    {
+      "id": "v1",
+      "name": "V1",
+      "kind": "video",
+      "index": 0,
+      "muted": false,
+      "hidden": false,
+      "locked": false,
+      "clips": [
+        {
+          "id": "c-a",
+          "track_id": "v1",
+          "asset_id": "asset-a",
+          "name": "A red 1280x720",
+          "enabled": true,
+          "timeline_start_us": 0,
+          "source_in_us": 0,
+          "source_duration_us": 4000000
+        },
+        {
+          "id": "c-b",
+          "track_id": "v1",
+          "asset_id": "asset-b",
+          "name": "B blue 854x480",
+          "enabled": true,
+          "timeline_start_us": 6000000,
+          "source_in_us": 0,
+          "source_duration_us": 4000000
+        }
+      ],
+      "EndUs": 10000000
+    },
+    {
+      "id": "v2",
+      "name": "V2",
+      "kind": "video",
+      "index": 1,
+      "muted": false,
+      "hidden": false,
+      "locked": false,
+      "clips": [
+        {
+          "id": "c-c",
+          "track_id": "v2",
+          "asset_id": "asset-c",
+          "name": "C green 480x640 portrait",
+          "enabled": true,
+          "timeline_start_us": 2000000,
+          "source_in_us": 0,
+          "source_duration_us": 3000000
+        }
+      ],
+      "EndUs": 5000000
+    },
+    {
+      "id": "v3",
+      "name": "V3 hidden",
+      "kind": "video",
+      "index": 2,
+      "muted": true,
+      "hidden": true,
+      "locked": false,
+      "clips": [
+        {
+          "id": "c-d",
+          "track_id": "v3",
+          "asset_id": "asset-d",
+          "name": "D magenta (must not render)",
+          "enabled": true,
+          "timeline_start_us": 1000000,
+          "source_in_us": 0,
+          "source_duration_us": 8000000
+        }
+      ],
+      "EndUs": 9000000
+    },
+    {
+      "id": "a1",
+      "name": "A1",
+      "kind": "audio",
+      "index": 3,
+      "muted": false,
+      "hidden": false,
+      "locked": false,
+      "clips": [
+        {
+          "id": "c-e1",
+          "track_id": "a1",
+          "asset_id": "asset-t1",
+          "name": "tone 1000 Hz",
+          "enabled": true,
+          "timeline_start_us": 1000000,
+          "source_in_us": 0,
+          "source_duration_us": 3500000
+        },
+        {
+          "id": "c-e2",
+          "track_id": "a1",
+          "asset_id": "asset-t2",
+          "name": "tone 1200 Hz",
+          "enabled": true,
+          "timeline_start_us": 6000000,
+          "source_in_us": 0,
+          "source_duration_us": 3500000
+        }
+      ],
+      "EndUs": 9500000
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+﻿{
+    "mission":  "mission002-milestoneB-preview",
+    "generated":  "2026-10-28T23:00:06.6802318-05:00",
+    "result":  "PASS",
+    "passed":  11,
+    "failed":  0,
+    "app":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
+    "project":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-B-sequence.reatl",
+    "method":  "UI Automation for discovery and RangeValue; BM_CLICK for buttons; PrintWindow for pixels",
+    "steps":  [
+                  {
+                      "id":  "P01",
+                      "action":  "The preview window opens for a project passed on the command line",
+                      "observed":  "title=\u0027Project preview — Milestone B sequence fixture\u0027 pid=1232",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P02",
+                      "action":  "The proxy render finishes and the preview becomes ready",
+                      "observed":  "status=\u0027ready  |  frame-based preview\u0027",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P03",
+                      "action":  "The timecode reports the project length and frame rate",
+                      "observed":  "\u0027timecode: 00:00.000 / 00:10.000   frame 0/300\u0027",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P04",
+                      "action":  "Seeking to ~3.000 s shows the composited frame for that instant",
+                      "observed":  "frame=90/300; centre=(0,126,0)",
+                      "pass":  true,
+                      "note":  "The portrait clip is on top at 3 s, so its green centre is what the monitor shows."
+                  },
+                  {
+                      "id":  "P05",
+                      "action":  "A timeline gap previews as a black frame",
+                      "observed":  "frame=167; mean=(0.0,0.0,0.0)",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P06",
+                      "action":  "Seeking past the gap shows the second clip",
+                      "observed":  "frame=214; centre=(0,0,254)",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P07",
+                      "action":  "Playback advances the timecode and redraws the picture",
+                      "observed":  "frame 27 -\u003e 73 in 1.74 s (26.5 fps); picture changed=True",
+                      "pass":  true,
+                      "note":  "The project is 30 fps; the band allows decoder start-up and the time a window capture takes."
+                  },
+                  {
+                      "id":  "P08",
+                      "action":  "Pause stops the clock",
+                      "observed":  "frame 79 then 79 after 0.7 s",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P09",
+                      "action":  "Playback reports the end of the sequence",
+                      "observed":  "status=\u0027end of sequence\u0027",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P10",
+                      "action":  "Previewing does not modify the project file",
+                      "observed":  "hash unchanged=True",
+                      "pass":  true,
+                      "note":  ""
+                  },
+                  {
+                      "id":  "P11",
+                      "action":  "Closing the window stops the session and leaves no decoder behind",
+                      "observed":  "closed=True; exit code=0; ffmpeg left=0",
+                      "pass":  true,
+                      "note":  ""
+                  }
+              ]
+}

@@ -1,0 +1,243 @@
+[PASS] A01.1  clip count
+[PASS] A01.2  sequence duration
+[PASS] A01.3  file exists
+[PASS] A01.4  load succeeds
+[PASS] A01.5  serialization is identical after load
+[PASS] A01.6  loaded duration
+[PASS] A01.7  no validation errors
+[PASS] A01.8  asset availability is reported
+[PASS] A02.1  clip loaded
+[PASS] A02.2  timeline_start_us
+[PASS] A02.3  source_in_us
+[PASS] A02.4  source_duration_us
+[PASS] A02.5  values appear verbatim in the file
+[PASS] A03.1  track count
+[PASS] A03.2  layer order
+[PASS] A03.3  contiguous layers
+[PASS] A03.4  moved to the bottom
+[PASS] A03.5  layers renumbered
+[PASS] A03.6  out-of-range layer rejected
+[PASS] A04.1  sequence duration is the last end
+[PASS] A04.2  gap between the clips
+[PASS] A04.3  a gap is not an error
+[PASS] A05.1  created clip id is reported
+[PASS] A05.2  head keeps the original in-point
+[PASS] A05.3  head ends at the cut
+[PASS] A05.4  tail starts at the cut
+[PASS] A05.5  tail in-point continues the source
+[PASS] A05.6  tail duration
+[PASS] A05.7  total duration unchanged
+[PASS] A05.8  two clips on the track
+[PASS] A05.9  still valid
+[PASS] A05.10  three pieces
+[PASS] A05.11  source in-points continue
+[PASS] A05.12  durations add up
+[PASS] A05.13  duration still unchanged
+[PASS] A06.1  split at the clip start rejected
+[PASS] A06.2  split at the clip end rejected
+[PASS] A06.3  split far outside rejected
+[PASS] A06.4  unknown clip rejected
+[PASS] A06.5  refused splits changed nothing
+[PASS] A07.1  in-point
+[PASS] A07.2  start moves with the material
+[PASS] A07.3  duration shrinks
+[PASS] A07.4  extending stops at timeline zero
+[PASS] A07.5  and at the start of the timeline
+[PASS] A07.6  duration grows by the same amount
+[PASS] A07.7  trimming past the end leaves one microsecond
+[PASS] A07.8  still valid
+[PASS] A08.1  out-point honoured inside the media
+[PASS] A08.2  out-point clamped to the media length
+[PASS] A08.3  out-point cannot pass the in-point
+[PASS] A08.4  unknown clip rejected
+[PASS] A09.1  overlap rejected
+[PASS] A09.2  rejection names the clips
+[PASS] A09.3  refused move changed nothing
+[PASS] A09.4  moved start
+[PASS] A09.5  duration follows the last clip
+[PASS] A09.6  negative start rejected
+[PASS] A10.1  clip keeps its id
+[PASS] A10.2  clip reports the new track
+[PASS] A10.3  start unchanged
+[PASS] A10.4  source in unchanged
+[PASS] A10.5  duration unchanged
+[PASS] A10.6  old track is empty
+[PASS] A10.7  new track holds it
+[PASS] A10.8  video clip refused on an audio track
+[PASS] A10.9  unknown track rejected
+[PASS] A11.1  track with clips cannot be removed
+[PASS] A11.2  deleting the only clip empties the timeline
+[PASS] A11.3  track removed
+[PASS] A11.4  layers renumbered
+[PASS] A11.5  deleting an unknown clip is an error
+[PASS] A12.1  unknown asset
+[PASS] A12.2  unknown track
+[PASS] A12.3  negative start
+[PASS] A12.4  zero duration
+[PASS] A12.5  negative in-point
+[PASS] A12.6  source range past the media
+[PASS] A12.7  empty id
+[PASS] A12.8  duplicate clip id rejected
+[PASS] A12.9  duplicate track id rejected
+[PASS] A12.10  unknown track kind rejected
+[PASS] A13.1  duplicate clip id detected
+[PASS] A13.2  clip/track mismatch detected
+[PASS] A13.3  unknown asset reference detected
+[PASS] A13.4  negative in-point detected
+[PASS] A13.5  negative timeline start detected
+[PASS] A13.6  source range past the media detected
+[PASS] A13.7  layer gap detected
+[PASS] A13.8  zero canvas detected
+[PASS] A13.9  a valid project has no errors
+[PASS] A14.1  edit applied: c1
+[PASS] A14.2  edit applied: c2
+[PASS] A14.3  edit applied: c3
+[PASS] A14.4  history depth
+[PASS] A14.5  undo label present
+[PASS] A14.6  undo label present
+[PASS] A14.7  undo label present
+[PASS] A14.8  undo count
+[PASS] A14.9  fully undone state equals the original
+[PASS] A14.10  redo count
+[PASS] A14.11  fully redone state equals the final state
+[PASS] A14.12  the redone edits are undoable again
+[PASS] A14.13  undo depth restored
+[PASS] A14.14  nothing left to redo
+[PASS] A15.1  redo available after undo
+[PASS] A15.2  new edit applied
+[PASS] A15.3  redo branch cleared
+[PASS] A15.4  redo refused
+[PASS] A15.5  the undone clip is gone, the new one is present
+[PASS] A16.1  edit refused
+[PASS] A16.2  history untouched
+[PASS] A16.3  undo unavailable
+[PASS] A16.4  project untouched
+[PASS] A16.5  unknown clip refused
+[PASS] A16.6  still no history
+[PASS] A17.1  history capped at the limit
+[PASS] A17.2  all twelve edits applied
+[PASS] A17.3  undo 1 succeeds
+[PASS] A17.4  undo 2 succeeds
+[PASS] A17.5  undo 3 succeeds
+[PASS] A17.6  undo 4 succeeds
+[PASS] A17.7  undo 5 succeeds
+[PASS] A17.8  sixth undo refused
+[PASS] A17.9  state is the oldest retained one
+[PASS] A18.1  5 px away snaps at 2 px/s
+[PASS] A18.2  20 px away does not snap at 2 px/s
+[PASS] A18.3  5 px away snaps at 10 px/s
+[PASS] A18.4  20 px away does not snap at 10 px/s
+[PASS] A18.5  5 px away snaps at 100 px/s
+[PASS] A18.6  20 px away does not snap at 100 px/s
+[PASS] A18.7  5 px away snaps at 600 px/s
+[PASS] A18.8  20 px away does not snap at 600 px/s
+[PASS] A18.9  the same distance snaps only when the zoom makes it small on screen
+[PASS] A19.1  equidistant candidates resolve the same way regardless of order
+[PASS] A19.2  the lower timeline position wins the tie
+[PASS] A19.3  kind priority breaks a same-position tie
+[PASS] A19.4  no candidates means no snap
+[PASS] A20.1  zoom floor
+[PASS] A20.2  zoom ceiling
+[PASS] A20.3  NaN zoom falls back to the floor
+[PASS] A20.4  round trip at 2 px/s for 0 us
+[PASS] A20.5  round trip at 2 px/s for 1 us
+[PASS] A20.6  round trip at 2 px/s for 1234567 us
+[PASS] A20.7  round trip at 2 px/s for 3600000000 us
+[PASS] A20.8  ruler step at 2 px/s is wide enough
+[PASS] A20.9  round trip at 7.5 px/s for 0 us
+[PASS] A20.10  round trip at 7.5 px/s for 1 us
+[PASS] A20.11  round trip at 7.5 px/s for 1234567 us
+[PASS] A20.12  round trip at 7.5 px/s for 3600000000 us
+[PASS] A20.13  ruler step at 7.5 px/s is wide enough
+[PASS] A20.14  round trip at 100 px/s for 0 us
+[PASS] A20.15  round trip at 100 px/s for 1 us
+[PASS] A20.16  round trip at 100 px/s for 1234567 us
+[PASS] A20.17  round trip at 100 px/s for 3600000000 us
+[PASS] A20.18  ruler step at 100 px/s is wide enough
+[PASS] A20.19  round trip at 600 px/s for 0 us
+[PASS] A20.20  round trip at 600 px/s for 1 us
+[PASS] A20.21  round trip at 600 px/s for 1234567 us
+[PASS] A20.22  round trip at 600 px/s for 3600000000 us
+[PASS] A20.23  ruler step at 600 px/s is wide enough
+[PASS] A20.24  timecode with hours
+[PASS] A20.25  timecode under an hour
+[PASS] A20.26  frame duration of 30000/1001
+[PASS] A20.27  frame duration of 30/1
+[PASS] A21.1  corrupt JSON rejected
+[PASS] A21.2  corrupt file left untouched
+[PASS] A21.3  truncated document rejected
+[PASS] A21.4  newer schema rejected
+[PASS] A21.5  missing schema_version rejected
+[PASS] A21.6  non-numeric schema_version reported as corrupt
+[PASS] A21.7  and the message explains why
+[PASS] A21.8  invariant violation rejected
+[PASS] A21.9  missing file rejected
+[PASS] A22.1  project with offline media still loads
+[PASS] A22.2  no warning about the present asset
+[PASS] A22.3  the offline asset is reported
+[PASS] A22.4  asset reported present
+[PASS] A22.5  changed file loads with a warning
+[PASS] A22.6  asset reported changed
+[PASS] A22.7  deleted file loads with a warning
+[PASS] A22.8  asset reported missing
+[PASS] A23.1  first save wrote the file
+[PASS] A23.2  second save replaced the document
+[PASS] A23.3  previous version kept as .bak
+[PASS] A23.4  simulated failure surfaces as io_error
+[PASS] A23.5  destination untouched by the failed save
+[PASS] A23.6  no temp file left behind
+[PASS] A23.7  saving under a file path is refused
+[PASS] A23.8  and reports io_error
+[PASS] A23.9  destination still intact after the bad path
+[PASS] A24.1  two identical projects serialize identically
+[PASS] A24.2  save/load/save is byte-identical
+[PASS] A24.3  clips sort by start
+[PASS] A25.1  huge start preserved
+[PASS] A25.2  huge end preserved
+[PASS] A25.3  duration preserved
+[PASS] A25.4  huge positions convert to finite pixels
+[PASS] A25.5  editing near the limit still works
+[PASS] A26.1  a one-microsecond clip is legal
+[PASS] A26.2  a clip ending exactly at the media end is legal
+[PASS] A26.3  one microsecond past the media is refused
+[PASS] A26.4  touching clips are not an overlap
+[PASS] A26.5  and duration is their sum
+[PASS] A26.6  cannot split a one-microsecond clip at its start
+[PASS] A26.7  a two-microsecond clip splits at 1 us
+[PASS] A26.8  head is 1 us
+[PASS] A26.9  tail is 1 us
+[PASS] A26.10  a 1 fps canvas has a one-second frame
+[PASS] A27.1  random sequence applied a meaningful number of edits
+[PASS] A27.2  no invariant was broken by a successful edit
+[PASS] A27.3  no refused edit changed the project
+[PASS] A27.4  the random sequence also exercised refusals
+[PASS] A28.1  two tracks
+[PASS] A28.2  three clips
+[PASS] A28.3  duration
+[PASS] A28.4  valid
+[PASS] A28.5  sample round-trips
+[PASS] A28.6  info reports the duration
+[PASS] A28.7  info reports the clip count
+[PASS] A28.8  info reports the track layers
+[PASS] A28.9  info reports the gap
+[PASS] A29.1  ProjectFile has no in-place Normalize
+[PASS] A29.2  ProjectFile offers Normalized()
+[PASS] A29.3  Normalized() did not change the live document
+[PASS] A29.4  a gutted copy leaves the live document intact
+[PASS] A29.5  undo still available
+[PASS] A29.6  undo restores the exact previous state
+[PASS] A29.7  undo again
+[PASS] A29.8  undo restores the original state
+[PASS] A29.9  redo
+[PASS] A29.10  redo restores the exact state
+[PASS] A29.11  normalized layers are contiguous
+[PASS] A29.12  the source keeps its own layer values
+[PASS] A29.13  the session document was never involved
+
+==================================================================
+Milestone A - timeline core (235 checks)
+checks passed : 235
+checks failed : 0
+result        : PASS
+==================================================================
+report: C:\Users\hazel\Downloads\REA VIDEO EDITOR POC\reports\mission004b-phase3-timeline-core.json

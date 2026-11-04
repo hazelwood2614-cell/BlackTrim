@@ -1,0 +1,235 @@
+{
+  "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-B-missing.reatl",
+  "name": "Milestone B sequence fixture",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 30,
+    "fps_den": 1
+  },
+  "duration_us": 10000000,
+  "total_frames": 300,
+  "rendered_duration_us": 10000000,
+  "segment_count": 8,
+  "gap_segments": 1,
+  "segments": [
+    {
+      "index": 0,
+      "start_frame": 0,
+      "end_frame": 30,
+      "frames": 30,
+      "start_us": 0,
+      "end_us": 1000000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-a",
+          "track": "v1",
+          "track_index": 0,
+          "asset": "asset-a",
+          "source_us": 0
+        }
+      ],
+      "audio": [
+        {
+          "clip": "c-a",
+          "track": "v1",
+          "asset": "asset-a",
+          "source_us": 0
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "start_frame": 30,
+      "end_frame": 60,
+      "frames": 30,
+      "start_us": 1000000,
+      "end_us": 2000000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-a",
+          "track": "v1",
+          "track_index": 0,
+          "asset": "asset-a",
+          "source_us": 1000000
+        }
+      ],
+      "audio": [
+        {
+          "clip": "c-a",
+          "track": "v1",
+          "asset": "asset-a",
+          "source_us": 1000000
+        },
+        {
+          "clip": "c-e1",
+          "track": "a1",
+          "asset": "asset-t1",
+          "source_us": 0
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "start_frame": 60,
+      "end_frame": 120,
+      "frames": 60,
+      "start_us": 2000000,
+      "end_us": 4000000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-a",
+          "track": "v1",
+          "track_index": 0,
+          "asset": "asset-a",
+          "source_us": 2000000
+        },
+        {
+          "clip": "c-c",
+          "track": "v2",
+          "track_index": 1,
+          "asset": "asset-c",
+          "source_us": 0
+        }
+      ],
+      "audio": [
+        {
+          "clip": "c-a",
+          "track": "v1",
+          "asset": "asset-a",
+          "source_us": 2000000
+        },
+        {
+          "clip": "c-e1",
+          "track": "a1",
+          "asset": "asset-t1",
+          "source_us": 1000000
+        }
+      ]
+    },
+    {
+      "index": 120,
+      "start_frame": 120,
+      "end_frame": 135,
+      "frames": 15,
+      "start_us": 4000000,
+      "end_us": 4500000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-c",
+          "track": "v2",
+          "track_index": 1,
+          "asset": "asset-c",
+          "source_us": 2000000
+        }
+      ],
+      "audio": [
+        {
+          "clip": "c-e1",
+          "track": "a1",
+          "asset": "asset-t1",
+          "source_us": 3000000
+        }
+      ]
+    },
+    {
+      "index": 135,
+      "start_frame": 135,
+      "end_frame": 150,
+      "frames": 15,
+      "start_us": 4500000,
+      "end_us": 5000000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-c",
+          "track": "v2",
+          "track_index": 1,
+          "asset": "asset-c",
+          "source_us": 2500000
+        }
+      ],
+      "audio": []
+    },
+    {
+      "index": 150,
+      "start_frame": 150,
+      "end_frame": 180,
+      "frames": 30,
+      "start_us": 5000000,
+      "end_us": 6000000,
+      "gap": true,
+      "video": [],
+      "audio": []
+    },
+    {
+      "index": 180,
+      "start_frame": 180,
+      "end_frame": 285,
+      "frames": 105,
+      "start_us": 6000000,
+      "end_us": 9500000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-b",
+          "track": "v1",
+          "track_index": 0,
+          "asset": "asset-b",
+          "source_us": 0
+        }
+      ],
+      "audio": [
+        {
+          "clip": "c-b",
+          "track": "v1",
+          "asset": "asset-b",
+          "source_us": 0
+        },
+        {
+          "clip": "c-e2",
+          "track": "a1",
+          "asset": "asset-t2",
+          "source_us": 0
+        }
+      ]
+    },
+    {
+      "index": 285,
+      "start_frame": 285,
+      "end_frame": 300,
+      "frames": 15,
+      "start_us": 9500000,
+      "end_us": 10000000,
+      "gap": false,
+      "video": [
+        {
+          "clip": "c-b",
+          "track": "v1",
+          "track_index": 0,
+          "asset": "asset-b",
+          "source_us": 3500000
+        }
+      ],
+      "audio": [
+        {
+          "clip": "c-b",
+          "track": "v1",
+          "asset": "asset-b",
+          "source_us": 3500000
+        }
+      ]
+    }
+  ],
+  "missing_media": [
+    {
+      "code": "media_missing",
+      "message": "asset \u0027asset-a\u0027 (does-not-exist.mp4) is not available: no file at C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\sequence\\does-not-exist.mp4"
+    }
+  ],
+  "errors": []
+}

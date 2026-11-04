@@ -1,0 +1,100 @@
+{
+  "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-A.reatl",
+  "schema_version": 1,
+  "id": "00382db8abd644b99bb6fd9086e6f40e",
+  "name": "Milestone A sample",
+  "created_utc_us": 1793046356647000,
+  "modified_utc_us": 1793046356656000,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 30,
+    "fps_den": 1,
+    "fps_den_value": 30,
+    "frame_duration_us": 33333
+  },
+  "duration_us": 9500000,
+  "track_count": 2,
+  "clip_count": 3,
+  "tracks": [
+    {
+      "id": "t1",
+      "name": "V1 main",
+      "kind": "video",
+      "index": 0,
+      "muted": false,
+      "hidden": false,
+      "locked": false,
+      "clip_count": 2,
+      "end_us": 9500000
+    },
+    {
+      "id": "t2",
+      "name": "V2 overlay",
+      "kind": "video",
+      "index": 1,
+      "muted": false,
+      "hidden": false,
+      "locked": false,
+      "clip_count": 1,
+      "end_us": 4000000
+    }
+  ],
+  "clips": [
+    {
+      "id": "c1",
+      "track_id": "t1",
+      "track_index": 0,
+      "asset_id": "a1",
+      "name": "opening",
+      "enabled": true,
+      "start_us": 0,
+      "source_in_us": 1000000,
+      "source_duration_us": 4000000,
+      "source_out_us": 5000000,
+      "end_us": 4000000
+    },
+    {
+      "id": "c2",
+      "track_id": "t1",
+      "track_index": 0,
+      "asset_id": "a1",
+      "name": "after the gap",
+      "enabled": true,
+      "start_us": 6500000,
+      "source_in_us": 8000000,
+      "source_duration_us": 3000000,
+      "source_out_us": 11000000,
+      "end_us": 9500000
+    },
+    {
+      "id": "c3",
+      "track_id": "t2",
+      "track_index": 1,
+      "asset_id": "a1",
+      "name": "overlay",
+      "enabled": true,
+      "start_us": 2000000,
+      "source_in_us": 500000,
+      "source_duration_us": 2000000,
+      "source_out_us": 2500000,
+      "end_us": 4000000
+    }
+  ],
+  "assets": [
+    {
+      "id": "a1",
+      "path": "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\test_20s.mp4",
+      "availability": "unknown",
+      "availability_detail": "",
+      "duration_us": 20000000,
+      "width": 1280,
+      "height": 720,
+      "fps_num": 30,
+      "fps_den": 1,
+      "has_audio": true
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,84 @@
+﻿{
+    "mission":  "mission004a-shots",
+    "run_id":  "m4shots-20261028-230708-03294d",
+    "started_at":  "2026-10-28T23:07:08.3021519-05:00",
+    "finished_at":  "2026-10-28T23:07:39.6932095-05:00",
+    "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
+    "git_branch":  "feature/mission004a-preview-performance",
+    "source_dirty":  false,
+    "assembly":  {
+                     "exe_sha256":  "e1068a62daf7f4d665ade73a9a1b7cbcaa46c4472b607c8abb92639167ee93c5",
+                     "dll_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
+                     "exe_built":  "2026-10-28T21:17:31.8974069-05:00"
+                 },
+    "target":  {
+                   "pid":  37628,
+                   "hwnd":  "0x0000000000870250",
+                   "class":  "WindowsForms10.Window.8.app.0.21b46d2_r3_ad1",
+                   "dpi":  120,
+                   "scale_percent":  125
+               },
+    "project":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\mission4\\perf-two-layer-1080p.reatl",
+    "screenshots":  [
+                        {
+                            "file":  "m4-01-paused-1920x1020.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  274900,
+                            "sha256":  "e58c609fcbede5dfbea6f0d60951ee1421f2d104ae324f6b0acd302e124316d4",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:16.8228956-05:00"
+                        },
+                        {
+                            "file":  "m4-02-playing-1920x1020-a.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  594090,
+                            "sha256":  "7918acd7e4dec0a8a27d813490433f94988215d79c83c4b5d138fadf4c69a9db",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:24.6887430-05:00"
+                        },
+                        {
+                            "file":  "m4-03-playing-1920x1020-b.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  678432,
+                            "sha256":  "953e5fc56fb5d08b4d7b551f98901f811c656188e267c30935459d7f2738e007",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:29.7150750-05:00"
+                        },
+                        {
+                            "file":  "m4-04-monitor-crop.png",
+                            "png_size":  "730x420",
+                            "bytes":  391299,
+                            "sha256":  "8b24e50d3b312a0001f000bf38e37b26a3f7e46de1a4c14ed819c42d3bc1aa6d",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:34.6572841-05:00"
+                        },
+                        {
+                            "file":  "m4-05-small-1500x925.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  605257,
+                            "sha256":  "d3b52dc5dd840b1bb2a3a7138c9cc17ebe8262dbc90eec6ff539b2a36f36eacd",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1500x925"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:38.2582812-05:00"
+                        }
+                    ]
+}

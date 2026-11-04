@@ -1,0 +1,248 @@
+﻿{
+    "mission":  "mission004a",
+    "ok":  true,
+    "generated_at":  "2026-10-28T23:09:06.9735189-05:00",
+    "git":  {
+                "commit":  "62fee388409aee1e5cc1dea84792454f03953379",
+                "branch":  "feature/mission004a-preview-performance",
+                "src_dirty":  false,
+                "source_revision":  "62fee38"
+            },
+    "assembly":  {
+                     "exe":  "src/ReaVideoTrim/bin/Release/net10.0-windows/ReaVideoTrim.exe",
+                     "exe_sha256":  "e1068a62daf7f4d665ade73a9a1b7cbcaa46c4472b607c8abb92639167ee93c5",
+                     "dll":  "src/ReaVideoTrim/bin/Release/net10.0-windows/ReaVideoTrim.dll",
+                     "dll_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
+                     "dll_built":  "2026-10-28T21:17:31.8910894-05:00"
+                 },
+    "runs":  {
+                 "regression":  {
+                                    "run_id":  "reg-20261028-225327-e02c51",
+                                    "started_at":  "2026-10-28T22:53:27.2728636-05:00",
+                                    "finished_at":  "2026-10-28T23:04:25.1128151-05:00",
+                                    "ok":  false,
+                                    "suites_run":  12,
+                                    "suites_failed":  2
+                                },
+                 "performance":  {
+                                     "run_id":  "m4perf-20261028-225832-3c8967",
+                                     "started_at":  "2026-10-28T22:58:32.9681683-05:00",
+                                     "generated_at":  "2026-10-28T22:59:39.4047661-05:00",
+                                     "ok":  true,
+                                     "checks":  13
+                                 },
+                 "gui_checks":  {
+                                    "run_id":  "m4gui-20261028-230744-0b9a23",
+                                    "started_at":  "2026-10-28T23:07:44.4955377-05:00",
+                                    "finished_at":  "2026-10-28T23:08:22.5599229-05:00",
+                                    "ok":  false,
+                                    "checks":  8
+                                },
+                 "shots":  {
+                               "run_id":  "m4shots-20261028-230708-03294d",
+                               "started_at":  "2026-10-28T23:07:08.3021519-05:00",
+                               "finished_at":  "2026-10-28T23:07:39.6932095-05:00",
+                               "ok":  true,
+                               "captures":  5
+                           }
+             },
+    "suites":  [
+                   {
+                       "suite":  "timeline-core",
+                       "status":  "PASS",
+                       "seconds":  3.6,
+                       "log":  "logs/timeline-core-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "validate",
+                       "status":  "PASS",
+                       "seconds":  33.7,
+                       "log":  "logs/validate-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "sequence",
+                       "status":  "PASS",
+                       "seconds":  76.6,
+                       "log":  "logs/sequence-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "preview-parity",
+                       "status":  "PASS",
+                       "seconds":  149.9,
+                       "log":  "logs/preview-parity-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "preview-audio",
+                       "status":  "PASS",
+                       "seconds":  39.7,
+                       "log":  "logs/preview-audio-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "preview-performance",
+                       "status":  "PASS",
+                       "seconds":  66.9,
+                       "log":  "logs/preview-performance-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "desktop-health",
+                       "status":  "FAIL",
+                       "seconds":  7.2,
+                       "log":  "logs/desktop-health-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "preview-verify",
+                       "status":  "PASS",
+                       "seconds":  20.1,
+                       "log":  "logs/preview-verify-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "gui-verify",
+                       "status":  "PASS",
+                       "seconds":  43.1,
+                       "log":  "logs/gui-verify-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "failure-recovery",
+                       "status":  "PASS",
+                       "seconds":  39.4,
+                       "log":  "logs/failure-recovery-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "milestone-c",
+                       "status":  "FAIL",
+                       "seconds":  89.4,
+                       "log":  "logs/milestone-c-20261028-225327.log"
+                   },
+                   {
+                       "suite":  "mission003",
+                       "status":  "PASS",
+                       "seconds":  86.4,
+                       "log":  "logs/mission003-20261028-225327.log"
+                   }
+               ],
+    "screenshots":  [
+                        {
+                            "file":  "m4-01-paused-1920x1020.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  274900,
+                            "sha256":  "e58c609fcbede5dfbea6f0d60951ee1421f2d104ae324f6b0acd302e124316d4",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:16.8228956-05:00"
+                        },
+                        {
+                            "file":  "m4-02-playing-1920x1020-a.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  594090,
+                            "sha256":  "7918acd7e4dec0a8a27d813490433f94988215d79c83c4b5d138fadf4c69a9db",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:24.6887430-05:00"
+                        },
+                        {
+                            "file":  "m4-03-playing-1920x1020-b.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  678432,
+                            "sha256":  "953e5fc56fb5d08b4d7b551f98901f811c656188e267c30935459d7f2738e007",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:29.7150750-05:00"
+                        },
+                        {
+                            "file":  "m4-04-monitor-crop.png",
+                            "png_size":  "730x420",
+                            "bytes":  391299,
+                            "sha256":  "8b24e50d3b312a0001f000bf38e37b26a3f7e46de1a4c14ed819c42d3bc1aa6d",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1920x1020"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:34.6572841-05:00"
+                        },
+                        {
+                            "file":  "m4-05-small-1500x925.png",
+                            "png_size":  "1920x1080",
+                            "bytes":  605257,
+                            "sha256":  "d3b52dc5dd840b1bb2a3a7138c9cc17ebe8262dbc90eec6ff539b2a36f36eacd",
+                            "window":  {
+                                           "pid":  37628,
+                                           "hwnd":  "0x0000000000870250",
+                                           "rect":  "50,38 1500x925"
+                                       },
+                            "captured_at":  "2026-10-28T23:07:38.2582812-05:00"
+                        },
+                        {
+                            "file":  "m4-06-end-of-sequence.png",
+                            "png_size":  "1920x1080",
+                            "sha256":  "9c26411f73c19e58d9d4dddf4b941d241ead1e6eef92de266f624c9c6aa17213",
+                            "window":  {
+                                           "pid":  34184,
+                                           "hwnd":  "0x00000000008B0904"
+                                       }
+                        },
+                        {
+                            "file":  "m4-07-playing-navigated.png",
+                            "png_size":  "1920x1080",
+                            "sha256":  "bf5068f2b6d0cf1a280c9909e75aecbf4a34113e990cf62bf9b3c86dff0996e2",
+                            "window":  {
+                                           "pid":  34184,
+                                           "hwnd":  "0x00000000008B0904"
+                                       }
+                        }
+                    ],
+    "readiness":  {
+                      "editor_correctness":  {
+                                                 "verdict":  "FAIL",
+                                                 "suites":  12,
+                                                 "failed":  2
+                                             },
+                      "desktop_control":  {
+                                              "verdict":  "PASS",
+                                              "suites":  0,
+                                              "failed":  0,
+                                              "note":  "a pointer read landing a pixel off is environmental, not a product defect; see reports/desktop-control/cursor-diagnostic.json"
+                                          },
+                      "milestone_c":  {
+                                          "run_id":  "m3c-20261028-230129-6ec925",
+                                          "editor":  "FAIL",
+                                          "desktop_control":  "PASS",
+                                          "release_ready":  false
+                                      },
+                      "release_ready":  false,
+                      "attempts":  [
+                                       {
+                                           "run_id":  null,
+                                           "at":  null,
+                                           "editor":  null,
+                                           "desktop_control":  null,
+                                           "release_ready":  null
+                                       },
+                                       {
+                                           "run_id":  "m3c-20261028-230129-6ec925",
+                                           "at":  "2026-10-28T23:02:58.5933137-05:00",
+                                           "editor":  "FAIL",
+                                           "desktop_control":  "PASS",
+                                           "release_ready":  false
+                                       }
+                                   ]
+                  },
+    "cursor_diagnostic":  {
+                              "measured_at":  "2026-10-28T22:20:35.5123331-05:00",
+                              "snap_to_default_button":  0,
+                              "points_exact":  3,
+                              "points":  3
+                          },
+    "problems":  [
+
+                 ]
+}

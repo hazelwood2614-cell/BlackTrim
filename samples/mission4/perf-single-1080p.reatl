@@ -1,0 +1,53 @@
+{
+    "schema_version":  1,
+    "id":  "e7e6762a0d0e408999ea6269b69c5fe7",
+    "name":  "perf-single-1080p",
+    "created_utc_us":  1793254185767418,
+    "modified_utc_us":  1793254185767418,
+    "canvas":  {
+                   "width":  1920,
+                   "height":  1080,
+                   "fps_num":  30,
+                   "fps_den":  1
+               },
+    "assets":  [
+                   {
+                       "id":  "perfA",
+                       "path":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\media\\perf\\perf_1920x1080_testsrc2.mp4",
+                       "size_bytes":  5721468,
+                       "mtime_ticks":  639288293611417027,
+                       "duration_us":  6000000,
+                       "width":  1920,
+                       "height":  1080,
+                       "fps_num":  30,
+                       "fps_den":  1,
+                       "has_audio":  true,
+                       "audio_sample_rate":  48000,
+                       "audio_channels":  2
+                   }
+               ],
+    "tracks":  [
+                   {
+                       "id":  "t1",
+                       "name":  "V1",
+                       "kind":  "video",
+                       "index":  0,
+                       "muted":  false,
+                       "hidden":  false,
+                       "locked":  false,
+                       "clips":  [
+                                     {
+                                         "id":  "p1c1",
+                                         "track_id":  "t1",
+                                         "asset_id":  "perfA",
+                                         "name":  "perf_1920x1080_testsrc2",
+                                         "enabled":  true,
+                                         "timeline_start_us":  0,
+                                         "source_in_us":  0,
+                                         "source_duration_us":  6000000
+                                     }
+                                 ],
+                       "EndUs":  6000000
+                   }
+               ]
+}
