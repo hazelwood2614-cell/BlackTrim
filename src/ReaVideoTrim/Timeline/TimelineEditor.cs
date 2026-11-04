@@ -427,6 +427,41 @@ public static class TimelineEditor
         return Validate(next);
     }
 
+    /// <summary>
+    /// Deletes a clip and closes the resulting gap on its track by moving later clips left by the
+    /// removed clip's timeline duration. This is deliberately a track-local operation: other
+    /// tracks keep their timing, so a ripple delete cannot silently change audio/video sync.
+    /// </summary>
+    public static EditResult RippleDeleteClip(ProjectFile project, string clipId)
+    {
+        var next = project.Clone();
+        var found = next.FindClip(clipId);
+        if (found is null)
+        {
+            return EditResult.Fail("clip_not_found", $"no clip with id '{clipId}'", clipId: clipId);
+        }
+
+        var (track, clip) = found.Value;
+        var removedStart = clip.TimelineStartUs;
+        var removedDuration = clip.SourceDurationUs;
+        track.Clips.Remove(clip);
+
+        for (var i = 0; i < track.Clips.Count; i++)
+        {
+            var later = track.Clips[i];
+            if (later.TimelineStartUs > removedStart)
+            {
+                track.Clips[i] = later with
+                {
+                    TimelineStartUs = Math.Max(0, later.TimelineStartUs - removedDuration),
+                };
+            }
+        }
+
+        track.Clips.Sort(ByStartThenId);
+        return Validate(next);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static int ByStartThenId(TimelineClip a, TimelineClip b)

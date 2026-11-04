@@ -19,6 +19,8 @@ namespace ReaVideoTrim.Ui;
 /// </summary>
 public sealed class WorkspaceForm : Form
 {
+    private enum MediaFilter { All, Video, Audio }
+
     private readonly TimelineSession _session;
     private readonly TimelinePreview _preview = new();
     private readonly TimelineCanvas _timeline;
@@ -35,6 +37,7 @@ public sealed class WorkspaceForm : Form
     private readonly Label _posterCaption = new();
     private readonly Label _mediaEmptyState = new();
     private readonly TimelineThumbnailCache _mediaThumbnailCache = new();
+    private readonly MediaPipelineService _mediaPipeline = new();
 
     private readonly ToolStripStatusLabelHost _status = new();
     private readonly Label _titleLabel = new();
@@ -46,11 +49,14 @@ public sealed class WorkspaceForm : Form
     private readonly Label _clipMeta = new();
     private readonly Label _projectInfo = new();
     private readonly Label _historyInfo = new();
+    private Button? _mediaAllFilter;
+    private Button? _mediaVideoFilter;
+    private Button? _mediaAudioFilter;
     private readonly MiniToggle _chkMuted = new("Mute track");
     private readonly MiniToggle _chkHidden = new("Hide track");
     private readonly Button _btnPlay = UiTheme.ToolButton("Play", "Play / pause (Space)", 66);
-    private readonly Button _btnUndo = UiTheme.ToolButton("Undo", "Undo (Ctrl+Z)");
-    private readonly Button _btnRedo = UiTheme.ToolButton("Redo", "Redo (Ctrl+Y)");
+    private readonly Button _btnUndo = UiTheme.ToolButton("↶  Undo", "Undo (Ctrl+Z)", 76);
+    private readonly Button _btnRedo = UiTheme.ToolButton("↷  Redo", "Redo (Ctrl+Y)", 76);
     private readonly Button _btnAddClip = UiTheme.ToolButton("Add to timeline", "Place the selected media at the playhead", 128);
     private readonly Button _btnSplit = UiTheme.ToolButton("Split", "Split the selected clip at the playhead (S)");
     private readonly Button _btnDelete = UiTheme.ToolButton("Delete", "Delete the selected clip (Del)");
@@ -59,6 +65,7 @@ public sealed class WorkspaceForm : Form
     private readonly Button _btnSave = UiTheme.ToolButton("Save", "Save project (Ctrl+S)");
     private readonly Label _zoomLabel = new();
     private readonly HScrollBar _timelineScroll = new();
+    private readonly VScrollBar _timelineVerticalScroll = new();
     private bool _syncingTimelineScroll;
 
     // Preview audio: mixed by the export graph, played by the sound card, and used as the playback
@@ -103,6 +110,9 @@ public sealed class WorkspaceForm : Form
     private LivePreview? _live;
     private string _liveNote = string.Empty;
     private string? _selectedAssetId;
+    private MediaFilter _mediaFilter = MediaFilter.All;
+    private string _lastTimecodeText = string.Empty;
+    private string _lastViewDetail = string.Empty;
 
     public WorkspaceForm(string? projectPath, IReadOnlyList<string> mediaToImport)
     {
@@ -122,7 +132,7 @@ public sealed class WorkspaceForm : Form
         // frame was ever decoded again and the monitor stayed black for the rest of the session.
         if (mediaToImport.Count > 0)
         {
-            ImportPaths(mediaToImport);
+            Shown += async (_, _) => await ImportPathsAsync(mediaToImport);
         }
 
         UpdateTimecode();
@@ -248,7 +258,7 @@ public sealed class WorkspaceForm : Form
             centreRight.Panel1MinSize = LogicalToDeviceUnits(350);
             centreRight.Panel2MinSize = LogicalToDeviceUnits(280);
             body.SplitterDistance = Math.Max(body.Panel1MinSize, (int)(body.Height * 0.62));
-            upper.SplitterDistance = LogicalToDeviceUnits(240);
+            upper.SplitterDistance = LogicalToDeviceUnits(300);
             centreRight.SplitterDistance = Math.Max(centreRight.Panel1MinSize, centreRight.Width - LogicalToDeviceUnits(300));
             // Row height is re-applied once the list owns a handle: assigning it before the control
             // was created let WinForms re-derive it from the font, so 46 px rows were painted as ~25 px
@@ -264,11 +274,11 @@ public sealed class WorkspaceForm : Form
 
     private Control BuildToolbar()
     {
-        var bar = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = UiTheme.Panel, Padding = new Padding(10, 8, 10, 6) };
-        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoScroll = true, AutoSize = false, BackColor = UiTheme.Panel };
+        var bar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = UiTheme.Background, Padding = new Padding(14, 10, 14, 8) };
+        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoScroll = true, AutoSize = false, BackColor = UiTheme.Background };
 
         // Brand mark
-        flow.Controls.Add(Accent("REA"));
+        flow.Controls.Add(Accent("REA / STUDIO"));
         flow.Controls.Add(_titleLabel);
         flow.Controls.Add(UiTheme.VSep());
 
@@ -301,7 +311,7 @@ public sealed class WorkspaceForm : Form
 
         _titleLabel.AutoSize = false;
         _titleLabel.AutoEllipsis = true;
-        _titleLabel.Size = new Size(112, 24);
+        _titleLabel.Size = new Size(144, 24);
         _titleLabel.ForeColor = UiTheme.TextDim;
         _titleLabel.Font = UiTheme.Body(9f);
         _titleLabel.Margin = new Padding(4, 5, 14, 0);
@@ -322,8 +332,9 @@ public sealed class WorkspaceForm : Form
     /// </summary>
     private static TextBox ValueBox() => new()
     {
-        Width = 104,
-        Font = UiTheme.Mono(8.5f),
+        Width = 126,
+        Height = 27,
+        Font = UiTheme.Mono(9.5f),
         BackColor = UiTheme.PanelRaised,
         ForeColor = UiTheme.Text,
         BorderStyle = BorderStyle.FixedSingle,
@@ -375,15 +386,39 @@ public sealed class WorkspaceForm : Form
         var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(10, 10, 10, 8) };
 
         // Section header
-        var header = new Panel { Dock = DockStyle.Top, Height = 26, BackColor = UiTheme.Panel };
-        header.Controls.Add(new Label
+        var header = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = UiTheme.Panel };
+        var headerLabel = new Label
         {
             Text = "MEDIA LIBRARY",
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
+            Height = 25,
             ForeColor = UiTheme.TextHeading,
             Font = UiTheme.Body(8.5f, FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
-        });
+        };
+        header.Controls.Add(headerLabel);
+
+        var filterBar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            WrapContents = false,
+            BackColor = UiTheme.Panel,
+            Padding = new Padding(0, 1, 0, 0),
+        };
+        var all = UiTheme.SmallButton("All", "Show video and audio media", 34);
+        var video = UiTheme.SmallButton("Video", "Show video media", 48);
+        var audio = UiTheme.SmallButton("Audio", "Show audio media", 48);
+        _mediaAllFilter = all;
+        _mediaVideoFilter = video;
+        _mediaAudioFilter = audio;
+        all.Click += (_, _) => SetMediaFilter(MediaFilter.All);
+        video.Click += (_, _) => SetMediaFilter(MediaFilter.Video);
+        audio.Click += (_, _) => SetMediaFilter(MediaFilter.Audio);
+        filterBar.Controls.Add(all);
+        filterBar.Controls.Add(video);
+        filterBar.Controls.Add(audio);
+        header.Controls.Add(filterBar);
+        SetMediaFilter(MediaFilter.All);
 
         // Thumbnail / poster
         var posterHost = new Panel { Dock = DockStyle.Top, Height = 122, BackColor = UiTheme.PanelSunken, Padding = new Padding(0, 6, 0, 6) };
@@ -429,7 +464,41 @@ public sealed class WorkspaceForm : Form
         pane.Controls.Add(footer);
         pane.Controls.Add(posterHost);
         pane.Controls.Add(header);
-        return pane;
+
+        var shell = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Background };
+        var rail = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            Width = 70,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            BackColor = UiTheme.Background,
+            Padding = new Padding(6, 8, 4, 8),
+        };
+        var railTitle = new Label
+        {
+            Text = "TOOLS",
+            AutoSize = false,
+            Width = 60,
+            Height = 22,
+            ForeColor = UiTheme.TextFaint,
+            Font = UiTheme.Body(7f, FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleCenter,
+        };
+        var railMedia = UiTheme.ToolButton("Media", "Show all media", 60);
+        var railVideo = UiTheme.ToolButton("Video", "Show video media", 60);
+        var railAudio = UiTheme.ToolButton("Audio", "Show audio media", 60);
+        railMedia.Click += (_, _) => SetMediaFilter(MediaFilter.All);
+        railVideo.Click += (_, _) => SetMediaFilter(MediaFilter.Video);
+        railAudio.Click += (_, _) => SetMediaFilter(MediaFilter.Audio);
+        rail.Controls.Add(railTitle);
+        rail.Controls.Add(railMedia);
+        rail.Controls.Add(railVideo);
+        rail.Controls.Add(railAudio);
+
+        shell.Controls.Add(pane);
+        shell.Controls.Add(rail);
+        return shell;
     }
 
     private Control BuildPreviewPane()
@@ -515,17 +584,42 @@ public sealed class WorkspaceForm : Form
 
     private Control BuildInspectorPane()
     {
-        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(10, 10, 10, 10), AutoScroll = true };
+        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(14, 12, 14, 12) };
+        var inspectorScroll = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, AutoScroll = true };
 
-        var header = new Label
+        var header = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 62,
+            BackColor = UiTheme.Panel,
+        };
+        var headerTitle = new Label
         {
             Text = "INSPECTOR",
             Dock = DockStyle.Top,
-            Height = 24,
-            ForeColor = UiTheme.TextHeading,
-            Font = UiTheme.Body(8.5f, FontStyle.Bold),
+            Height = 30,
+            ForeColor = UiTheme.Text,
+            Font = UiTheme.Body(10.5f, FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
         };
+        var headerTabs = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            WrapContents = false,
+            BackColor = UiTheme.Panel,
+            Padding = new Padding(0, 2, 0, 0),
+        };
+        var clipTab = UiTheme.SmallButton("▣  Clip", "Jump to clip properties", 58);
+        var trackTab = UiTheme.SmallButton("◈  Track", "Jump to track controls", 66);
+        var projectTab = UiTheme.SmallButton("●  Project", "Jump to project details", 78);
+        clipTab.Click += (_, _) => inspectorScroll.ScrollControlIntoView(_txtStart);
+        trackTab.Click += (_, _) => inspectorScroll.ScrollControlIntoView(_chkMuted);
+        projectTab.Click += (_, _) => inspectorScroll.ScrollControlIntoView(_projectInfo);
+        headerTabs.Controls.Add(clipTab);
+        headerTabs.Controls.Add(trackTab);
+        headerTabs.Controls.Add(projectTab);
+        header.Controls.Add(headerTabs);
+        header.Controls.Add(headerTitle);
 
         _inspectorGrid = new TableLayoutPanel
         {
@@ -537,41 +631,42 @@ public sealed class WorkspaceForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0),
         };
-        _inspectorGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+        _inspectorGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
         _inspectorGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         _clipName.AutoSize = false;
-        _clipName.Height = 22;
+        _clipName.Height = 28;
         _clipName.AutoEllipsis = true;
         _clipName.Width = 180;
         _clipName.ForeColor = UiTheme.Text;
-        _clipName.Font = UiTheme.Body(9f, FontStyle.Bold);
+        _clipName.Font = UiTheme.Body(11f, FontStyle.Bold);
         _clipName.Text = "no clip selected";
 
         _clipMeta.AutoSize = false;
-        _clipMeta.Height = 44;
+        _clipMeta.Height = 58;
         _clipMeta.AutoEllipsis = true;
         _clipMeta.Width = 180;
         _clipMeta.ForeColor = UiTheme.TextDim;
-        _clipMeta.Font = UiTheme.Mono(8f);
+        _clipMeta.Font = UiTheme.Mono(9f);
         _clipMeta.Text = "select a clip on the timeline";
 
         _projectInfo.AutoSize = false;
-        _projectInfo.Height = 28;
+        _projectInfo.Height = 34;
         _projectInfo.Width = 180;
-        _projectInfo.ForeColor = UiTheme.TextDim;
-        _projectInfo.Font = UiTheme.Mono(7.5f);
+        _projectInfo.ForeColor = UiTheme.Text;
+        _projectInfo.Font = UiTheme.Mono(9f);
 
         _historyInfo.AutoSize = false;
-        _historyInfo.Height = 20;
+        _historyInfo.Height = 24;
         _historyInfo.Width = 180;
         _historyInfo.ForeColor = UiTheme.TextFaint;
-        _historyInfo.Font = UiTheme.Mono(7.5f);
+        _historyInfo.Font = UiTheme.Mono(8.5f);
 
         foreach (var toggle in new[] { _chkMuted, _chkHidden })
         {
-            toggle.Width = 178;
-            toggle.Margin = new Padding(0, 2, 0, 2);
+            toggle.Width = 220;
+            toggle.Font = UiTheme.Body(9.5f);
+            toggle.Margin = new Padding(0, 4, 0, 4);
         }
 
         var apply = _btnApply;
@@ -594,7 +689,8 @@ public sealed class WorkspaceForm : Form
         var stack = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
         stack.Controls.Add(_inspectorGrid);
 
-        pane.Controls.Add(stack);
+        inspectorScroll.Controls.Add(stack);
+        pane.Controls.Add(inspectorScroll);
         pane.Controls.Add(header);
         return pane;
     }
@@ -611,12 +707,12 @@ public sealed class WorkspaceForm : Form
             {
                 Text = label,
                 AutoSize = true,
-                ForeColor = UiTheme.TextHeading,
+                ForeColor = UiTheme.Text,
                 BackColor = UiTheme.Surface,
                 Dock = DockStyle.Fill,
-                Padding = new Padding(2),
-                Font = UiTheme.Body(8f, FontStyle.Bold),
-                Margin = new Padding(0, row == 0 ? 0 : 6, 0, 3),
+                Padding = new Padding(8, 3, 8, 3),
+                Font = UiTheme.Body(9.5f, FontStyle.Bold),
+                Margin = new Padding(0, row == 0 ? 0 : 10, 0, 5),
             };
             _inspectorGrid.Controls.Add(caption, 0, row);
             _inspectorGrid.SetColumnSpan(caption, 2);
@@ -638,15 +734,15 @@ public sealed class WorkspaceForm : Form
             Text = label,
             AutoSize = true,
             ForeColor = UiTheme.TextDim,
-            Font = UiTheme.Body(8.5f),
-            Margin = new Padding(0, 6, 8, 0),
+            Font = UiTheme.Body(9.5f),
+            Margin = new Padding(0, 8, 10, 0),
         };
 
         if (string.IsNullOrEmpty(label) && control is not null)
         {
             text.Dispose();
             control.Dock = DockStyle.Top;
-            control.Margin = new Padding(0, 3, 0, 3);
+            control.Margin = new Padding(0, 5, 0, 5);
             _inspectorGrid.Controls.Add(control, 0, row);
             _inspectorGrid.SetColumnSpan(control, 2);
             return;
@@ -656,7 +752,7 @@ public sealed class WorkspaceForm : Form
         if (control is not null)
         {
             control.Dock = DockStyle.Top;
-            control.Margin = new Padding(0, 3, 0, 3);
+            control.Margin = new Padding(0, 5, 0, 5);
             _inspectorGrid.Controls.Add(control, 1, row);
         }
     }
@@ -711,6 +807,10 @@ public sealed class WorkspaceForm : Form
         strip.Controls.Add(flow);
 
         _timeline.Dock = DockStyle.Fill;
+        _timelineVerticalScroll.Dock = DockStyle.Right;
+        _timelineVerticalScroll.Width = LogicalToDeviceUnits(16);
+        _timelineVerticalScroll.Minimum = 0;
+        _timelineVerticalScroll.TabStop = false;
         _timelineScroll.Dock = DockStyle.Bottom;
         _timelineScroll.Minimum = 0;
         _timelineScroll.Maximum = ScrollSpan;
@@ -719,6 +819,7 @@ public sealed class WorkspaceForm : Form
         _timelineScroll.TabStop = false;
 
         pane.Controls.Add(_timeline);
+        pane.Controls.Add(_timelineVerticalScroll);
         pane.Controls.Add(_timelineScroll);
         pane.Controls.Add(strip);
         return pane;
@@ -747,6 +848,14 @@ public sealed class WorkspaceForm : Form
             var reachable = Math.Max(0, _timelineScroll.Maximum - _timelineScroll.LargeChange + 1);
             _timelineScroll.Value = Math.Clamp((int)Math.Round(_timeline.ScrollFraction * reachable), 0, reachable);
             _timelineScroll.Enabled = _timeline.MaxScrollUs > 0;
+
+            var verticalLarge = Math.Max(1, _timeline.Height);
+            _timelineVerticalScroll.LargeChange = verticalLarge;
+            _timelineVerticalScroll.SmallChange = Math.Max(1, LogicalToDeviceUnits(58));
+            _timelineVerticalScroll.Maximum = Math.Max(verticalLarge, _timeline.ContentHeight);
+            var verticalReachable = Math.Max(0, _timelineVerticalScroll.Maximum - verticalLarge + 1);
+            _timelineVerticalScroll.Value = Math.Clamp(_timeline.VerticalScrollOffset, 0, verticalReachable);
+            _timelineVerticalScroll.Enabled = _timeline.MaxVerticalScroll > 0;
         }
         finally
         {
@@ -766,6 +875,17 @@ public sealed class WorkspaceForm : Form
         var reachable = Math.Max(1, _timelineScroll.Maximum - _timelineScroll.LargeChange + 1);
         var fraction = Math.Clamp(_timelineScroll.Value / (double)reachable, 0, 1);
         _timeline.SetScroll((long)Math.Round(fraction * Math.Max(0, Project.DurationUs - _timeline.ViewportUs)));
+    }
+
+    private void VerticalScrollBarScrolled()
+    {
+        if (_syncingTimelineScroll)
+        {
+            return;
+        }
+
+        var reachable = Math.Max(0, _timelineVerticalScroll.Maximum - _timelineVerticalScroll.LargeChange + 1);
+        _timeline.SetVerticalScroll(Math.Clamp(_timelineVerticalScroll.Value, 0, reachable));
     }
 
     // ------------------------------------------------------------------ wiring
@@ -811,6 +931,8 @@ public sealed class WorkspaceForm : Form
         };
         _timelineScroll.Scroll += (_, _) => ScrollBarScrolled();
         _timelineScroll.ValueChanged += (_, _) => ScrollBarScrolled();
+        _timelineVerticalScroll.Scroll += (_, _) => VerticalScrollBarScrolled();
+        _timelineVerticalScroll.ValueChanged += (_, _) => VerticalScrollBarScrolled();
 
         _media.DrawItem += MediaDrawItem;
         _media.SelectedIndexChanged += (_, _) => SelectAssetFromList();
@@ -839,6 +961,7 @@ public sealed class WorkspaceForm : Form
                 _timeline.FitToView();
             }
 
+            SyncTimelineScroll();
             UpdateZoomLabel();
             UpdateTimecode();
         };
@@ -1014,7 +1137,7 @@ public sealed class WorkspaceForm : Form
         }
     }
 
-    private void ImportMediaCommand()
+    private async void ImportMediaCommand()
     {
         using var dialog = new OpenFileDialog
         {
@@ -1029,11 +1152,11 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        ImportPaths(dialog.FileNames);
+        await ImportPathsAsync(dialog.FileNames);
     }
 
     /// <summary>Import through the engine's own asset rule, one history entry per file.</summary>
-    private void ImportPaths(IEnumerable<string> paths)
+    private async Task ImportPathsAsync(IEnumerable<string> paths)
     {
         var imported = 0;
         var failures = new List<string>();
@@ -1042,7 +1165,12 @@ public sealed class WorkspaceForm : Form
         {
             try
             {
-                var info = MediaProbe.Inspect(path);
+                var info = await _mediaPipeline.ProbeAsync(path);
+                if (info is null)
+                {
+                    throw new InvalidOperationException("ffprobe could not read the media file.");
+                }
+
                 var asset = MediaAsset.FromMediaInfo("a" + Guid.NewGuid().ToString("N")[..8], info);
                 var result = _session.Apply("Import media", project => TimelineEditor.AddAsset(project, asset));
                 if (!result.Ok)
@@ -1104,6 +1232,7 @@ public sealed class WorkspaceForm : Form
         RefreshHeader();
         UpdateZoomLabel();
         UpdateTimecode();
+        SyncTimelineScroll();
         SetStatus("added " + track.Name, StatusKind.Ok);
     }
 
@@ -1708,7 +1837,10 @@ public sealed class WorkspaceForm : Form
                     / System.Diagnostics.Stopwatch.Frequency;
                 _monitor.SetFrame(frame);
                 _playedFrames++;
-                _monitor.Overlay = TimelineMath.FormatTimecode(target) + "  " + _preview.Describe(Project, target);
+                // Keep the monitor annotation stable while playing. The transport timecode below the
+                // monitor is the authoritative frame-accurate clock; drawing a millisecond clock over
+                // every preview frame made the playback time appear to flicker.
+                _monitor.Overlay = _preview.Describe(Project, target);
                 _monitor.Invalidate();
             }
             else if (_live.Ended)
@@ -1883,7 +2015,7 @@ public sealed class WorkspaceForm : Form
                 var error = RenderError;
                 RenderError = null;
                 _monitor.Overlay = error is null
-                    ? TimelineMath.FormatTimecode(at) + "  " + overlay
+                    ? overlay
                     : "render error: " + error;
                 _monitor.Badge = overlay.StartsWith("gap", StringComparison.Ordinal) ? "GAP" : string.Empty;
                 _monitor.BadgeColour = UiTheme.Warning;
@@ -1914,9 +2046,12 @@ public sealed class WorkspaceForm : Form
 
         var total = PreviewMonitor.Timecode(Project.DurationUs, Project.Canvas.Fps);
         var now = PreviewMonitor.Timecode(_playheadUs, Project.Canvas.Fps);
-        _timecodeLabel.Text = now + " / " + total;
-        _monitor.Overlay = TimelineMath.FormatTimecode(_playheadUs) + "  " + _preview.Describe(Project, _playheadUs);
-        _monitor.Invalidate();
+        var timecode = now + " / " + total;
+        if (!string.Equals(_lastTimecodeText, timecode, StringComparison.Ordinal))
+        {
+            _lastTimecodeText = timecode;
+            _timecodeLabel.Text = timecode;
+        }
         UpdateViewDetail();
     }
 
@@ -1931,12 +2066,19 @@ public sealed class WorkspaceForm : Form
     /// </summary>
     private void UpdateViewDetail()
     {
-        _status.Detail = string.Format(CultureInfo.InvariantCulture,
+        var detail = string.Format(CultureInfo.InvariantCulture,
             "zoom {0:0} px/s   |   {1} clip(s)   |   {2:0.000} s   |   {3}   |   view {4:0.00}-{5:0.00} s   |   frame {6:0} ms",
             _timeline.PixelsPerSecond, Project.AllClips.Count(), TimelineMath.ToSeconds(Project.DurationUs),
             TimelineMath.FormatTimecode(_playheadUs),
             _timeline.ScrollUs / 1_000_000.0, (_timeline.ScrollUs + _timeline.ViewportUs) / 1_000_000.0,
             LastFrameMs);
+        if (string.Equals(_lastViewDetail, detail, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastViewDetail = detail;
+        _status.Detail = detail;
     }
 
     private static bool TrySeconds(TextBox box, out long us, out string error)
@@ -1978,6 +2120,7 @@ public sealed class WorkspaceForm : Form
         _btnExport.Enabled = !_busy && Project.DurationUs > 0;
         _btnSave.Enabled = !_busy;
         _btnAddClip.Enabled = !_busy && _media.SelectedItem is MediaAsset;
+        SyncTimelineScroll();
     }
 
     private void RefreshMedia()
@@ -1985,7 +2128,12 @@ public sealed class WorkspaceForm : Form
         var previous = _selectedAssetId;
         _media.BeginUpdate();
         _media.Items.Clear();
-        foreach (var asset in Project.Assets)
+        foreach (var asset in Project.Assets.Where(asset => _mediaFilter switch
+        {
+            MediaFilter.Video => asset.Width > 0 && asset.Height > 0,
+            MediaFilter.Audio => asset.Width <= 0 || asset.Height <= 0,
+            _ => true,
+        }))
         {
             _media.Items.Add(asset);
         }
@@ -2013,6 +2161,15 @@ public sealed class WorkspaceForm : Form
         {
             _media.SelectedIndex = 0;
         }
+    }
+
+    private void SetMediaFilter(MediaFilter filter)
+    {
+        _mediaFilter = filter;
+        if (_mediaAllFilter is not null) _mediaAllFilter.BackColor = filter == MediaFilter.All ? UiTheme.AccentDim : UiTheme.PanelRaised;
+        if (_mediaVideoFilter is not null) _mediaVideoFilter.BackColor = filter == MediaFilter.Video ? UiTheme.AccentDim : UiTheme.PanelRaised;
+        if (_mediaAudioFilter is not null) _mediaAudioFilter.BackColor = filter == MediaFilter.Audio ? UiTheme.AccentDim : UiTheme.PanelRaised;
+        RefreshMedia();
     }
 
     private void MediaDrawItem(object? sender, DrawItemEventArgs e)
@@ -2355,6 +2512,7 @@ public sealed class WorkspaceForm : Form
         _poster.Image?.Dispose();
         _mediaThumbnailCache.ThumbnailReady -= MediaThumbnailReady;
         _mediaThumbnailCache.Dispose();
+        _mediaPipeline.Dispose();
     }
 
     protected override void Dispose(bool disposing)

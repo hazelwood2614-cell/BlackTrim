@@ -19,42 +19,42 @@ namespace ReaVideoTrim.Ui;
 public static class UiTheme
 {
     // ------------------------------------------------------------------ surfaces
-    public static readonly Color Background  = Color.FromArgb(14, 15, 18);   // deepest: window chrome
-    public static readonly Color Panel       = Color.FromArgb(22, 24, 29);   // pane background
-    public static readonly Color PanelRaised = Color.FromArgb(30, 33, 39);   // buttons, inputs
-    public static readonly Color PanelSunken = Color.FromArgb(17, 19, 23);   // monitor, list, timeline
-    public static readonly Color Surface     = Color.FromArgb(26, 29, 35);   // card / section
-    public static readonly Color SurfaceHot  = Color.FromArgb(36, 40, 48);   // hover overlay
+    public static readonly Color Background  = Color.FromArgb(9, 11, 16);    // deepest: window chrome
+    public static readonly Color Panel       = Color.FromArgb(16, 19, 27);   // pane background
+    public static readonly Color PanelRaised = Color.FromArgb(27, 32, 43);   // buttons, inputs
+    public static readonly Color PanelSunken = Color.FromArgb(11, 14, 20);   // monitor, list, timeline
+    public static readonly Color Surface     = Color.FromArgb(22, 27, 37);   // card / section
+    public static readonly Color SurfaceHot  = Color.FromArgb(37, 47, 63);   // hover overlay
 
     // ------------------------------------------------------------------ borders / lines
-    public static readonly Color Border      = Color.FromArgb(42, 46, 56);
-    public static readonly Color BorderDim   = Color.FromArgb(32, 35, 43);
-    public static readonly Color GridLine    = Color.FromArgb(30, 33, 40);
-    public static readonly Color Separator   = Color.FromArgb(36, 39, 48);   // section divider
+    public static readonly Color Border      = Color.FromArgb(43, 54, 72);
+    public static readonly Color BorderDim   = Color.FromArgb(28, 35, 47);
+    public static readonly Color GridLine    = Color.FromArgb(24, 30, 41);
+    public static readonly Color Separator   = Color.FromArgb(30, 39, 53);   // section divider
 
     // ------------------------------------------------------------------ text
-    public static readonly Color Text        = Color.FromArgb(224, 229, 238);
-    public static readonly Color TextDim     = Color.FromArgb(148, 155, 168);
-    public static readonly Color TextFaint   = Color.FromArgb(130, 139, 154);
-    public static readonly Color TextHeading = Color.FromArgb(180, 188, 200); // panel section labels
+    public static readonly Color Text        = Color.FromArgb(235, 241, 248);
+    public static readonly Color TextDim     = Color.FromArgb(155, 166, 183);
+    public static readonly Color TextFaint   = Color.FromArgb(116, 130, 150);
+    public static readonly Color TextHeading = Color.FromArgb(194, 210, 228); // panel section labels
 
     // ------------------------------------------------------------------ accent / state
-    public static readonly Color Accent      = Color.FromArgb(72,  140, 226);
-    public static readonly Color AccentDim   = Color.FromArgb(40,  72,  118);
-    public static readonly Color AccentHot   = Color.FromArgb(92,  160, 244);
+    public static readonly Color Accent      = Color.FromArgb(103, 214, 255);
+    public static readonly Color AccentDim   = Color.FromArgb(37,  85, 116);
+    public static readonly Color AccentHot   = Color.FromArgb(160, 232, 255);
 
     // ------------------------------------------------------------------ clip colours
-    public static readonly Color ClipVideo    = Color.FromArgb(48,  84,  128);
-    public static readonly Color ClipVideoTop = Color.FromArgb(62,  104, 154);
-    public static readonly Color ClipVideoSel = Color.FromArgb(72,  122, 178);
-    public static readonly Color ClipAudio    = Color.FromArgb(42,  108, 88);
-    public static readonly Color ClipAudioTop = Color.FromArgb(54,  130, 106);
-    public static readonly Color ClipAudioSel = Color.FromArgb(60,  148, 120);
-    public static readonly Color Waveform = Color.FromArgb(170, 232, 196);
+    public static readonly Color ClipVideo    = Color.FromArgb(34,  83, 124);
+    public static readonly Color ClipVideoTop = Color.FromArgb(48,  119, 164);
+    public static readonly Color ClipVideoSel = Color.FromArgb(57,  142, 190);
+    public static readonly Color ClipAudio    = Color.FromArgb(32,  106, 103);
+    public static readonly Color ClipAudioTop = Color.FromArgb(48,  145, 137);
+    public static readonly Color ClipAudioSel = Color.FromArgb(65,  174, 157);
+    public static readonly Color Waveform = Color.FromArgb(163, 246, 225);
 
     // ------------------------------------------------------------------ status
-    public static readonly Color Playhead    = Color.FromArgb(232, 88,  88);
-    public static readonly Color PlayheadDim = Color.FromArgb(180, 60,  60);
+    public static readonly Color Playhead    = Color.FromArgb(255, 113, 107);
+    public static readonly Color PlayheadDim = Color.FromArgb(184, 69,  76);
     public static readonly Color Warning     = Color.FromArgb(226, 172, 84);
     public static readonly Color Error       = Color.FromArgb(228, 100, 100);
     public static readonly Color Ok          = Color.FromArgb(110, 196, 138);
@@ -176,13 +176,60 @@ public static class UiTheme
 /// <summary>Keeps disabled labels readable against the dark button surface.</summary>
 internal sealed class ThemedButton : Button
 {
+    private bool _hot;
+    private bool _pressed;
+
+    public ThemedButton()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        _hot = true;
+        Invalidate();
+        base.OnMouseEnter(e);
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        _hot = false;
+        _pressed = false;
+        Invalidate();
+        base.OnMouseLeave(e);
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Left) _pressed = true;
+        Invalidate();
+        base.OnMouseDown(e);
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        _pressed = false;
+        Invalidate();
+        base.OnMouseUp(e);
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
-        if (Enabled) { base.OnPaint(e); return; }
-        e.Graphics.Clear(UiTheme.Panel);
-        using var border = new Pen(UiTheme.BorderDim);
-        e.Graphics.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
-        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, UiTheme.TextFaint,
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        e.Graphics.Clear(Parent?.BackColor ?? UiTheme.Panel);
+
+        var rect = new RectangleF(0.5f, 0.5f, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
+        var fill = !Enabled ? UiTheme.Panel : _pressed ? UiTheme.AccentDim : _hot ? UiTheme.SurfaceHot : BackColor;
+        var stroke = !Enabled ? UiTheme.BorderDim : Focused ? UiTheme.AccentHot : UiTheme.Border;
+        using (var path = UiTheme.RoundedRect(rect, 6f))
+        using (var brush = new SolidBrush(fill))
+        using (var border = new Pen(stroke, Focused ? 1.4f : 1f))
+        {
+            e.Graphics.FillPath(brush, path);
+            e.Graphics.DrawPath(border, path);
+        }
+
+        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Enabled ? UiTheme.Text : UiTheme.TextFaint,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
     }
 }

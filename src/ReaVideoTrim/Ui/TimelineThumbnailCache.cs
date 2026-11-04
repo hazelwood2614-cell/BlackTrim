@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Drawing;
 using ReaVideoTrim.Timeline;
 
@@ -12,10 +11,9 @@ internal sealed class TimelineThumbnailCache : IDisposable
 {
     private readonly object _gate = new();
     private readonly Dictionary<ThumbnailKey, Bitmap> _frames = new();
-    private readonly ConcurrentDictionary<string, Lazy<MediaInfo?>> _probes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly MediaPipelineService _media = new();
     private readonly HashSet<ThumbnailKey> _pending = new();
     private readonly Queue<ThumbnailKey> _order = new();
-    private readonly SemaphoreSlim _workers = new(2, 2);
     private bool _disposed;
 
     private const int Capacity = 96;
@@ -47,84 +45,62 @@ internal sealed class TimelineThumbnailCache : IDisposable
             }
         }
 
-        _ = Task.Run(async () =>
-        {
-            Bitmap? frame = null;
-            try
-            {
-                await _workers.WaitAsync().ConfigureAwait(false);
-                try
-                {
-                    var info = GetInfo(asset.Path);
-                    if (info is not null)
-                    {
-                        frame = FrameSource.GrabFrame(
-                            info,
-                            TimelineMath.ToSeconds(key.SourceTimeUs),
-                            key.Width,
-                            key.Height);
-                    }
-                }
-                finally
-                {
-                    _workers.Release();
-                }
-
-                lock (_gate)
-                {
-                    _pending.Remove(key);
-                    if (_disposed)
-                    {
-                        frame?.Dispose();
-                        return;
-                    }
-
-                    if (frame is not null)
-                    {
-                        _frames[key] = frame;
-                        _order.Enqueue(key);
-                        while (_frames.Count > Capacity && _order.TryDequeue(out var oldest))
-                        {
-                            if (_frames.Remove(oldest, out var stale))
-                            {
-                                stale.Dispose();
-                            }
-                        }
-
-                        frame = null;
-                    }
-                }
-
-                ThumbnailReady?.Invoke();
-            }
-            catch
-            {
-                lock (_gate)
-                {
-                    _pending.Remove(key);
-                }
-            }
-            finally
-            {
-                frame?.Dispose();
-            }
-        });
+        _ = BuildAsync(asset, key);
     }
 
-    private MediaInfo? GetInfo(string path)
+    private async Task BuildAsync(MediaAsset asset, ThumbnailKey key)
     {
-        var probe = _probes.GetOrAdd(path, value => new Lazy<MediaInfo?>(() =>
+        Bitmap? frame = null;
+        try
         {
-            try
+            var info = await _media.ProbeAsync(asset.Path).ConfigureAwait(false);
+            if (info is not null)
             {
-                return File.Exists(value) ? MediaProbe.Inspect(value) : null;
+                frame = await _media.GenerateThumbnailAsync(
+                    info,
+                    key.SourceTimeUs,
+                    key.Width,
+                    key.Height).ConfigureAwait(false);
             }
-            catch
+
+            lock (_gate)
             {
-                return null;
+                _pending.Remove(key);
+                if (_disposed)
+                {
+                    frame?.Dispose();
+                    return;
+                }
+
+                if (frame is not null)
+                {
+                    _frames[key] = frame;
+                    _order.Enqueue(key);
+                    while (_frames.Count > Capacity && _order.TryDequeue(out var oldest))
+                    {
+                        if (_frames.Remove(oldest, out var stale))
+                        {
+                            stale.Dispose();
+                        }
+                    }
+
+                    frame = null;
+                }
             }
-        }, LazyThreadSafetyMode.ExecutionAndPublication));
-        return probe.Value;
+
+            ThumbnailReady?.Invoke();
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                _pending.Remove(key);
+            }
+        }
+        finally
+        {
+            frame?.Dispose();
+        }
     }
 
     private static ThumbnailKey MakeKey(MediaAsset asset, long sourceTimeUs, int width, int height)
@@ -157,7 +133,7 @@ internal sealed class TimelineThumbnailCache : IDisposable
             _pending.Clear();
         }
 
-        _workers.Dispose();
+        _media.Dispose();
     }
 
     private readonly record struct ThumbnailKey(string AssetId, long SourceTimeUs, int Width, int Height);

@@ -25,10 +25,13 @@ public sealed class TimelineCanvas : Control
     private readonly TimelineSession _session;
     private readonly TimelineThumbnailCache _thumbnailCache = new();
     private readonly TimelineWaveformCache _waveformCache = new();
+    private TimelineClip? _clipboardClip;
+    private ContextMenuStrip? _timelineContextMenu;
 
     private double _pixelsPerSecond = 90;
     private long _scrollUs;
     private long _playheadUs;
+    private int _verticalScrollOffset;
     private string? _selectedClipId;
     private string _selectedTrackId;
 
@@ -144,6 +147,7 @@ public sealed class TimelineCanvas : Control
         }
 
         _playheadUs = Math.Min(_playheadUs, Math.Max(0, Project.DurationUs));
+        _verticalScrollOffset = Math.Clamp(_verticalScrollOffset, 0, MaxVerticalScroll);
         Invalidate();
     }
 
@@ -159,6 +163,15 @@ public sealed class TimelineCanvas : Control
 
     /// <summary>The furthest the view can scroll: the end of the sequence at the right edge.</summary>
     public long MaxScrollUs => Math.Max(0, Project.DurationUs - ViewportUs);
+
+    /// <summary>Total painted height needed for the current set of tracks.</summary>
+    public int ContentHeight => RulerHeight + 8 + Project.Tracks.Count * (TrackHeight + TrackSpacing);
+
+    /// <summary>Current vertical scroll position in device pixels.</summary>
+    public int VerticalScrollOffset => _verticalScrollOffset;
+
+    /// <summary>Furthest the track stack can scroll below the fixed ruler.</summary>
+    public int MaxVerticalScroll => Math.Max(0, ContentHeight - Height);
 
     /// <summary>Fits the whole sequence (plus a second of headroom) into the visible width.</summary>
     public void FitToView()
@@ -198,6 +211,20 @@ public sealed class TimelineCanvas : Control
         }
 
         _scrollUs = clamped;
+        Invalidate();
+        ViewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Scrolls the track stack while keeping the time ruler pinned to the top.</summary>
+    public void SetVerticalScroll(int pixels)
+    {
+        var clamped = Math.Clamp(pixels, 0, MaxVerticalScroll);
+        if (clamped == _verticalScrollOffset)
+        {
+            return;
+        }
+
+        _verticalScrollOffset = clamped;
         Invalidate();
         ViewChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -290,7 +317,7 @@ public sealed class TimelineCanvas : Control
     {
         var rows = new List<(Track, Rectangle)>();
         var ordered = Project.Tracks.OrderByDescending(t => t.Index).ToList();
-        var y = RulerHeight + 4;
+        var y = RulerHeight + 4 - _verticalScrollOffset;
         foreach (var track in ordered)
         {
             rows.Add((track, new Rectangle(0, y, Width, TrackHeight)));
@@ -585,6 +612,8 @@ public sealed class TimelineCanvas : Control
     {
         if (disposing)
         {
+            _timelineContextMenu?.Dispose();
+            _timelineContextMenu = null;
             _thumbnailCache.ThumbnailReady -= OnThumbnailReady;
             _thumbnailCache.Dispose();
             _waveformCache.WaveformReady -= OnThumbnailReady;
@@ -793,6 +822,13 @@ public sealed class TimelineCanvas : Control
         _dragMoved = false;
         _snapHint = null;
 
+        if (e.Button == MouseButtons.Right)
+        {
+            _mode = DragMode.None;
+            ShowTimelineContextMenu(e.Location);
+            return;
+        }
+
         if (e.Button != MouseButtons.Left)
         {
             return;
@@ -999,17 +1035,22 @@ public sealed class TimelineCanvas : Control
     {
         base.OnMouseWheel(e);
 
-        // Any manual zoom or pan means the user is driving the view from now on.
-        AutoFit = false;
-
-        // Ctrl+wheel zooms around the pointer, a plain wheel scrolls horizontally (which is what a
-        // timeline wants), and Shift accelerates that scroll for long sequences.
+        // Ctrl+wheel zooms around the pointer. When added tracks extend below the viewport, the plain
+        // wheel moves through those rows; Shift keeps the existing horizontal timeline pan.
         if (ModifierKeys.HasFlag(Keys.Control))
         {
+            AutoFit = false;
             ZoomBy(Math.Pow(1.25, e.Delta / 120.0), TimeAtX(e.X), e.X);
             return;
         }
 
+        if (!ModifierKeys.HasFlag(Keys.Shift) && MaxVerticalScroll > 0)
+        {
+            SetVerticalScroll(_verticalScrollOffset - e.Delta / 2);
+            return;
+        }
+
+        AutoFit = false;
         var deltaUs = (long)(-e.Delta / 3.0 / _pixelsPerSecond * TimelineMath.MicrosecondsPerSecond);
         if (ModifierKeys.HasFlag(Keys.Shift))
         {
@@ -1046,6 +1087,188 @@ public sealed class TimelineCanvas : Control
         }
 
         return best is null ? null : (best, bestRect);
+    }
+
+    private (Track? Track, TimelineClip? Clip) HitTest(Point point)
+    {
+        foreach (var (track, row) in TrackRows())
+        {
+            if (point.Y < row.Y || point.Y > row.Bottom)
+            {
+                continue;
+            }
+
+            return point.X >= GutterWidth
+                ? (track, HitClip(track, row, point)?.Clip)
+                : (track, null);
+        }
+
+        return (null, null);
+    }
+
+    /// <summary>
+    /// Builds the timeline menu from the same hit test used by pointer editing. Only operations that
+    /// have a real TimelineEditor implementation are offered; unsupported future features are not
+    /// represented by dead controls.
+    /// </summary>
+    private void ShowTimelineContextMenu(Point location)
+    {
+        _timelineContextMenu?.Dispose();
+        _timelineContextMenu = null;
+
+        var hit = HitTest(location);
+        var track = hit.Track;
+        var clip = hit.Clip;
+        if (clip is not null)
+        {
+            SelectClip(clip.Id);
+            if (track is not null)
+            {
+                SelectTrack(track.Id);
+            }
+        }
+        else if (track is not null)
+        {
+            SelectClip(null);
+            SelectTrack(track.Id);
+        }
+
+        var menu = new ContextMenuStrip
+        {
+            BackColor = UiTheme.PanelRaised,
+            ForeColor = UiTheme.Text,
+            Font = UiTheme.Body(9f),
+            ShowImageMargin = false,
+            ShowCheckMargin = false,
+        };
+        _timelineContextMenu = menu;
+
+        ToolStripMenuItem AddItem(string text, bool enabled, EventHandler? action = null)
+        {
+            var item = new ToolStripMenuItem(text)
+            {
+                Enabled = enabled,
+                ForeColor = enabled ? UiTheme.Text : UiTheme.TextFaint,
+            };
+            if (action is not null)
+            {
+                item.Click += action;
+            }
+
+            menu.Items.Add(item);
+            return item;
+        }
+
+        void AddSection(string title)
+        {
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new ToolStripSeparator());
+            }
+
+            menu.Items.Add(new ToolStripMenuItem(title)
+            {
+                Enabled = false,
+                ForeColor = UiTheme.TextHeading,
+                Font = UiTheme.Body(8f, FontStyle.Bold),
+            });
+        }
+
+        var hasClip = clip is not null;
+        var trackId = track?.Id ?? _selectedTrackId;
+        var playheadInside = clip is not null &&
+            _playheadUs > clip.TimelineStartUs && _playheadUs < clip.TimelineEndUs;
+
+        AddSection("Editing");
+        AddItem("Cut", hasClip, (_, _) =>
+        {
+            if (clip is null) return;
+            _clipboardClip = clip.Copy();
+            ApplyEdit("Cut clip", p => TimelineEditor.DeleteClip(p, clip.Id));
+        });
+        AddItem("Copy", hasClip, (_, _) =>
+        {
+            if (clip is null) return;
+            _clipboardClip = clip.Copy();
+            StatusMessage?.Invoke("clip copied");
+        });
+        var pasteTrack = Project.FindTrack(trackId) ?? Project.Tracks.FirstOrDefault();
+        var canPaste = _clipboardClip is not null && pasteTrack is not null &&
+            Project.FindTrack(_clipboardClip.TrackId)?.KindValue == pasteTrack.KindValue;
+        AddItem("Paste at playhead", canPaste, (_, _) =>
+        {
+            if (_clipboardClip is null || pasteTrack is null) return;
+            var pasted = _clipboardClip with
+            {
+                Id = "clip-" + Guid.NewGuid().ToString("N")[..8],
+                TrackId = pasteTrack.Id,
+                TimelineStartUs = _playheadUs,
+            };
+            ApplyEdit("Paste clip", p => TimelineEditor.AddClip(p, pasted));
+            if (Project.FindClip(pasted.Id) is not null)
+            {
+                SelectClip(pasted.Id);
+            }
+        });
+        AddItem("Duplicate", hasClip, (_, _) =>
+        {
+            if (clip is null) return;
+            var duplicate = clip with
+            {
+                Id = "clip-" + Guid.NewGuid().ToString("N")[..8],
+                TimelineStartUs = clip.TimelineEndUs,
+            };
+            ApplyEdit("Duplicate clip", p => TimelineEditor.AddClip(p, duplicate));
+            if (Project.FindClip(duplicate.Id) is not null)
+            {
+                SelectClip(duplicate.Id);
+            }
+        });
+        AddItem("Delete", hasClip, (_, _) =>
+        {
+            if (clip is null) return;
+            ApplyEdit("Delete clip", p => TimelineEditor.DeleteClip(p, clip.Id));
+            SelectClip(null);
+        });
+        AddItem("Ripple delete", hasClip, (_, _) =>
+        {
+            if (clip is null) return;
+            ApplyEdit("Ripple delete", p => TimelineEditor.RippleDeleteClip(p, clip.Id));
+            SelectClip(null);
+        });
+
+        AddSection("Timeline controls");
+        AddItem("Split at playhead", playheadInside, (_, _) =>
+        {
+            if (clip is null) return;
+            var result = _session.Apply("Split clip", p => TimelineEditor.SplitClip(p, clip.Id, _playheadUs));
+            if (!result.Ok)
+            {
+                StatusMessage?.Invoke(result.Error?.Message ?? "split refused");
+                return;
+            }
+
+            RefreshState();
+            SelectClip(result.CreatedClipId ?? clip.Id);
+            EditApplied?.Invoke("Split clip");
+        });
+        AddItem("Trim start to playhead", playheadInside, (_, _) =>
+        {
+            if (clip is null) return;
+            var targetIn = clip.SourceInUs + (_playheadUs - clip.TimelineStartUs);
+            ApplyEdit("Trim clip start", p => TimelineEditor.TrimClipStart(p, clip.Id, targetIn));
+        });
+        AddItem("Trim end to playhead", playheadInside, (_, _) =>
+        {
+            if (clip is null) return;
+            var targetOut = clip.SourceInUs + (_playheadUs - clip.TimelineStartUs);
+            ApplyEdit("Trim clip end", p => TimelineEditor.TrimClipEnd(p, clip.Id, targetOut));
+        });
+
+        // Speed, transitions, filters, templates and audio detachment are intentionally absent:
+        // this project has no corresponding model operations yet, and a disabled-looking control
+        // would falsely imply that the action is supported.
+        menu.Show(this, location);
     }
 
     private (long Us, bool Snapped, SnapCandidate? Target) SnapStart(long startUs, long durationUs, string trackId)

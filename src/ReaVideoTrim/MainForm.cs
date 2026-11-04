@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using ReaVideoTrim.Timeline;
+using ReaVideoTrim.Ui;
 
 namespace ReaVideoTrim;
 
@@ -11,9 +12,9 @@ namespace ReaVideoTrim;
 /// </summary>
 public sealed class MainForm : Form
 {
-    private readonly Button _btnImport = new() { Text = "Import Video...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
-    private readonly Button _btnPreviewProject = new() { Text = "Project preview...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
-    private readonly Button _btnWorkspace = new() { Text = "Editing workspace...", AutoSize = true, Padding = new Padding(10, 6, 10, 6) };
+    private readonly Button _btnImport = UiTheme.ToolButton("Import video", "Import a video for a quick trim", 112);
+    private readonly Button _btnPreviewProject = UiTheme.ToolButton("Project preview", "Preview an existing .reatl project", 128);
+    private readonly Button _btnWorkspace = UiTheme.ToolButton("Create project", "Open a new editing workspace", 128);
     private readonly Button _btnPlay = new() { Text = "Play", AutoSize = true, Padding = new Padding(10, 6, 10, 6), Enabled = false };
     private readonly Label _lblSource = new() { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Text = "No video imported yet.", AutoEllipsis = true };
     private readonly Label _lblPosition = new() { AutoSize = false, Width = 190, TextAlign = ContentAlignment.MiddleLeft, Text = "position: --" };
@@ -29,6 +30,7 @@ public sealed class MainForm : Form
     private readonly Button _btnCancel = new() { Text = "Cancel", AutoSize = true, Enabled = false };
     private readonly ProgressBar _progress = new() { Width = 320, Height = 18 };
     private readonly Label _lblStatus = new() { AutoSize = false, Width = 340, TextAlign = ContentAlignment.MiddleLeft, Text = "idle" };
+    private readonly Label _lblHomeStatus = new();
     private readonly TextBox _log = new()
     {
         Multiline = true,
@@ -90,59 +92,334 @@ public sealed class MainForm : Form
 
     private void BuildLayout()
     {
-        var root = new TableLayoutPanel
+        Text = "REA Video Trim — Home";
+        BackColor = UiTheme.Background;
+        ForeColor = UiTheme.Text;
+        Font = UiTheme.Body(9f);
+        MinimumSize = new Size(1120, 700);
+        Size = new Size(1460, 860);
+        StartPosition = FormStartPosition.CenterScreen;
+        DoubleBuffered = true;
+
+        Controls.Add(BuildHomeContent());
+        Controls.Add(BuildHomeRail());
+    }
+
+    private Control BuildHomeRail()
+    {
+        var rail = new Panel
+        {
+            Dock = DockStyle.Left,
+            Width = 232,
+            BackColor = UiTheme.PanelSunken,
+            Padding = new Padding(18, 20, 16, 18),
+        };
+
+        var stack = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 6,
-            Padding = new Padding(10),
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = UiTheme.PanelSunken,
         };
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
-        toolbar.Controls.Add(_btnImport);
-        toolbar.Controls.Add(_btnPreviewProject);
-        toolbar.Controls.Add(_btnWorkspace);
-        toolbar.Controls.Add(_btnPlay);
-        _lblSource.Width = 380;
-        toolbar.Controls.Add(_lblSource);
-        toolbar.Controls.Add(_lblPosition);
+        var brand = new Label
+        {
+            Text = "REA / STUDIO",
+            AutoSize = false,
+            Width = 190,
+            Height = 32,
+            ForeColor = UiTheme.Accent,
+            Font = UiTheme.Body(15f, FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleLeft,
+        };
+        stack.Controls.Add(brand);
+        stack.Controls.Add(new Label
+        {
+            Text = "LOCAL VIDEO WORKSPACE",
+            AutoSize = false,
+            Width = 190,
+            Height = 20,
+            ForeColor = UiTheme.TextFaint,
+            Font = UiTheme.Body(7.5f, FontStyle.Bold),
+        });
 
-        root.Controls.Add(toolbar, 0, 0);
-        root.Controls.Add(_preview, 0, 1);
-        root.Controls.Add(_strip, 0, 2);
+        var profile = new Panel
+        {
+            Width = 198,
+            Height = 78,
+            BackColor = UiTheme.Surface,
+            Padding = new Padding(12, 10, 12, 8),
+            Margin = new Padding(0, 12, 0, 14),
+        };
+        profile.Controls.Add(new Label
+        {
+            Text = "Offline workspace",
+            AutoSize = false,
+            Dock = DockStyle.Top,
+            Height = 24,
+            ForeColor = UiTheme.Text,
+            Font = UiTheme.Body(10f, FontStyle.Bold),
+        });
+        profile.Controls.Add(new Label
+        {
+            Text = "Projects stay on this PC",
+            AutoSize = false,
+            Dock = DockStyle.Fill,
+            ForeColor = UiTheme.TextDim,
+            Font = UiTheme.Body(8.5f),
+        });
+        stack.Controls.Add(profile);
 
-        var trim = new GroupBox { Text = "Trim", Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(10) };
-        var trimRow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true };
-        trimRow.Controls.Add(new Label { Text = "Start (s):", AutoSize = true, Padding = new Padding(0, 6, 0, 0) });
-        trimRow.Controls.Add(_numStart);
-        trimRow.Controls.Add(_btnSetStart);
-        trimRow.Controls.Add(new Label { Text = "  End (s):", AutoSize = true, Padding = new Padding(0, 6, 0, 0) });
-        trimRow.Controls.Add(_numEnd);
-        trimRow.Controls.Add(_btnSetEnd);
-        trimRow.Controls.Add(_btnFullClip);
-        trimRow.Controls.Add(_lblSelection);
-        trim.Controls.Add(trimRow);
-        root.Controls.Add(trim, 0, 3);
+        stack.Controls.Add(RailLabel("START"));
+        stack.Controls.Add(RailButton("⌂  Home", "Show the home dashboard", () => SetHomeStatus("Ready to create or open a project.")));
+        stack.Controls.Add(RailButton("＋  New project", "Open a new editing workspace", () => _btnWorkspace.PerformClick()));
+        stack.Controls.Add(RailButton("□  Open project", "Open an existing .reatl project", OpenProjectInWorkspace));
 
-        var exportRow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
-        exportRow.Controls.Add(_btnExport);
-        exportRow.Controls.Add(_btnCancel);
-        exportRow.Controls.Add(_progress);
-        exportRow.Controls.Add(_lblStatus);
-        root.Controls.Add(exportRow, 0, 4);
+        stack.Controls.Add(RailLabel("MEDIA"));
+        stack.Controls.Add(RailButton("＋  Import video", "Import a video for a quick trim", () => _btnImport.PerformClick()));
+        stack.Controls.Add(RailButton("▣  Project preview", "Preview an existing project", () => _btnPreviewProject.PerformClick()));
 
-        var logBox = new GroupBox { Text = "Log and errors", Dock = DockStyle.Fill };
-        logBox.Controls.Add(_log);
-        root.Controls.Add(logBox, 0, 5);
+        var footer = new Label
+        {
+            Text = "PRIVATE BY DEFAULT\nNo cloud account required",
+            AutoSize = false,
+            Width = 198,
+            Height = 44,
+            ForeColor = UiTheme.TextFaint,
+            Font = UiTheme.Body(8f),
+            Margin = new Padding(0, 22, 0, 0),
+        };
+        stack.Controls.Add(footer);
+        rail.Controls.Add(stack);
+        return rail;
+    }
 
-        Controls.Add(root);
+    private static Label RailLabel(string text) => new()
+    {
+        Text = text,
+        AutoSize = false,
+        Width = 198,
+        Height = 24,
+        ForeColor = UiTheme.TextFaint,
+        Font = UiTheme.Body(7.5f, FontStyle.Bold),
+        Margin = new Padding(0, 8, 0, 2),
+    };
+
+    private static Button RailButton(string text, string tooltip, Action action)
+    {
+        var button = UiTheme.ToolButton(text, tooltip, 198);
+        button.TextAlign = ContentAlignment.MiddleLeft;
+        button.Padding = new Padding(12, 0, 8, 0);
+        button.Margin = new Padding(0, 0, 0, 6);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private Control BuildHomeContent()
+    {
+        var scroll = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = UiTheme.Background,
+            Padding = new Padding(34, 28, 34, 28),
+        };
+        var stack = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = UiTheme.Background,
+        };
+        stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        stack.Controls.Add(BuildCreateHero(), 0, 0);
+        stack.Controls.Add(HomeSectionLabel("QUICK START"), 0, 1);
+
+        var cards = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 212,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = UiTheme.Background,
+            Padding = new Padding(0, 0, 0, 10),
+            Margin = new Padding(0, 0, 0, 20),
+        };
+        cards.Controls.Add(HomeCard("＋", "Import video", "Bring a clip into a quick trim session.", UiTheme.ClipVideoTop, () => _btnImport.PerformClick()));
+        cards.Controls.Add(HomeCard("□", "Open project", "Continue editing a saved .reatl project.", UiTheme.Accent, OpenProjectInWorkspace));
+        cards.Controls.Add(HomeCard("▣", "Preview project", "Review a finished sequence before export.", UiTheme.ClipAudioTop, () => _btnPreviewProject.PerformClick()));
+        cards.Controls.Add(HomeCard("↗", "Editing workspace", "Open the full multitrack editor.", UiTheme.Playhead, () => _btnWorkspace.PerformClick()));
+        stack.Controls.Add(cards, 0, 2);
+
+        stack.Controls.Add(HomeSectionLabel("YOUR PROJECTS"), 0, 3);
+        stack.Controls.Add(BuildProjectsPanel(), 0, 4);
+        _lblHomeStatus.AutoSize = false;
+        _lblHomeStatus.Height = 28;
+        _lblHomeStatus.Dock = DockStyle.Top;
+        _lblHomeStatus.ForeColor = UiTheme.TextDim;
+        _lblHomeStatus.Font = UiTheme.Body(9f);
+        _lblHomeStatus.Text = "Ready to create or open a project.";
+        _lblHomeStatus.Margin = new Padding(0, 12, 0, 0);
+        stack.Controls.Add(_lblHomeStatus, 0, 5);
+
+        scroll.Resize += (_, _) => stack.Width = Math.Max(400, scroll.ClientSize.Width - scroll.Padding.Horizontal);
+        scroll.Controls.Add(stack);
+        return scroll;
+    }
+
+    private Control BuildCreateHero()
+    {
+        var hero = new Panel
+        {
+            Height = 160,
+            Dock = DockStyle.Top,
+            BackColor = Color.FromArgb(42, 162, 191),
+            Padding = new Padding(28, 22, 28, 22),
+            Margin = new Padding(0, 0, 0, 24),
+        };
+        var eyebrow = new Label
+        {
+            Text = "CREATE PROJECT",
+            AutoSize = false,
+            Location = new Point(28, 18),
+            Size = new Size(420, 22),
+            Height = 22,
+            ForeColor = Color.FromArgb(4, 35, 45),
+            Font = UiTheme.Body(8f, FontStyle.Bold),
+        };
+        var title = new Label
+        {
+            Text = "Start with a clean editing canvas",
+            AutoSize = false,
+            Location = new Point(28, 40),
+            Size = new Size(620, 42),
+            ForeColor = Color.FromArgb(5, 20, 26),
+            Font = UiTheme.Body(19f, FontStyle.Bold),
+        };
+        var subtitle = new Label
+        {
+            Text = "Import footage, arrange tracks, and shape the story in one focused workspace.",
+            AutoSize = false,
+            Location = new Point(28, 84),
+            Size = new Size(680, 28),
+            ForeColor = Color.FromArgb(6, 45, 54),
+            Font = UiTheme.Body(9.5f),
+        };
+        _btnWorkspace.AutoSize = false;
+        _btnWorkspace.Size = new Size(154, 32);
+        _btnWorkspace.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _btnWorkspace.Location = new Point(hero.ClientSize.Width - _btnWorkspace.Width - 28, 94);
+        hero.Resize += (_, _) => _btnWorkspace.Location = new Point(hero.ClientSize.Width - _btnWorkspace.Width - 28, 94);
+        hero.Controls.Add(eyebrow);
+        hero.Controls.Add(title);
+        hero.Controls.Add(subtitle);
+        hero.Controls.Add(_btnWorkspace);
+        return hero;
+    }
+
+    private static Label HomeSectionLabel(string text) => new()
+    {
+        Text = text,
+        AutoSize = false,
+        Height = 28,
+        Dock = DockStyle.Top,
+        ForeColor = UiTheme.TextHeading,
+        Font = UiTheme.Body(9f, FontStyle.Bold),
+        Margin = new Padding(0, 0, 0, 8),
+    };
+
+    private static Panel HomeCard(string icon, string title, string description, Color accent, Action action)
+    {
+        var card = new Panel
+        {
+            Width = 218,
+            Height = 190,
+            BackColor = UiTheme.Panel,
+            Margin = new Padding(0, 0, 12, 0),
+        };
+        var iconLabel = new Label
+        {
+            Text = icon,
+            AutoSize = false,
+            Width = 34,
+            Height = 30,
+            BackColor = UiTheme.Surface,
+            ForeColor = accent,
+            Font = UiTheme.Body(16f, FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(14, 12),
+            Size = new Size(190, 32),
+        };
+        var titleLabel = new Label
+        {
+            Text = title,
+            AutoSize = false,
+            Location = new Point(14, 50),
+            Size = new Size(190, 28),
+            ForeColor = UiTheme.Text,
+            Font = UiTheme.Body(10.5f, FontStyle.Bold),
+        };
+        var descriptionLabel = new Label
+        {
+            Text = description,
+            AutoSize = false,
+            Location = new Point(14, 82),
+            Size = new Size(190, 94),
+            ForeColor = UiTheme.TextDim,
+            Font = UiTheme.Body(9.5f),
+            AutoEllipsis = false,
+        };
+        card.Controls.Add(iconLabel);
+        card.Controls.Add(titleLabel);
+        card.Controls.Add(descriptionLabel);
+        card.Click += (_, _) => action();
+        iconLabel.Click += (_, _) => action();
+        titleLabel.Click += (_, _) => action();
+        descriptionLabel.Click += (_, _) => action();
+        return card;
+    }
+
+    private Control BuildProjectsPanel()
+    {
+        var panel = new Panel
+        {
+            Height = 178,
+            Dock = DockStyle.Top,
+            BackColor = UiTheme.PanelSunken,
+            Padding = new Padding(24, 20, 24, 20),
+            Margin = new Padding(0, 0, 0, 8),
+        };
+        var title = new Label
+        {
+            Text = "No recent projects",
+            AutoSize = false,
+            Location = new Point(24, 18),
+            Size = new Size(500, 32),
+            ForeColor = UiTheme.Text,
+            Font = UiTheme.Body(13f, FontStyle.Bold),
+        };
+        var description = new Label
+        {
+            Text = "Open a .reatl project to continue where you left off. Your project files remain local.",
+            AutoSize = false,
+            Location = new Point(24, 54),
+            Size = new Size(720, 32),
+            ForeColor = UiTheme.TextDim,
+            Font = UiTheme.Body(9f),
+        };
+        var open = UiTheme.ToolButton("Open project", "Open an existing .reatl project", 116);
+        open.Click += (_, _) => OpenProjectInWorkspace();
+        open.AutoSize = false;
+        open.Size = new Size(132, 30);
+        open.Location = new Point(24, 104);
+        panel.Controls.Add(title);
+        panel.Controls.Add(description);
+        panel.Controls.Add(open);
+        return panel;
     }
 
     private void ImportVideo()
@@ -551,6 +828,29 @@ public sealed class MainForm : Form
 
         using var preview = new ProjectPreviewForm(load.Project, load.Path);
         preview.ShowDialog(this);
+    }
+
+    private void OpenProjectInWorkspace()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Open a project",
+            Filter = "REA timeline projects|*.reatl|All files (*.*)|*.*",
+            CheckFileExists = true,
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        using var workspace = new ReaVideoTrim.Ui.WorkspaceForm(dialog.FileName, Array.Empty<string>());
+        workspace.ShowDialog(this);
+    }
+
+    private void SetHomeStatus(string message)
+    {
+        _lblHomeStatus.Text = message;
     }
 
     /// <summary>
