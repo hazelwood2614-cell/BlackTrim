@@ -770,6 +770,15 @@ internal static class TimelineSelfTest
 
         var none = SnapEngine.Snap(centre, Array.Empty<SnapCandidate>(), 100.0);
         t.Assert("no candidates means no snap", !none.Snapped && none.Us == centre, "free position", none.Describe());
+
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("scrub-v", "t1", "a1", 1_000_000, 0, 1_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("scrub-a", "t2", "a2", 3_000_000, 0, 1_000_000)));
+        var scrub = SnapEngine.CollectForScrub(project);
+        t.Assert("scrub candidates include clip edges on every track",
+            scrub.Any(c => c.ClipId == "scrub-v" && c.Kind == SnapTargetKind.ClipStart)
+            && scrub.Any(c => c.ClipId == "scrub-a" && c.Kind == SnapTargetKind.ClipEnd),
+            "both track edges", string.Join(", ", scrub.Select(c => c.Describe())));
     }
 
     private static void ZoomAndConversion(Ctx t)

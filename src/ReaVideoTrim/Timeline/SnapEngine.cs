@@ -84,6 +84,35 @@ public static class SnapEngine
     }
 
     /// <summary>
+    /// Collects visible timeline landmarks for a playhead scrub. Unlike a clip drag, a scrub has no
+    /// owning track, so every clip edge is relevant. The current playhead is deliberately excluded:
+    /// including it would make the playhead latch to its old position while the user drags away.
+    /// </summary>
+    public static List<SnapCandidate> CollectForScrub(ProjectFile project)
+    {
+        var candidates = new List<SnapCandidate>
+        {
+            new(0, SnapTargetKind.SequenceStart),
+        };
+
+        if (project.DurationUs > 0)
+        {
+            candidates.Add(new SnapCandidate(project.DurationUs, SnapTargetKind.SequenceEnd));
+        }
+
+        foreach (var track in project.Tracks)
+        {
+            foreach (var clip in track.Clips)
+            {
+                candidates.Add(new SnapCandidate(clip.TimelineStartUs, SnapTargetKind.ClipStart, clip.Id, track.Index));
+                candidates.Add(new SnapCandidate(clip.TimelineEndUs, SnapTargetKind.ClipEnd, clip.Id, track.Index));
+            }
+        }
+
+        return candidates;
+    }
+
+    /// <summary>
     /// Snaps <paramref name="valueUs"/> to the nearest candidate within the pixel tolerance.
     /// Ordering when several targets are in range: smaller pixel distance, then smaller microsecond
     /// distance, then the lower timeline position, then kind priority (playhead, clip start, clip

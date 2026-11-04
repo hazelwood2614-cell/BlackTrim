@@ -38,6 +38,7 @@ public sealed class TimelineCanvas : Control
     private DragMode _mode = DragMode.None;
     private string? _dragClipId;
     private string _dragTrackId = string.Empty;
+    private long _dragOriginStartUs;
     private long _dragStartUs;
     private long _dragInUs;
     private long _dragDurationUs;
@@ -45,6 +46,7 @@ public sealed class TimelineCanvas : Control
     private Point _dragOrigin;
     private bool _dragMoved;
     private string? _snapHint;
+    private SnapCandidate? _snapGuideTarget;
 
     public TimelineCanvas(TimelineSession session)
     {
@@ -356,6 +358,7 @@ public sealed class TimelineCanvas : Control
         DrawClips(g, rows);
         DrawRuler(g);
         DrawGutter(g, rows);
+        DrawSnapGuide(g, rows);
         DrawPlayhead(g, rows);
         DrawEmptyHint(g, rows);
 
@@ -792,6 +795,27 @@ public sealed class TimelineCanvas : Control
         g.DrawPolygon(headBorder, marker);
     }
 
+    /// <summary>Shows the target currently attracting a drag without replacing the playhead itself.</summary>
+    private void DrawSnapGuide(Graphics g, List<(Track Track, Rectangle Row)> rows)
+    {
+        if (_snapGuideTarget is null)
+        {
+            return;
+        }
+
+        var x = XForTime(_snapGuideTarget.Us);
+        if (x < GutterWidth || x > Width)
+        {
+            return;
+        }
+
+        var bottom = rows.Count > 0 ? rows[^1].Row.Bottom : Height;
+        using var line = new Pen(UiTheme.AccentHot, 1.5f) { DashStyle = DashStyle.Dash };
+        g.DrawLine(line, x, 0, x, Math.Max(RulerHeight, bottom));
+        using var marker = new SolidBrush(UiTheme.AccentHot);
+        g.FillEllipse(marker, x - 3, RulerHeight - 3, 6, 6);
+    }
+
     private void DrawEmptyHint(Graphics g, List<(Track Track, Rectangle Row)> rows)
     {
         if (Project.AllClips.Any())
@@ -820,7 +844,7 @@ public sealed class TimelineCanvas : Control
         Focus();
         _dragOrigin = e.Location;
         _dragMoved = false;
-        _snapHint = null;
+        ClearSnapFeedback();
 
         if (e.Button == MouseButtons.Right)
         {
@@ -884,6 +908,7 @@ public sealed class TimelineCanvas : Control
             var (clip, rect) = hit.Value;
             _dragClipId = clip.Id;
             _dragTrackId = track.Id;
+            _dragOriginStartUs = clip.TimelineStartUs;
             _dragStartUs = clip.TimelineStartUs;
             _dragSourceInUs = clip.SourceInUs;
             _dragInUs = clip.SourceInUs;
@@ -929,7 +954,7 @@ public sealed class TimelineCanvas : Control
             case DragMode.Move when _dragClipId is not null:
             {
                 var deltaUs = TimelineMath.PixelsToMicroseconds(e.X - _dragOrigin.X, _pixelsPerSecond, 0);
-                var proposed = Math.Max(0, _dragStartUs + deltaUs);
+                var proposed = Math.Max(0, _dragOriginStartUs + deltaUs);
                 var row = TrackRows().FirstOrDefault(r => e.Y >= r.Row.Y && e.Y <= r.Row.Bottom);
                 if (row.Track is not null && row.Track.KindValue == Project.FindTrack(_dragTrackId)?.KindValue)
                 {
@@ -938,7 +963,7 @@ public sealed class TimelineCanvas : Control
 
                 var snapped = SnapStart(proposed, _dragDurationUs, _dragTrackId);
                 _dragStartUs = snapped.Us;
-                _snapHint = snapped.Snapped ? "snap: " + snapped.Target?.Describe() : null;
+                SetSnapFeedback(snapped.Target);
                 Invalidate();
                 break;
             }
@@ -955,12 +980,15 @@ public sealed class TimelineCanvas : Control
                 var minimum = clip.SourceInUs - Math.Min(clip.SourceInUs, clip.TimelineStartUs);
                 var maximum = clip.SourceInUs + clip.SourceDurationUs - 1;
                 var proposedIn = Math.Clamp(_dragSourceInUs + deltaUs, minimum, maximum);
-                var snappedIn = SnapPoint(proposedIn, _dragTrackId, _dragClipId);
+                var proposedStart = clip.TimelineStartUs + (proposedIn - _dragSourceInUs);
+                var snapped = SnapPoint(proposedStart, _dragTrackId, _dragClipId);
+                var snappedIn = Math.Clamp(_dragSourceInUs + (snapped.Us - clip.TimelineStartUs), minimum, maximum);
                 var delta = snappedIn - _dragSourceInUs;
                 _dragInUs = snappedIn;
                 _dragStartUs = clip.TimelineStartUs + delta;
                 _dragDurationUs = clip.SourceDurationUs - delta;
-                _snapHint = snappedIn != proposedIn ? "snap: trim in" : null;
+                SetSnapFeedback(snappedIn == _dragSourceInUs + (snapped.Us - clip.TimelineStartUs)
+                    ? snapped.Target : null, "trim in");
                 Invalidate();
                 break;
             }
@@ -976,10 +1004,14 @@ public sealed class TimelineCanvas : Control
                 }
 
                 var proposedOut = Math.Clamp(clip.SourceOutUs + deltaUs, clip.SourceInUs + 1, asset.DurationUs);
-                var snappedOut = SnapPoint(proposedOut, _dragTrackId, _dragClipId);
+                var proposedEnd = clip.TimelineStartUs + (proposedOut - clip.SourceInUs);
+                var snapped = SnapPoint(proposedEnd, _dragTrackId, _dragClipId);
+                var snappedOut = Math.Clamp(clip.SourceInUs + (snapped.Us - clip.TimelineStartUs),
+                    clip.SourceInUs + 1, asset.DurationUs);
                 _dragDurationUs = Math.Max(1, snappedOut - clip.SourceInUs);
                 _dragStartUs = clip.TimelineStartUs;
-                _snapHint = snappedOut != proposedOut ? "snap: trim out" : null;
+                SetSnapFeedback(snappedOut == clip.SourceInUs + (snapped.Us - clip.TimelineStartUs)
+                    ? snapped.Target : null, "trim out");
                 Invalidate();
                 break;
             }
@@ -993,7 +1025,7 @@ public sealed class TimelineCanvas : Control
         var clipId = _dragClipId;
         _mode = DragMode.None;
         _dragClipId = null;
-        _snapHint = null;
+        ClearSnapFeedback();
 
         if (!_dragMoved || clipId is null)
         {
@@ -1064,7 +1096,17 @@ public sealed class TimelineCanvas : Control
     {
         var time = TimeAtX(x);
         var limit = Math.Max(Project.DurationUs, 1_000_000);
-        PlayheadUs = Math.Min(time, limit);
+        var proposed = Math.Min(time, limit);
+        if (!SnapEnabled || ModifierKeys.HasFlag(Keys.Alt))
+        {
+            ClearSnapFeedback();
+            PlayheadUs = proposed;
+            return;
+        }
+
+        var snap = SnapEngine.Snap(proposed, SnapEngine.CollectForScrub(Project), _pixelsPerSecond);
+        SetSnapFeedback(snap.Target, "playhead");
+        PlayheadUs = snap.Us;
     }
 
     private (TimelineClip Clip, Rectangle Rect)? HitClip(Track track, Rectangle row, Point point)
@@ -1297,22 +1339,33 @@ public sealed class TimelineCanvas : Control
             : (startUs, false, null);
     }
 
-    private long SnapPoint(long us, string trackId, string? clipId)
+    private SnapResult SnapPoint(long us, string trackId, string? clipId)
     {
         if (!SnapEnabled || ModifierKeys.HasFlag(Keys.Alt))
         {
-            return us;
+            return new SnapResult(us, false, null, 0, 0);
         }
 
         var track = Project.FindTrack(trackId);
         if (track is null)
         {
-            return us;
+            return new SnapResult(us, false, null, 0, 0);
         }
 
         var candidates = SnapEngine.Collect(Project, track.Index, clipId, _playheadUs);
-        var snap = SnapEngine.Snap(us, candidates, _pixelsPerSecond);
-        return snap.Snapped ? snap.Us : us;
+        return SnapEngine.Snap(us, candidates, _pixelsPerSecond);
+    }
+
+    private void SetSnapFeedback(SnapCandidate? target, string? gesture = null)
+    {
+        _snapGuideTarget = target;
+        _snapHint = target is null ? null : "snap: " + (gesture ?? target.Describe()) + " → " + target.Describe();
+    }
+
+    private void ClearSnapFeedback()
+    {
+        _snapGuideTarget = null;
+        _snapHint = null;
     }
 
     private void ApplyEdit(string label, Func<ProjectFile, EditResult> operation)
