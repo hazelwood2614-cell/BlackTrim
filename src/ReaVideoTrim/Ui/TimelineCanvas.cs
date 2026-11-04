@@ -576,13 +576,13 @@ public sealed class TimelineCanvas : Control
         var durationUs = Math.Max(1L, clip.SourceDurationUs);
         for (var x = Math.Max(rect.Left, visibleRect.Left); x < Math.Min(rect.Right, visibleRect.Right); x += 2)
         {
-            var fraction = Math.Clamp((x - rect.Left) / (double)Math.Max(1, rect.Width), 0, 1);
-            var sourceUs = clip.SourceInUs + (long)Math.Round(durationUs * fraction);
-            var peakIndex = (int)Math.Clamp(
-                sourceUs / Math.Max(1L, asset.DurationUs) * waveform.Peaks.Length,
-                0,
-                waveform.Peaks.Length - 1);
-            var amplitude = Math.Clamp(waveform.Peaks[peakIndex], 0.04f, 1f);
+            // Query the entire source span covered by this screen column. A single sampled bin can
+            // miss a transient when zoomed out; each clip's in-point keeps trims and splits aligned.
+            var startFraction = Math.Clamp((x - rect.Left) / (double)Math.Max(1, rect.Width), 0, 1);
+            var endFraction = Math.Clamp((x + 2 - rect.Left) / (double)Math.Max(1, rect.Width), 0, 1);
+            var sourceStartUs = clip.SourceInUs + (long)Math.Round(durationUs * startFraction);
+            var sourceEndUs = clip.SourceInUs + (long)Math.Round(durationUs * endFraction);
+            var amplitude = Math.Clamp(waveform.PeakBetween(sourceStartUs, sourceEndUs), 0.04f, 1f);
             var height = (int)Math.Round(halfHeight * amplitude);
             var centre = rect.Y + rect.Height / 2;
             g.DrawLine(wave, x, centre - height, x, centre + height);
