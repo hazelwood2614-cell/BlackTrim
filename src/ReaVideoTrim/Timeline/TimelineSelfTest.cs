@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using ReaVideoTrim.Rendering;
 
 namespace ReaVideoTrim.Timeline;
 
@@ -87,6 +88,7 @@ internal static class TimelineSelfTest
             new("A27", "random edit sequences never break invariants", RandomSequences),
             new("A28", "the sample project is valid and exports its metadata", SampleProject),
             new("A29", "normalization cannot mutate live state or undo history", NormalizationPurity),
+            new("A30", "clip transforms persist and feed composition", ClipTransforms),
         };
 
         var checks = new List<Check>();
@@ -1240,6 +1242,53 @@ internal static class TimelineSelfTest
         t.Equal("the source keeps its own layer values", "1,0",
             string.Join(",", shuffled.Tracks.Select(x => x.Index)));
         t.Equal("the session document was never involved", states[1], ProjectStore.Serialize(session.Project));
+    }
+
+    private static void ClipTransforms(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("transform", "t1", "a1", 1_000_000, 0, 3_000_000)));
+
+        project = Must(TimelineEditor.SetClipTransform(project, "transform", 1.25, 0.6, -45));
+        var clip = project.FindClip("transform")!.Value.Clip;
+        t.Equal("scale stored", 1.25, clip.Scale);
+        t.Equal("opacity stored", 0.6, clip.Opacity);
+        t.Equal("rotation stored", -45.0, clip.RotationDegrees);
+
+        var composition = SequenceEvaluator.Evaluate(project, 1_500_000);
+        var layer = composition.VideoLayers.Single();
+        t.Equal("scale reaches the composition", 1.25, layer.Scale);
+        t.Equal("opacity reaches the composition", 0.6, layer.Opacity);
+        t.Equal("rotation reaches the composition", -45.0, layer.RotationDegrees);
+
+        var reloaded = ProjectStore.Deserialize(ProjectStore.Serialize(project));
+        var persisted = reloaded.FindClip("transform")!.Value.Clip;
+        t.Equal("scale survives save/load", 1.25, persisted.Scale);
+        t.Equal("opacity survives save/load", 0.6, persisted.Opacity);
+        t.Equal("rotation survives save/load", -45.0, persisted.RotationDegrees);
+
+        var bad = TimelineEditor.SetClipTransform(project, "transform", 4.1, 0.6, 0);
+        t.Assert("out-of-range scale is refused without mutation", !bad.Ok && project.FindClip("transform")!.Value.Clip.Scale == 1.25,
+            "refused and unchanged", bad.Error?.Code ?? "accepted");
+
+        var mediaPath = t.Path("transform-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var renderProject = BaseProject();
+        renderProject.Assets.Clear();
+        renderProject.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1,
+        });
+        renderProject = Must(TimelineEditor.AddTrack(renderProject, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        renderProject = Must(TimelineEditor.AddClip(renderProject, Clip("render-transform", "t1", "a1", 0, 0, 3_000_000)));
+        renderProject = Must(TimelineEditor.SetClipTransform(renderProject, "render-transform", 1.25, 0.6, -45));
+        var plan = RenderPlanBuilder.BuildFrame(renderProject, 0, new ExportRequest());
+        t.Assert("render plan carries zoom, alpha and rotation", plan.FilterComplex.Contains("colorchannelmixer=aa=0.6", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("rotate=-0.78539816", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("scale=2400:1350", StringComparison.Ordinal),
+            "zoom, alpha and rotation filters", plan.FilterComplex);
     }
 
     private static void SampleProject(Ctx t)

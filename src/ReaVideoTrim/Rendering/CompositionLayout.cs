@@ -104,6 +104,19 @@ public static class CompositionLayout
     public static (int Width, int Height) EvenDown(int width, int height) =>
         (Math.Max(2, width - width % 2), Math.Max(2, height - height % 2));
 
+    /// <summary>Even canvas dimensions after a uniform visual zoom.</summary>
+    public static (int Width, int Height) TransformCanvasSize(int canvasWidth, int canvasHeight, double scale)
+    {
+        if (!double.IsFinite(scale) || scale <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(scale));
+        }
+
+        var width = Math.Max(2, (int)Math.Round(canvasWidth * scale / 2.0, MidpointRounding.AwayFromZero) * 2);
+        var height = Math.Max(2, (int)Math.Round(canvasHeight * scale / 2.0, MidpointRounding.AwayFromZero) * 2);
+        return (width, height);
+    }
+
     /// <summary>The ffmpeg `pad` arguments for a placement, for diagnostics and tests.</summary>
     public static string PadArguments(LayerPlacement placement, int canvasWidth, int canvasHeight) =>
         $"pad={canvasWidth}:{canvasHeight}:{placement.X}:{placement.Y}:color=0x00000000";

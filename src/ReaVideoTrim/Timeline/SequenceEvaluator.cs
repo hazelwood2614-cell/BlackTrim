@@ -5,7 +5,9 @@ public sealed record ActiveLayer(
     Track Track,
     TimelineClip Clip,
     long SourceTimeUs,
-    double Opacity = 1.0)
+    double Opacity = 1.0,
+    double Scale = 1.0,
+    double RotationDegrees = 0.0)
 {
     public bool ContributesAudio =>
         Clip.Enabled
@@ -145,7 +147,7 @@ public static class SequenceEvaluator
 
                 if (IsVisible(track, clip))
                 {
-                    video.Add(new ActiveLayer(track, clip, sourceUs));
+                    video.Add(new ActiveLayer(track, clip, sourceUs, clip.Opacity, clip.Scale, clip.RotationDegrees));
                 }
 
                 if (IsAudible(track, clip, asset))

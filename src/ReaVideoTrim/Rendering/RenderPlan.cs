@@ -15,7 +15,10 @@ public sealed record LaneInput(
     bool IsVideo,
     bool IsAudio,
     bool HasAudio,
-    LayerPlacement? Placement = null);
+    LayerPlacement? Placement = null,
+    double Scale = 1.0,
+    double Opacity = 1.0,
+    double RotationDegrees = 0.0);
 
 /// <summary>One rendered run: exactly <see cref="FrameCount"/> video frames and one audio stream.</summary>
 public sealed record RenderSegment(
@@ -371,22 +374,14 @@ public static class RenderPlanBuilder
                     throw new RenderPlanException("unknown_asset", $"clip '{layer.Clip.Id}' references unknown asset '{layer.Clip.AssetId}'");
                 }
 
-                // Opacity is part of the evaluated composition but not yet of the project schema, and
-                // the render graph composites fully opaque layers. Refusing here means a future
-                // per-clip opacity cannot be silently ignored and then reported as rendered.
-                if (Math.Abs(layer.Opacity - 1.0) > 1e-9)
-                {
-                    throw new RenderPlanException("unsupported_effect",
-                        $"clip '{layer.Clip.Id}' declares opacity {layer.Opacity:0.###}; this build renders clips fully opaque");
-                }
-
                 var offset = layer.SourceTimeUs;
                 var readUs = Math.Min(segmentDurationUs + 2 * FrameUs(canvas), Math.Max(0, asset.DurationUs - offset));
                 var placement = asset.Width > 0 && asset.Height > 0
                     ? CompositionLayout.Fit(asset.Width, asset.Height, canvas.Width, canvas.Height)
                     : (LayerPlacement?)null;
                 var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
-                    offset, readUs, IsVideo: true, IsAudio: false, HasAudio: asset.HasAudio, Placement: placement);
+                    offset, readUs, IsVideo: true, IsAudio: false, HasAudio: asset.HasAudio, Placement: placement,
+                    Scale: layer.Scale, Opacity: layer.Opacity, RotationDegrees: layer.RotationDegrees);
                 videoLanes.Add(lane);
                 plan.Inputs.Add(lane);
                 AddInput(plan, offset, readUs, asset.Path);
@@ -466,6 +461,29 @@ public static class RenderPlanBuilder
                         "scale={0}:{1}:force_original_aspect_ratio=decrease:force_divisible_by=2," +
                         "format=rgba,pad={0}:{1}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,setsar=1",
                         plan.Width, plan.Height);
+
+                // Geometry first creates an RGBA canvas-sized layer. Zoom and rotation then operate
+                // around that canvas centre, matching the still-frame compositor and keeping the
+                // transparent letterbox area transparent above lower tracks.
+                if (Math.Abs(lane.Scale - 1.0) > 1e-9)
+                {
+                    var (zoomWidth, zoomHeight) = CompositionLayout.TransformCanvasSize(plan.Width, plan.Height, lane.Scale);
+                    geometry += string.Format(ci, ",scale={0}:{1}", zoomWidth, zoomHeight);
+                    geometry += lane.Scale >= 1.0
+                        ? string.Format(ci, ",crop={0}:{1}:(iw-ow)/2:(ih-oh)/2", plan.Width, plan.Height)
+                        : string.Format(ci, ",pad={0}:{1}:(ow-iw)/2:(oh-ih)/2:color=0x00000000", plan.Width, plan.Height);
+                }
+
+                if (Math.Abs(lane.RotationDegrees) > 1e-9)
+                {
+                    geometry += string.Format(ci, ",rotate={0:0.########}:ow=iw:oh=ih:fillcolor=0x00000000",
+                        lane.RotationDegrees * Math.PI / 180.0);
+                }
+
+                if (Math.Abs(lane.Opacity - 1.0) > 1e-9)
+                {
+                    geometry += string.Format(ci, ",colorchannelmixer=aa={0:0.########}", lane.Opacity);
+                }
 
                 // format=rgba must precede pad: padding with a transparent colour into a yuv frame
                 // would silently become opaque black and hide the layer underneath.

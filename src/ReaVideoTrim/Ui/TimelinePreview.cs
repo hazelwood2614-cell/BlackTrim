@@ -251,7 +251,44 @@ public sealed class TimelinePreview : IDisposable
                         continue;
                     }
 
-                    g.DrawImage(frame, new Rectangle(placement.X, placement.Y, placement.Width, placement.Height));
+                    // Build the fitted layer on a transparent canvas, then transform that canvas about
+                    // its centre. This mirrors the FFmpeg graph: zoom preserves transparent margins,
+                    // rotation is clipped to the project canvas, and alpha blends over lower tracks.
+                    using var layerCanvas = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+                    using (var layerGraphics = Graphics.FromImage(layerCanvas))
+                    {
+                        layerGraphics.Clear(Color.Transparent);
+                        layerGraphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        layerGraphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        layerGraphics.DrawImage(frame, new Rectangle(placement.X, placement.Y, placement.Width, placement.Height));
+                    }
+
+                    var state = g.Save();
+                    try
+                    {
+                        var centreX = width / 2f;
+                        var centreY = height / 2f;
+                        g.TranslateTransform(centreX, centreY);
+                        g.RotateTransform((float)layer.RotationDegrees);
+                        g.ScaleTransform((float)layer.Scale, (float)layer.Scale);
+                        g.TranslateTransform(-centreX, -centreY);
+
+                        using var attributes = new ImageAttributes();
+                        attributes.SetColorMatrix(new ColorMatrix
+                        {
+                            Matrix00 = 1,
+                            Matrix11 = 1,
+                            Matrix22 = 1,
+                            Matrix33 = (float)layer.Opacity,
+                            Matrix44 = 1,
+                        });
+                        g.DrawImage(layerCanvas, new Rectangle(0, 0, width, height), 0, 0, width, height,
+                            GraphicsUnit.Pixel, attributes);
+                    }
+                    finally
+                    {
+                        g.Restore(state);
+                    }
                 }
             }
         }
