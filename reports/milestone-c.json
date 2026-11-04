@@ -1,32 +1,33 @@
 ﻿{
     "milestone":  "C - professional editing workspace",
-    "run_id":  "m3c-20261028-230129-6ec925",
-    "stamp":  "20261028-230129",
+    "run_id":  "m3c-20261104-095023-ec768f",
+    "stamp":  "20261104-095023",
     "exe":  "C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\src\\ReaVideoTrim\\bin\\Release\\net10.0-windows\\ReaVideoTrim.exe",
-    "exe_written":  "2026-10-28T21:17:31.8974069-05:00",
-    "assembly_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
-    "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
+    "exe_written":  "2026-11-04T09:47:25.5335141-06:00",
+    "assembly_sha256":  "afb5f34803c28c73fc6ab35ea42b88bdf98684c2b753faaf33abc589e5be9e5e",
+    "git_commit":  "382d1d82f788963aca19e661eb4208f4d8f8453b",
     "editor":  {
                    "result":  "FAIL",
                    "passed":  2,
-                   "total":  5,
+                   "total":  6,
                    "failed":  [
                                   "phase A: import + place clips",
                                   "phase B: reload + edit + export",
-                                  "phase C: seek + window sizes"
+                                  "phase C: seek + window sizes",
+                                  "window resize"
                               ]
                },
     "desktop_control":  {
-                            "result":  "PASS",
-                            "health":  "PASS",
+                            "result":  "WARN",
+                            "health":  "FAIL",
                             "advisory_steps":  [
                                                    {
                                                        "Step":  "desktop-control health check (advisory)",
-                                                       "Status":  "PASS",
-                                                       "Passed":  true,
+                                                       "Status":  "WARN",
+                                                       "Passed":  false,
                                                        "Advisory":  true,
-                                                       "Seconds":  12.9,
-                                                       "Error":  ""
+                                                       "Seconds":  0.9,
+                                                       "Error":  "the desktop-control health check failed (exit 1); recorded as WARN here and as a failure by the desktop-health suite"
                                                    }
                                                ]
                         },
@@ -34,27 +35,35 @@
     "result":  "FAIL",
     "steps":  [
                   {
-                      "Step":  "desktop-control health check (advisory)",
+                      "Step":  "build (release)",
                       "Status":  "PASS",
                       "Passed":  true,
-                      "Advisory":  true,
-                      "Seconds":  12.9,
+                      "Advisory":  false,
+                      "Seconds":  1.5,
                       "Error":  ""
+                  },
+                  {
+                      "Step":  "desktop-control health check (advisory)",
+                      "Status":  "WARN",
+                      "Passed":  false,
+                      "Advisory":  true,
+                      "Seconds":  0.9,
+                      "Error":  "the desktop-control health check failed (exit 1); recorded as WARN here and as a failure by the desktop-health suite"
                   },
                   {
                       "Step":  "phase A: import + place clips",
                       "Status":  "FAIL",
                       "Passed":  false,
                       "Advisory":  false,
-                      "Seconds":  27,
-                      "Error":  "FAILED: UI Automation could not read the workspace window (no top-level UIA window named like \u0027REA Video Trim - "
+                      "Seconds":  2.5,
+                      "Error":  "Get-CimInstance : Access to a CIM resource was not available to the client."
                   },
                   {
                       "Step":  "phase B: reload + edit + export",
                       "Status":  "FAIL",
                       "Passed":  false,
                       "Advisory":  false,
-                      "Seconds":  1.8,
+                      "Seconds":  1.3,
                       "Error":  "FAILED: phase A did not leave C:\\Users\\hazel\\Downloads\\REA VIDEO EDITOR POC\\samples\\milestone-c\\acceptance.reatl behind"
                   },
                   {
@@ -62,16 +71,16 @@
                       "Status":  "FAIL",
                       "Passed":  false,
                       "Advisory":  false,
-                      "Seconds":  7.2,
-                      "Error":  "uiaprobe.exe : Unhandled exception. System.Windows.Automation.ElementNotAvailableException: Unrecognized error."
+                      "Seconds":  11.1,
+                      "Error":  "Get-CimInstance : Access to a CIM resource was not available to the client."
                   },
                   {
                       "Step":  "window resize",
-                      "Status":  "PASS",
-                      "Passed":  true,
+                      "Status":  "FAIL",
+                      "Passed":  false,
                       "Advisory":  false,
-                      "Seconds":  38.6,
-                      "Error":  ""
+                      "Seconds":  6.5,
+                      "Error":  "FAILED: resize drag failed: refusing to drag: the cursor is at 1912,54, not the requested 1867,1013"
                   },
                   {
                       "Step":  "validate the exported video",
@@ -109,7 +118,6 @@
                         "ws-15-window-default.png",
                         "ws-15-window-min.png",
                         "ws-15-window-small.png",
-                        "ws-15-window-wide.png",
-                        "ws-fail-after-enter.png"
+                        "ws-15-window-wide.png"
                     ]
 }

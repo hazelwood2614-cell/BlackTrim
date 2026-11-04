@@ -1,0 +1,955 @@
+diff --git a/reports/timeline-core.json b/reports/timeline-core.json
+index 8c3a400..c0195cc 100644
+--- a/reports/timeline-core.json
++++ b/reports/timeline-core.json
+@@ -1,6 +1,6 @@
+ {
+   "mission": "mission002-milestoneA",
+-  "generated": "2026-10-28T22:53:31.4470636-05:00",
++  "generated": "2026-10-31T00:52:28.726483-05:00",
+   "result": "PASS",
+   "passed": 235,
+   "failed": 0,
+@@ -27,7 +27,7 @@
+       "case_id": "A01",
+       "name": "file exists",
+       "expected": "a .reatl file on disk",
+-      "observed": "C:\\Users\\hazel\\AppData\\Local\\Temp\\rea-timeline-tests-d54067a7\\roundtrip.reatl",
++      "observed": "C:\\Users\\hazel\\AppData\\Local\\Temp\\rea-timeline-tests-eed18f79\\roundtrip.reatl",
+       "pass": true
+     },
+     {
+@@ -42,8 +42,8 @@
+       "id": "A01.5",
+       "case_id": "A01",
+       "name": "serialization is identical after load",
+-      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011241000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 1000000,\r\n          \u0022source_duration_us\u0022: 4000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6500000,\r\n          \u0022source_in_us\u0022: 8000000,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 9500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 500000,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 4000000\r\n    }\r\n  ]\r\n}",
+-      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011241000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 1000000,\r\n          \u0022source_duration_us\u0022: 4000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6500000,\r\n          \u0022source_in_us\u0022: 8000000,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 9500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 500000,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 4000000\r\n    }\r\n  ]\r\n}",
++      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948463000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 1000000,\r\n          \u0022source_duration_us\u0022: 4000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6500000,\r\n          \u0022source_in_us\u0022: 8000000,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 9500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 500000,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 4000000\r\n    }\r\n  ]\r\n}",
++      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948463000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 1000000,\r\n          \u0022source_duration_us\u0022: 4000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6500000,\r\n          \u0022source_in_us\u0022: 8000000,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 9500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 500000,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 4000000\r\n    }\r\n  ]\r\n}",
+       "pass": true
+     },
+     {
+@@ -1451,7 +1451,7 @@
+       "case_id": "A22",
+       "name": "deleted file loads with a warning",
+       "expected": "a media_missing warning naming available-media.mp4",
+-      "observed": "media_missing:asset \u0027a1\u0027 (available-media.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Temp\\rea-timeline-tests-d54067a7\\available-media.mp4,media_missing:asset \u0027a2\u0027 (a2-not-present.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Temp\\a2-not-present.mp4",
++      "observed": "media_missing:asset \u0027a1\u0027 (available-media.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Temp\\rea-timeline-tests-eed18f79\\available-media.mp4,media_missing:asset \u0027a2\u0027 (a2-not-present.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Temp\\a2-not-present.mp4",
+       "pass": true
+     },
+     {
+@@ -1498,8 +1498,8 @@
+       "id": "A23.5",
+       "case_id": "A23",
+       "name": "destination untouched by the failed save",
+-      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011390000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+-      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011390000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
++      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948640000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
++      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948640000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+       "pass": true
+     },
+     {
+@@ -1530,8 +1530,8 @@
+       "id": "A23.9",
+       "case_id": "A23",
+       "name": "destination still intact after the bad path",
+-      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011390000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+-      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011390000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
++      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948640000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
++      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948640000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+       "pass": true
+     },
+     {
+@@ -1546,8 +1546,8 @@
+       "id": "A24.2",
+       "case_id": "A24",
+       "name": "save/load/save is byte-identical",
+-      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011400000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+-      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793246011400000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
++      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948655000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
++      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793425948655000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+       "pass": true
+     },
+     {
+diff --git a/src/ReaVideoTrim/Ui/TimelineCanvas.cs b/src/ReaVideoTrim/Ui/TimelineCanvas.cs
+index fdf627a..ecb8405 100644
+--- a/src/ReaVideoTrim/Ui/TimelineCanvas.cs
++++ b/src/ReaVideoTrim/Ui/TimelineCanvas.cs
+@@ -385,12 +385,21 @@ public sealed class TimelineCanvas : Control
+ 
+                 var selected = string.Equals(clip.Id, _selectedClipId, StringComparison.Ordinal);
+                 var isAudio = track.KindValue == TrackKind.Audio;
+-                var top = isAudio ? UiTheme.ClipAudioTop : UiTheme.ClipVideoTop;
+-                var bottom = isAudio ? UiTheme.ClipAudio : UiTheme.ClipVideo;
+-                if (dragging)
++                Color top, bottom;
++                if (selected)
++                {
++                    top    = isAudio ? UiTheme.ClipAudioSel : UiTheme.ClipVideoSel;
++                    bottom = isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo;
++                }
++                else if (dragging)
++                {
++                    top    = Blend(isAudio ? UiTheme.ClipAudioTop : UiTheme.ClipVideoTop, Color.White, 0.14f);
++                    bottom = Blend(isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo,    Color.White, 0.08f);
++                }
++                else
+                 {
+-                    top = Blend(top, Color.White, 0.18f);
+-                    bottom = Blend(bottom, Color.White, 0.12f);
++                    top    = isAudio ? UiTheme.ClipAudioTop : UiTheme.ClipVideoTop;
++                    bottom = isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo;
+                 }
+ 
+                 var visibleRect = Rectangle.Intersect(rect, TrackBody(row));
+@@ -404,7 +413,11 @@ public sealed class TimelineCanvas : Control
+                     using var fill = new LinearGradientBrush(rect, top, bottom, LinearGradientMode.Vertical);
+                     g.FillPath(fill, path);
+ 
+-                    using var border = new Pen(selected ? UiTheme.Accent : Color.FromArgb(70, 78, 92), selected ? 2f : 1f);
++                    // Selected clips get a brighter border; unselected get a 1 px dim outline.
++                    var borderColor = selected
++                        ? UiTheme.AccentHot
++                        : Color.FromArgb(60, 68, 82);
++                    using var border = new Pen(borderColor, selected ? 1.5f : 1f);
+                     g.DrawPath(border, path);
+                 }
+ 
+@@ -413,37 +426,39 @@ public sealed class TimelineCanvas : Control
+                 textArea.Height = rect.Height;
+                 g.SetClip(Rectangle.Intersect(visibleRect, new Rectangle(rect.X, rect.Y, rect.Width, rect.Height)));
+                 var durationText = TimelineMath.FormatTimecode(clip.SourceDurationUs);
+-                var durationLabel = track.KindValue == TrackKind.Audio ? "A " + durationText : durationText;
++                // Audio clips show a small "A" prefix so the type is readable without waveforms.
++                var durationLabel = isAudio ? "♪ " + durationText : durationText;
+                 var durationWidth = 0;
+-                using (var metaFont = UiTheme.Mono(7.5f))
++                using (var metaFont = UiTheme.Mono(7f))
+                 {
+                     durationWidth = (int)g.MeasureString(durationLabel, metaFont).Width;
+                 }
+ 
+-                // The name gets the width the duration is not using, and is ellipsised inside it. It used
+-                // to be drawn from a point with no width, so on a narrow clip it ran under the duration
+-                // text instead of shortening.
++                // The name gets the width the duration is not using, and is ellipsised inside it.
+                 var showDuration = rect.Width > durationWidth + 26;
+-                var nameWidth = textArea.Width - (showDuration ? durationWidth + 14 : 0);
++                var nameWidth = textArea.Width - (showDuration ? durationWidth + 12 : 0);
+                 if (nameWidth > 16)
+                 {
+-                    using var nameFont = UiTheme.Body(8.5f, FontStyle.Bold);
+-                    using var nameBrush = new SolidBrush(Color.FromArgb(236, 240, 246));
++                    using var nameFont = UiTheme.Body(8f, FontStyle.Bold);
++                    using var nameBrush = new SolidBrush(Color.FromArgb(230, 236, 244));
+                     var label = string.IsNullOrWhiteSpace(clip.Name) ? clip.Id : clip.Name;
+-                    TextRenderer.DrawText(g, label, nameFont, new Rectangle(textArea.X, rect.Y + 7, nameWidth, 18), nameBrush.Color,
++                    TextRenderer.DrawText(g, label, nameFont,
++                        new Rectangle(textArea.X, rect.Y + 8, nameWidth, 16),
++                        nameBrush.Color,
+                         TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                 }
+ 
+                 if (showDuration)
+                 {
+-                    using var metaFont = UiTheme.Mono(7.5f);
+-                    using var metaBrush = new SolidBrush(Color.FromArgb(198, 210, 226));
+-                    g.DrawString(durationLabel, metaFont, metaBrush, rect.Right - durationWidth - 6, rect.Y + 9);
++                    using var metaFont = UiTheme.Mono(7f);
++                    using var metaBrush = new SolidBrush(Color.FromArgb(180, 200, 220));
++                    g.DrawString(durationLabel, metaFont, metaBrush, rect.Right - durationWidth - 5, rect.Y + 10);
+                 }
+ 
+                 if (selected)
+                 {
+-                    using var handle = new SolidBrush(Color.FromArgb(236, 240, 246));
++                    // Trim grab handles — bright vertical bars at each end.
++                    using var handle = new SolidBrush(Color.FromArgb(220, 228, 240));
+                     g.FillRectangle(handle, rect.X + 2, rect.Y + rect.Height / 2 - 9, 3, 18);
+                     g.FillRectangle(handle, rect.Right - 5, rect.Y + rect.Height / 2 - 9, 3, 18);
+                 }
+@@ -478,36 +493,31 @@ public sealed class TimelineCanvas : Control
+ 
+     private void DrawRuler(Graphics g)
+     {
+-        var ruler = new Rectangle(0, 0, Width, RulerHeight);
++        // The ruler spans the full width. The gutter portion has the same background but no ticks.
+         using (var back = new SolidBrush(UiTheme.Background))
+         {
+-            g.FillRectangle(back, ruler);
++            g.FillRectangle(back, 0, 0, Width, RulerHeight);
+         }
+ 
++        // Subtle bottom border across the full width; gutter edge handled in DrawTracksBackground.
+         using var border = new Pen(UiTheme.Border);
+         g.DrawLine(border, 0, RulerHeight - 1, Width, RulerHeight - 1);
+-        g.DrawLine(border, GutterWidth - 1, 0, GutterWidth - 1, RulerHeight);
+ 
+         var step = TimelineMath.RulerStepUs(_pixelsPerSecond, 84);
+         var first = _scrollUs / step * step;
+-        using var tick = new Pen(Color.FromArgb(64, 70, 82));
++        using var tickMajor = new Pen(Color.FromArgb(58, 65, 78));
++        using var tickMinor = new Pen(Color.FromArgb(42, 47, 58));
+         using var labelFont = UiTheme.Mono(7.5f);
+         using var labelBrush = new SolidBrush(UiTheme.TextDim);
+ 
+         for (var t = first; ; t += step)
+         {
+             var x = XForTime(t);
+-            if (x > Width)
+-            {
+-                break;
+-            }
+-
+-            if (x < GutterWidth)
+-            {
+-                continue;
+-            }
++            if (x > Width) break;
++            if (x < GutterWidth) continue;
+ 
+-            g.DrawLine(tick, x, RulerHeight - 9, x, RulerHeight - 1);
++            // Major tick — full height of tick zone
++            g.DrawLine(tickMajor, x, RulerHeight - 10, x, RulerHeight - 1);
+             g.DrawString(TimelineMath.FormatTimecode(t), labelFont, labelBrush, x + 4, 5);
+ 
+             // Minor ticks between labelled ones.
+@@ -516,49 +526,70 @@ public sealed class TimelineCanvas : Control
+                 var mx = XForTime(t + step * i / 4);
+                 if (mx > GutterWidth && mx < Width)
+                 {
+-                    g.DrawLine(tick, mx, RulerHeight - 5, mx, RulerHeight - 1);
++                    g.DrawLine(tickMinor, mx, RulerHeight - 5, mx, RulerHeight - 1);
+                 }
+             }
+         }
+-
+-        using var captionFont = UiTheme.Body(8f, FontStyle.Bold);
+-        g.DrawString("TIMELINE", captionFont, new SolidBrush(UiTheme.TextFaint), 12, 8);
+     }
+ 
+     private void DrawGutter(Graphics g, List<(Track Track, Rectangle Row)> rows)
+     {
+-        using var nameFont = UiTheme.Body(8.5f, FontStyle.Bold);
+-        using var tagFont = UiTheme.Body(7.5f, FontStyle.Bold);
+-        using var dimFont = UiTheme.Mono(7.5f);
++        using var nameFont   = UiTheme.Body(8.5f, FontStyle.Bold);
++        using var badgeFont  = UiTheme.Body(7f,   FontStyle.Bold);
++        using var dimFont    = UiTheme.Mono(7f);
+ 
+         foreach (var (track, row) in rows)
+         {
+             var selected = string.Equals(track.Id, _selectedTrackId, StringComparison.Ordinal);
+             if (selected)
+             {
+-                using var highlight = new SolidBrush(Color.FromArgb(34, 38, 46));
++                using var highlight = new SolidBrush(Color.FromArgb(30, 34, 42));
+                 g.FillRectangle(highlight, 0, row.Y, GutterWidth - 1, row.Height);
++                // Left accent stripe for the active track.
+                 using var stripe = new SolidBrush(UiTheme.Accent);
+                 g.FillRectangle(stripe, 0, row.Y, 3, row.Height);
+             }
+ 
+-            var tag = track.KindValue == TrackKind.Audio ? "A" + (track.Index + 1) : "V" + (track.Index + 1);
+-            using var tagBrush = new SolidBrush(track.KindValue == TrackKind.Audio ? UiTheme.ClipAudioTop : UiTheme.Accent);
+-            TextRenderer.DrawText(g, tag, tagFont, new Point(14, row.Y + 9), tagBrush.Color, TextFormatFlags.NoPadding);
++            // Kind badge: a small coloured pill ("V1", "V2", "A1" …) in the top-left of the gutter.
++            // Kept visually separate from the track name so they cannot be read as one string.
++            var tag = track.KindValue == TrackKind.Audio
++                ? "A" + (track.Index + 1)
++                : "V" + (track.Index + 1);
++            var tagColor = track.KindValue == TrackKind.Audio ? UiTheme.ClipAudioTop : UiTheme.Accent;
+ 
++            var badgeRect = new Rectangle(10, row.Y + 8, 26, 16);
++            using (var badgePath = UiTheme.RoundedRect(badgeRect, 3f))
++            using (var badgeFill = new SolidBrush(Color.FromArgb(selected ? 52 : 38, tagColor.R, tagColor.G, tagColor.B)))
++            {
++                g.FillPath(badgeFill, badgePath);
++            }
++            using (var tagBrush = new SolidBrush(tagColor))
++            {
++                TextRenderer.DrawText(g, tag, badgeFont,
++                    new Rectangle(badgeRect.X, badgeRect.Y, badgeRect.Width, badgeRect.Height),
++                    tagBrush.Color,
++                    TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
++            }
++
++            // Track name — right of the badge, one line only with ellipsis.
+             using var nameBrush = new SolidBrush(selected ? UiTheme.Text : UiTheme.TextDim);
+-            TextRenderer.DrawText(g, string.IsNullOrWhiteSpace(track.Name) ? "Track" : track.Name, nameFont,
+-                new Rectangle(40, row.Y + 8, GutterWidth - 52, 18), nameBrush.Color,
++            TextRenderer.DrawText(g, string.IsNullOrWhiteSpace(track.Name) || string.Equals(track.Name, tag, StringComparison.OrdinalIgnoreCase)
++                    ? (track.KindValue == TrackKind.Audio ? "Audio" : "Video") : track.Name,
++                nameFont,
++                new Rectangle(42, row.Y + 8, GutterWidth - 50, 17),
++                nameBrush.Color,
+                 TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+ 
+-            // Second line: the mute/hidden switches first, then the clip count beside them. The count
+-            // used to start at x=40 and was then painted over by the chips, which read as "lip(s)".
+-            DrawChip(g, MuteChip(row), "M", track.Muted, UiTheme.Warning);
++            // Second line: M / H chips then clip count.
++            DrawChip(g, MuteChip(row), "M", track.Muted,   UiTheme.Warning);
+             DrawChip(g, HiddenChip(row), "H", track.Hidden, UiTheme.Accent);
+ 
+             using var countBrush = new SolidBrush(UiTheme.TextFaint);
+-            TextRenderer.DrawText(g, track.Clips.Count.ToString(CultureInfo.InvariantCulture) + " clip(s)", dimFont,
+-                new Rectangle(66, row.Y + 30, GutterWidth - 74, 16), countBrush.Color,
++            TextRenderer.DrawText(g,
++                track.Clips.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " clip(s)",
++                dimFont,
++                new Rectangle(66, row.Y + 31, GutterWidth - 74, 15),
++                countBrush.Color,
+                 TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+         }
+     }
+@@ -582,17 +613,28 @@ public sealed class TimelineCanvas : Control
+             return;
+         }
+ 
+-        using var pen = new Pen(UiTheme.Playhead, 1.6f);
++        // Semi-transparent column tint over the track area.
++        if (rows.Count > 0)
++        {
++            var lastRow = rows[^1];
++            using var tint = new SolidBrush(Color.FromArgb(18, UiTheme.Playhead.R, UiTheme.Playhead.G, UiTheme.Playhead.B));
++            g.FillRectangle(tint, x, RulerHeight, 1, lastRow.Row.Bottom - RulerHeight);
++        }
++
++        using var pen = new Pen(UiTheme.Playhead, 1.5f);
+         g.DrawLine(pen, x, 0, x, Height);
+ 
++        // Downward-pointing arrowhead in the ruler.
+         var marker = new[]
+         {
+-            new PointF(x - 6, 0),
+-            new PointF(x + 6, 0),
+-            new PointF(x, 9),
++            new PointF(x - 5.5f, 1),
++            new PointF(x + 5.5f, 1),
++            new PointF(x,         10),
+         };
+         using var brush = new SolidBrush(UiTheme.Playhead);
+         g.FillPolygon(brush, marker);
++        using var headBorder = new Pen(Color.FromArgb(180, 60, 60), 1f);
++        g.DrawPolygon(headBorder, marker);
+     }
+ 
+     private void DrawEmptyHint(Graphics g, List<(Track Track, Rectangle Row)> rows)
+diff --git a/src/ReaVideoTrim/Ui/UiTheme.cs b/src/ReaVideoTrim/Ui/UiTheme.cs
+index 2f252b8..140b712 100644
+--- a/src/ReaVideoTrim/Ui/UiTheme.cs
++++ b/src/ReaVideoTrim/Ui/UiTheme.cs
+@@ -10,72 +10,134 @@ namespace ReaVideoTrim.Ui;
+ /// The workspace is owner-drawn: there is no theme engine here, so every colour is stated once and
+ /// reused. Values were chosen for a video-editing context - near-black panels so footage is judged
+ /// against a neutral surround, one blue accent for selection, one red for the playhead.
++///
++/// Mission 004B Phase 1: refined hierarchy. The original four greys (Background → Panel → PanelRaised
++/// → PanelSunken) retain their public names so all existing callers continue to compile. The additions below
++/// fill in gaps that produced visual inconsistency: a visible separator colour, a stronger heading
++/// accent, and tighter button sizing for the timeline sub-toolbar.
+ /// </summary>
+ public static class UiTheme
+ {
+-    public static readonly Color Background = Color.FromArgb(16, 17, 20);
+-    public static readonly Color Panel = Color.FromArgb(24, 26, 31);
+-    public static readonly Color PanelRaised = Color.FromArgb(31, 34, 40);
+-    public static readonly Color PanelSunken = Color.FromArgb(20, 22, 26);
+-    public static readonly Color Border = Color.FromArgb(44, 48, 57);
+-    public static readonly Color GridLine = Color.FromArgb(35, 38, 45);
+-    public static readonly Color Text = Color.FromArgb(228, 232, 238);
+-    public static readonly Color TextDim = Color.FromArgb(147, 154, 166);
+-    public static readonly Color TextFaint = Color.FromArgb(104, 111, 122);
+-    public static readonly Color Accent = Color.FromArgb(72, 138, 224);
+-    public static readonly Color AccentDim = Color.FromArgb(42, 74, 118);
+-    public static readonly Color ClipVideo = Color.FromArgb(52, 88, 132);
+-    public static readonly Color ClipVideoTop = Color.FromArgb(64, 106, 156);
+-    public static readonly Color ClipAudio = Color.FromArgb(46, 112, 92);
+-    public static readonly Color ClipAudioTop = Color.FromArgb(56, 132, 108);
+-    public static readonly Color Playhead = Color.FromArgb(232, 92, 92);
+-    public static readonly Color Warning = Color.FromArgb(226, 172, 84);
+-    public static readonly Color Error = Color.FromArgb(228, 100, 100);
+-    public static readonly Color Ok = Color.FromArgb(110, 196, 138);
++    // ------------------------------------------------------------------ surfaces
++    public static readonly Color Background  = Color.FromArgb(14, 15, 18);   // deepest: window chrome
++    public static readonly Color Panel       = Color.FromArgb(22, 24, 29);   // pane background
++    public static readonly Color PanelRaised = Color.FromArgb(30, 33, 39);   // buttons, inputs
++    public static readonly Color PanelSunken = Color.FromArgb(17, 19, 23);   // monitor, list, timeline
++    public static readonly Color Surface     = Color.FromArgb(26, 29, 35);   // card / section
++    public static readonly Color SurfaceHot  = Color.FromArgb(36, 40, 48);   // hover overlay
++
++    // ------------------------------------------------------------------ borders / lines
++    public static readonly Color Border      = Color.FromArgb(42, 46, 56);
++    public static readonly Color BorderDim   = Color.FromArgb(32, 35, 43);
++    public static readonly Color GridLine    = Color.FromArgb(30, 33, 40);
++    public static readonly Color Separator   = Color.FromArgb(36, 39, 48);   // section divider
++
++    // ------------------------------------------------------------------ text
++    public static readonly Color Text        = Color.FromArgb(224, 229, 238);
++    public static readonly Color TextDim     = Color.FromArgb(148, 155, 168);
++    public static readonly Color TextFaint   = Color.FromArgb(96,  103, 116);
++    public static readonly Color TextHeading = Color.FromArgb(180, 188, 200); // panel section labels
++
++    // ------------------------------------------------------------------ accent / state
++    public static readonly Color Accent      = Color.FromArgb(72,  140, 226);
++    public static readonly Color AccentDim   = Color.FromArgb(40,  72,  118);
++    public static readonly Color AccentHot   = Color.FromArgb(92,  160, 244);
++
++    // ------------------------------------------------------------------ clip colours
++    public static readonly Color ClipVideo    = Color.FromArgb(48,  84,  128);
++    public static readonly Color ClipVideoTop = Color.FromArgb(62,  104, 154);
++    public static readonly Color ClipVideoSel = Color.FromArgb(72,  122, 178);
++    public static readonly Color ClipAudio    = Color.FromArgb(42,  108, 88);
++    public static readonly Color ClipAudioTop = Color.FromArgb(54,  130, 106);
++    public static readonly Color ClipAudioSel = Color.FromArgb(60,  148, 120);
+ 
++    // ------------------------------------------------------------------ status
++    public static readonly Color Playhead    = Color.FromArgb(232, 88,  88);
++    public static readonly Color PlayheadDim = Color.FromArgb(180, 60,  60);
++    public static readonly Color Warning     = Color.FromArgb(226, 172, 84);
++    public static readonly Color Error       = Color.FromArgb(228, 100, 100);
++    public static readonly Color Ok          = Color.FromArgb(110, 196, 138);
++
++    // ------------------------------------------------------------------ typography
+     public static Font Body(float size = 9f, FontStyle style = FontStyle.Regular) =>
+-        new(FontFamily.GenericSansSerif, size, style);
++        new("Segoe UI", size, style);
+ 
+     public static Font Mono(float size = 8.5f, FontStyle style = FontStyle.Regular) =>
+-        new(FontFamily.GenericMonospace, size);
++        new("Consolas", size, style);
++
++    // ------------------------------------------------------------------ helpers
+ 
+     /// <summary>
+-    /// A flat toolbar button in the editor palette (WinForms buttons are otherwise white).
++    /// A flat toolbar button sized for the main application toolbar (height 28).
+     ///
+-    /// Sizing is always content-driven: an explicit <paramref name="minWidth"/> becomes a minimum, not
+-    /// a fixed width, because a fixed width minus the 20 px of padding silently clipped labels
+-    /// ("Fit" rendered as "F", "Add to timeline" as "Add to").
++    /// Sizing is always content-driven: an explicit <paramref name="minWidth"/> is a minimum, not
++    /// a fixed width, because a fixed width minus padding silently clips labels.
++    /// </summary>
++    public static Button ToolButton(string text, string tooltip, int minWidth = 0) =>
++        MakeButton(text, tooltip, minWidth, height: 28, fontSize: 9f, hPad: 10);
++
++    /// <summary>
++    /// A compact flat button for the timeline sub-toolbar (height 24, less horizontal padding).
+     /// </summary>
+-    public static Button ToolButton(string text, string tooltip, int minWidth = 0)
++    public static Button SmallButton(string text, string tooltip, int minWidth = 0) =>
++        MakeButton(text, tooltip, minWidth, height: 24, fontSize: 8.5f, hPad: 8);
++
++    private static Button MakeButton(string text, string tooltip, int minWidth, int height, float fontSize, int hPad)
+     {
+         var button = new Button
+         {
+             Text = text,
+             AutoSize = true,
+             AutoSizeMode = AutoSizeMode.GrowAndShrink,
+-            MinimumSize = new Size(minWidth, 28),
+-            Height = 28,
++            MinimumSize = new Size(minWidth, height),
++            Height = height,
+             FlatStyle = FlatStyle.Flat,
+             BackColor = PanelRaised,
+             ForeColor = Text,
+-            Font = Body(9f),
+-            Margin = new Padding(0, 0, 6, 0),
+-            Padding = new Padding(10, 0, 10, 0),
+-            TabStop = false,
++            Font = Body(fontSize),
++            Margin = new Padding(0, 0, 4, 0),
++            Padding = new Padding(hPad, 0, hPad, 0),
++            TabStop = true,
+         };
+ 
+         button.FlatAppearance.BorderColor = Border;
+-        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(44, 49, 58);
+-        button.FlatAppearance.MouseDownBackColor = Color.FromArgb(38, 43, 51);
++        button.FlatAppearance.MouseOverBackColor = SurfaceHot;
++        button.FlatAppearance.MouseDownBackColor = AccentDim;
++        button.GotFocus += (_, _) => button.FlatAppearance.BorderColor = AccentHot;
++        button.LostFocus += (_, _) => button.FlatAppearance.BorderColor = Border;
+ 
+         if (!string.IsNullOrEmpty(tooltip))
+         {
+-            new ToolTip { InitialDelay = 350 }.SetToolTip(button, tooltip);
++            var tip = new ToolTip { InitialDelay = 350 };
++            tip.SetToolTip(button, tooltip);
++            button.Disposed += (_, _) => tip.Dispose();
+         }
+ 
+         return button;
+     }
+ 
++    /// <summary>Draws a section-header label inside a panel (e.g. "MEDIA LIBRARY").</summary>
++    public static Label SectionHeader(string text) => new()
++    {
++        Text = text,
++        AutoSize = false,
++        Height = 20,
++        Dock = DockStyle.Top,
++        ForeColor = TextHeading,
++        Font = Body(7.5f, FontStyle.Bold),
++        TextAlign = ContentAlignment.MiddleLeft,
++        Margin = new Padding(0, 0, 0, 8),
++    };
++
++    /// <summary>A 1-pixel horizontal separator bar.</summary>
++    public static Panel HRule(int topMargin = 8, int bottomMargin = 8) => new()
++    {
++        Height = 1,
++        Dock = DockStyle.Top,
++        BackColor = Separator,
++        Margin = new Padding(0, topMargin, 0, bottomMargin),
++    };
++
+     public static Label Caption(string text, float size = 8f, Color? colour = null) => new()
+     {
+         Text = text.ToUpperInvariant(),
+@@ -99,4 +161,13 @@ public static class UiTheme
+ 
+     public static void DrawLabel(Graphics g, string text, Font font, Color colour, Point location) =>
+         TextRenderer.DrawText(g, text, font, location, colour, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
++
++    /// <summary>Vertical pipe separator for flow toolbars.</summary>
++    public static Panel VSep() => new()
++    {
++        Width = 1,
++        Height = 20,
++        BackColor = Separator,
++        Margin = new Padding(6, 4, 6, 0),
++    };
+ }
+diff --git a/src/ReaVideoTrim/Ui/WorkspaceForm.cs b/src/ReaVideoTrim/Ui/WorkspaceForm.cs
+index 24fe5c0..ea533b3 100644
+--- a/src/ReaVideoTrim/Ui/WorkspaceForm.cs
++++ b/src/ReaVideoTrim/Ui/WorkspaceForm.cs
+@@ -253,60 +253,54 @@ public sealed class WorkspaceForm : Form
+ 
+     private Control BuildToolbar()
+     {
+-        var bar = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = UiTheme.Panel, Padding = new Padding(12, 10, 12, 8) };
+-        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoSize = false, BackColor = UiTheme.Panel };
++        var bar = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = UiTheme.Panel, Padding = new Padding(10, 8, 10, 6) };
++        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoScroll = true, AutoSize = false, BackColor = UiTheme.Panel };
+ 
++        // Brand mark
+         flow.Controls.Add(Accent("REA"));
+         flow.Controls.Add(_titleLabel);
+-        flow.Controls.Add(Separator());
++        flow.Controls.Add(UiTheme.VSep());
+ 
+-        flow.Controls.Add(UiTheme.ToolButton("New", "New project (Ctrl+N)"));
+-        flow.Controls.Add(UiTheme.ToolButton("Open…", "Open a .reatl project (Ctrl+O)"));
++        // File group
++        var btnNew  = UiTheme.ToolButton("New",    "New project (Ctrl+N)");
++        var btnOpen = UiTheme.ToolButton("Open…",  "Open a .reatl project (Ctrl+O)");
++        flow.Controls.Add(btnNew);
++        flow.Controls.Add(btnOpen);
+         flow.Controls.Add(_btnSave);
+-        flow.Controls.Add(Separator());
++        flow.Controls.Add(UiTheme.VSep());
+ 
+-        flow.Controls.Add(UiTheme.ToolButton("Import media…", "Add video files to the media library (Ctrl+I)"));
+-        flow.Controls.Add(Separator());
++        // Media group
++        var btnImport = UiTheme.ToolButton("Import media…", "Add video files to the media library (Ctrl+I)");
++        flow.Controls.Add(btnImport);
++        flow.Controls.Add(UiTheme.VSep());
+ 
++        // Edit group
+         flow.Controls.Add(_btnUndo);
+         flow.Controls.Add(_btnRedo);
+-        flow.Controls.Add(Separator());
++        flow.Controls.Add(UiTheme.VSep());
+ 
++        // Clip group
+         flow.Controls.Add(_btnSplit);
+         flow.Controls.Add(_btnDelete);
+-        flow.Controls.Add(Separator());
++        flow.Controls.Add(UiTheme.VSep());
+ 
++        // Export
++        _btnExport.BackColor = UiTheme.AccentDim;
+         flow.Controls.Add(_btnExport);
+ 
+-        _titleLabel.AutoSize = true;
++        _titleLabel.AutoSize = false;
++        _titleLabel.AutoEllipsis = true;
++        _titleLabel.Size = new Size(150, 24);
+         _titleLabel.ForeColor = UiTheme.TextDim;
+         _titleLabel.Font = UiTheme.Body(9f);
+-        _titleLabel.Margin = new Padding(6, 7, 18, 0);
++        _titleLabel.Margin = new Padding(4, 5, 14, 0);
+         _titleLabel.Text = "Untitled";
+ 
+         bar.Controls.Add(flow);
+ 
+-        // Wire the buttons created inline (they have no field of their own).
+-        foreach (Control control in flow.Controls)
+-        {
+-            if (control is not Button button)
+-            {
+-                continue;
+-            }
+-
+-            switch (button.Text)
+-            {
+-                case "New":
+-                    button.Click += (_, _) => NewProjectCommand();
+-                    break;
+-                case "Open…":
+-                    button.Click += (_, _) => OpenProjectCommand();
+-                    break;
+-                case "Import media…":
+-                    button.Click += (_, _) => ImportMediaCommand();
+-                    break;
+-            }
+-        }
++        btnNew.Click    += (_, _) => NewProjectCommand();
++        btnOpen.Click   += (_, _) => OpenProjectCommand();
++        btnImport.Click += (_, _) => ImportMediaCommand();
+ 
+         return bar;
+     }
+@@ -331,10 +325,10 @@ public sealed class WorkspaceForm : Form
+         AutoSize = true,
+         ForeColor = UiTheme.Accent,
+         Font = UiTheme.Body(11f, FontStyle.Bold),
+-        Margin = new Padding(0, 3, 10, 0),
++        Margin = new Padding(0, 3, 8, 0),
+     };
+ 
+-    private static Panel Separator() => new() { Width = 1, Height = 22, BackColor = UiTheme.Border, Margin = new Padding(6, 3, 12, 0) };
++    private static Panel Separator() => new() { Width = 1, Height = 20, BackColor = UiTheme.Separator, Margin = new Padding(4, 4, 8, 0) };
+ 
+     private Control BuildStatusBar()
+     {
+@@ -367,35 +361,34 @@ public sealed class WorkspaceForm : Form
+ 
+     private Control BuildMediaPane()
+     {
+-        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(12, 12, 12, 10) };
++        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(10, 10, 10, 8) };
+ 
+-        var header = new Panel { Dock = DockStyle.Top, Height = 24 };
++        // Section header
++        var header = new Panel { Dock = DockStyle.Top, Height = 26, BackColor = UiTheme.Panel };
+         header.Controls.Add(new Label
+         {
+             Text = "MEDIA LIBRARY",
+-            Dock = DockStyle.Left,
+-            AutoSize = false,
+-            Width = 160,
+-            ForeColor = UiTheme.TextFaint,
+-            Font = UiTheme.Body(8f, FontStyle.Bold),
++            Dock = DockStyle.Fill,
++            ForeColor = UiTheme.TextHeading,
++            Font = UiTheme.Body(7.5f, FontStyle.Bold),
+             TextAlign = ContentAlignment.MiddleLeft,
+         });
+ 
+-        var posterHost = new Panel { Dock = DockStyle.Top, Height = 132, BackColor = UiTheme.PanelSunken, Padding = new Padding(0, 8, 0, 8) };
++        // Thumbnail / poster
++        var posterHost = new Panel { Dock = DockStyle.Top, Height = 122, BackColor = UiTheme.PanelSunken, Padding = new Padding(0, 6, 0, 6) };
+         _poster.Dock = DockStyle.Fill;
+         _poster.BackColor = Color.Black;
+         _poster.SizeMode = PictureBoxSizeMode.Zoom;
+         _posterCaption.Dock = DockStyle.Bottom;
+-        _posterCaption.Height = 18;
++        _posterCaption.Height = 16;
+         _posterCaption.ForeColor = UiTheme.TextFaint;
+-        _posterCaption.Font = UiTheme.Mono(7.5f);
++        _posterCaption.Font = UiTheme.Mono(7f);
+         _posterCaption.TextAlign = ContentAlignment.MiddleCenter;
+         _posterCaption.Text = "no media selected";
+         posterHost.Controls.Add(_poster);
+         posterHost.Controls.Add(_posterCaption);
+ 
+-        // Font before ItemHeight: assigning the font afterwards re-derives the row height from it and
+-        // silently collapsed 46 px rows into ~26 px, so the two text lines of each row overlapped.
++        // Media list
+         _media.Font = UiTheme.Body(9f);
+         _media.Dock = DockStyle.Fill;
+         _media.BackColor = UiTheme.PanelSunken;
+@@ -405,9 +398,9 @@ public sealed class WorkspaceForm : Form
+         _media.ItemHeight = 46;
+         _media.IntegralHeight = false;
+ 
+-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(0, 8, 0, 0) };
++        // "Add to timeline" footer button — full width, compact
++        var footer = new Panel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 6, 0, 0), BackColor = UiTheme.Panel };
+         _btnAddClip.Dock = DockStyle.Fill;
+-        _btnAddClip.Height = 28;
+         footer.Controls.Add(_btnAddClip);
+ 
+         pane.Controls.Add(_media);
+@@ -419,54 +412,65 @@ public sealed class WorkspaceForm : Form
+ 
+     private Control BuildPreviewPane()
+     {
+-        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(12, 12, 12, 10) };
++        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(10, 10, 10, 8) };
+ 
+-        var header = new Panel { Dock = DockStyle.Top, Height = 24 };
++        // Section header row: label left, canvas-spec label right.
++        var header = new Panel { Dock = DockStyle.Top, Height = 24, BackColor = UiTheme.Panel };
+         header.Controls.Add(new Label
+         {
+             Text = "PROGRAM MONITOR",
+             Dock = DockStyle.Left,
+             AutoSize = false,
+-            Width = 190,
+-            ForeColor = UiTheme.TextFaint,
+-            Font = UiTheme.Body(8f, FontStyle.Bold),
++            Width = 200,
++            ForeColor = UiTheme.TextHeading,
++            Font = UiTheme.Body(7.5f, FontStyle.Bold),
+             TextAlign = ContentAlignment.MiddleLeft,
+         });
+-
+         var canvasLabel = new Label
+         {
+             Dock = DockStyle.Right,
+             AutoSize = false,
+-            Width = 220,
++            Width = 200,
+             TextAlign = ContentAlignment.MiddleRight,
+             ForeColor = UiTheme.TextFaint,
+-            Font = UiTheme.Mono(8f),
++            Font = UiTheme.Mono(7.5f),
+             Name = "canvasLabel",
+-            Text = "1920x1080 30p",
++            Text = "1920×1080  30p",
+         };
+         header.Controls.Add(canvasLabel);
+ 
+         _monitor.Dock = DockStyle.Fill;
+         _monitor.CanvasAspect = Project.Canvas.Width / (double)Math.Max(1, Project.Canvas.Height);
+ 
+-        var transport = new Panel { Dock = DockStyle.Bottom, Height = 38, Padding = new Padding(0, 8, 0, 0) };
+-        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = UiTheme.Panel };
++        // Wrapping transport keeps the timecode visible in narrow monitor panes.
++        var transport = new Panel { Dock = DockStyle.Bottom, Height = 64, BackColor = UiTheme.Panel };
++        var flow = new FlowLayoutPanel
++        {
++            Dock = DockStyle.Fill,
++            WrapContents = true,
++            BackColor = UiTheme.Panel,
++            FlowDirection = FlowDirection.LeftToRight,
++        };
++
++        var toStart  = UiTheme.ToolButton("|<", "Go to the start (Home)", 32);
++        var back     = UiTheme.ToolButton("‹",  "Previous frame (Left)",  28);
++        var forward  = UiTheme.ToolButton("›",  "Next frame (Right)",     28);
++        var toEnd    = UiTheme.ToolButton(">|", "Go to the end (End)",    32);
+ 
+-        var toStart = UiTheme.ToolButton("|<", "Go to the start (Home)", 34);
+-        var back = UiTheme.ToolButton("<", "Previous frame (Left)", 30);
+-        var forward = UiTheme.ToolButton(">", "Next frame (Right)", 30);
+-        var toEnd = UiTheme.ToolButton(">|", "Go to the end (End)", 34);
++        // Play button: slightly wider and differentiated colour when active.
++        _btnPlay.MinimumSize = new Size(72, 28);
++        _btnPlay.Margin = new Padding(2, 0, 2, 0);
+ 
+-        toStart.Click += (_, _) => { StopPlayback(); SetPlayhead(0); };
+-        back.Click += (_, _) => { StopPlayback(); SetPlayhead(_playheadUs - Project.Canvas.FrameDurationUs); };
+-        forward.Click += (_, _) => { StopPlayback(); SetPlayhead(_playheadUs + Project.Canvas.FrameDurationUs); };
+-        toEnd.Click += (_, _) => { StopPlayback(); SetPlayhead(Project.DurationUs); };
++        toStart.Click  += (_, _) => { StopPlayback(); SetPlayhead(0); };
++        back.Click     += (_, _) => { StopPlayback(); SetPlayhead(_playheadUs - Project.Canvas.FrameDurationUs); };
++        forward.Click  += (_, _) => { StopPlayback(); SetPlayhead(_playheadUs + Project.Canvas.FrameDurationUs); };
++        toEnd.Click    += (_, _) => { StopPlayback(); SetPlayhead(Project.DurationUs); };
+         _btnPlay.Click += (_, _) => TogglePlay();
+ 
+         _timecodeLabel.AutoSize = true;
+         _timecodeLabel.ForeColor = UiTheme.Text;
+-        _timecodeLabel.Font = UiTheme.Mono(9f);
+-        _timecodeLabel.Margin = new Padding(12, 8, 0, 0);
++        _timecodeLabel.Font = UiTheme.Mono(9.5f);
++        _timecodeLabel.Margin = new Padding(14, 6, 0, 0);
+         _timecodeLabel.Text = "00:00:00:00";
+ 
+         flow.Controls.Add(toStart);
+@@ -485,15 +489,15 @@ public sealed class WorkspaceForm : Form
+ 
+     private Control BuildInspectorPane()
+     {
+-        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(12, 12, 12, 10), AutoScroll = true };
++        var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel, Padding = new Padding(10, 10, 10, 10), AutoScroll = true };
+ 
+         var header = new Label
+         {
+             Text = "INSPECTOR",
+             Dock = DockStyle.Top,
+             Height = 24,
+-            ForeColor = UiTheme.TextFaint,
+-            Font = UiTheme.Body(8f, FontStyle.Bold),
++            ForeColor = UiTheme.TextHeading,
++            Font = UiTheme.Body(7.5f, FontStyle.Bold),
+             TextAlign = ContentAlignment.MiddleLeft,
+         };
+ 
+@@ -507,32 +511,34 @@ public sealed class WorkspaceForm : Form
+             Margin = new Padding(0),
+             Padding = new Padding(0),
+         };
+-        _inspectorGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 104));
++        _inspectorGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+         _inspectorGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+ 
+         _clipName.AutoSize = false;
+-        _clipName.Height = 20;
+-        _clipName.Width = 190;
++        _clipName.Height = 24;
++        _clipName.AutoEllipsis = true;
++        _clipName.Width = 180;
+         _clipName.ForeColor = UiTheme.Text;
+         _clipName.Font = UiTheme.Body(9f, FontStyle.Bold);
+         _clipName.Text = "no clip selected";
+ 
+         _clipMeta.AutoSize = false;
+-        _clipMeta.Height = 30;
+-        _clipMeta.Width = 178;
++        _clipMeta.Height = 40;
++        _clipMeta.AutoEllipsis = true;
++        _clipMeta.Width = 180;
+         _clipMeta.ForeColor = UiTheme.TextFaint;
+         _clipMeta.Font = UiTheme.Mono(7.5f);
+         _clipMeta.Text = "select a clip on the timeline";
+ 
+         _projectInfo.AutoSize = false;
+-        _projectInfo.Height = 44;
+-        _projectInfo.Width = 178;
++        _projectInfo.Height = 40;
++        _projectInfo.Width = 180;
+         _projectInfo.ForeColor = UiTheme.TextDim;
+         _projectInfo.Font = UiTheme.Mono(7.5f);
+ 
+         _historyInfo.AutoSize = false;
+         _historyInfo.Height = 20;
+-        _historyInfo.Width = 178;
++        _historyInfo.Width = 180;
+         _historyInfo.ForeColor = UiTheme.TextFaint;
+         _historyInfo.Font = UiTheme.Mono(7.5f);
+ 
+@@ -547,15 +553,15 @@ public sealed class WorkspaceForm : Form
+         apply.Height = 28;
+         apply.Click += (_, _) => ApplyInspector();
+ 
+-        AddRow("PROJECT", _projectInfo, heading: true);
+-        AddRow("History", _historyInfo);
+-        AddRow("CLIP", _clipName, heading: true);
+-        AddRow("Asset", _clipMeta);
+-        AddRow("Start (s)", _txtStart);
+-        AddRow("In (s)", _txtIn);
++        AddRow("PROJECT",    _projectInfo, heading: true);
++        AddRow("History",    _historyInfo);
++        AddRow("CLIP",       _clipName,    heading: true);
++        AddRow("Asset",      _clipMeta);
++        AddRow("Start (s)",  _txtStart);
++        AddRow("In (s)",     _txtIn);
+         AddRow("Length (s)", _txtDuration);
+         AddRow(string.Empty, apply);
+-        AddRow("TRACK", null, heading: true);
++        AddRow("TRACK",      null,         heading: true);
+         AddRow(string.Empty, _chkMuted);
+         AddRow(string.Empty, _chkHidden);
+ 
+@@ -579,15 +585,23 @@ public sealed class WorkspaceForm : Form
+             {
+                 Text = label,
+                 AutoSize = true,
+-                ForeColor = UiTheme.TextFaint,
+-                Font = UiTheme.Body(7.5f, FontStyle.Bold),
++                ForeColor = UiTheme.TextHeading,
++                BackColor = UiTheme.Surface,
++                Dock = DockStyle.Fill,
++                Padding = new Padding(4),
++                Font = UiTheme.Body(8f, FontStyle.Bold),
+                 Margin = new Padding(0, row == 0 ? 0 : 14, 0, 4),
+             };
+             _inspectorGrid.Controls.Add(caption, 0, row);
++            _inspectorGrid.SetColumnSpan(caption, 2);
+             if (control is not null)
+             {
+-                control.Margin = new Padding(0, row == 0 ? 0 : 10, 0, 4);
+-                _inspectorGrid.Controls.Add(control, 1, row);
++                var detailRow = _inspectorGrid.RowCount++;
++                _inspectorGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
++                control.Dock = DockStyle.Fill;
++                control.Margin = new Padding(0, 2, 0, 6);
++                _inspectorGrid.Controls.Add(control, 0, detailRow);
++                _inspectorGrid.SetColumnSpan(control, 2);
+             }
+ 
+             return;
+@@ -605,6 +619,7 @@ public sealed class WorkspaceForm : Form
+         _inspectorGrid.Controls.Add(text, 0, row);
+         if (control is not null)
+         {
++            control.Dock = DockStyle.Top;
+             control.Margin = new Padding(0, 3, 0, 3);
+             _inspectorGrid.Controls.Add(control, 1, row);
+         }
+@@ -614,29 +629,22 @@ public sealed class WorkspaceForm : Form
+     {
+         var pane = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Panel };
+ 
+-        var strip = new Panel { Dock = DockStyle.Top, Height = 34, BackColor = UiTheme.Panel, Padding = new Padding(10, 5, 10, 2) };
+-        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = UiTheme.Panel };
++        var strip = new Panel { Dock = DockStyle.Top, Height = 32, BackColor = UiTheme.PanelSunken, Padding = new Padding(8, 4, 8, 2) };
++        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = UiTheme.PanelSunken };
+ 
+-        var addTrack = UiTheme.ToolButton("Add video track", "Add another video layer", 0);
+-        addTrack.Height = 24;
++        var addTrack = UiTheme.SmallButton("+ Track", "Add another video layer", 0);
+         addTrack.Click += (_, _) => AddVideoTrack();
+ 
+-        var fit = UiTheme.ToolButton("Fit", "Fit the sequence to the window (F)", 46);
+-        fit.Height = 24;
++        var fit = UiTheme.SmallButton("Fit", "Fit the sequence to the window (F)", 40);
+         fit.Click += (_, _) => { _timeline.FitToView(); UpdateZoomLabel(); };
+ 
+-        // Navigation at high zoom: zoom around the playhead and jump the view back to it. The wheel
+-        // and the scrollbar below the timeline cover the same ground without these buttons.
+-        var zoomOut = UiTheme.ToolButton("\u2212", "Zoom out around the playhead (-)", 26);
+-        zoomOut.Height = 24;
++        var zoomOut = UiTheme.SmallButton("−", "Zoom out around the playhead (-)", 24);
+         zoomOut.Click += (_, _) => { _timeline.ZoomBy(1 / 1.4, _playheadUs); UpdateZoomLabel(); };
+ 
+-        var zoomIn = UiTheme.ToolButton("+", "Zoom in around the playhead (+)", 26);
+-        zoomIn.Height = 24;
++        var zoomIn = UiTheme.SmallButton("+", "Zoom in around the playhead (+)", 24);
+         zoomIn.Click += (_, _) => { _timeline.ZoomBy(1.4, _playheadUs); UpdateZoomLabel(); };
+ 
+-        var toPlayhead = UiTheme.ToolButton("Playhead", "Scroll the timeline to the playhead", 74);
+-        toPlayhead.Height = 24;
++        var toPlayhead = UiTheme.SmallButton("Playhead", "Scroll the timeline to the playhead", 68);
+         toPlayhead.Click += (_, _) => { _timeline.ScrollToPlayhead(); UpdateZoomLabel(); };
+ 
+         var snap = new CheckBox
+@@ -645,14 +653,15 @@ public sealed class WorkspaceForm : Form
+             Checked = true,
+             AutoSize = true,
+             ForeColor = UiTheme.TextDim,
+-            Margin = new Padding(10, 5, 10, 0),
++            Font = UiTheme.Body(8.5f),
++            Margin = new Padding(8, 4, 8, 0),
+         };
+         snap.CheckedChanged += (_, _) => _timeline.SnapEnabled = snap.Checked;
+ 
+         _zoomLabel.AutoSize = true;
+         _zoomLabel.ForeColor = UiTheme.TextFaint;
+-        _zoomLabel.Font = UiTheme.Mono(8f);
+-        _zoomLabel.Margin = new Padding(6, 6, 0, 0);
++        _zoomLabel.Font = UiTheme.Mono(7.5f);
++        _zoomLabel.Margin = new Padding(4, 5, 0, 0);
+ 
+         flow.Controls.Add(addTrack);
+         flow.Controls.Add(fit);

@@ -4,53 +4,49 @@
                       {
                           "value":  [
                                         {
-                                            "run_id":  "m3c-20261028-222653-ba4f7c",
-                                            "stamp":  "20261028-222653",
-                                            "at":  "2026-10-28T22:29:02.8299029-05:00",
-                                            "editor_result":  "FAIL",
-                                            "desktop_control":  "PASS",
-                                            "release_ready":  false,
-                                            "assembly_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
-                                            "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
-                                            "log":  "logs/milestone-c-20261028-222653.log"
+                                            "value":  [
+                                                          "@{run_id=m3c-20261028-222653-ba4f7c; stamp=20261028-222653; at=2026-10-28T22:29:02.8299029-05:00; editor_result=FAIL; desktop_control=PASS; release_ready=False; assembly_sha256=ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236; git_commit=62fee388409aee1e5cc1dea84792454f03953379; log=logs/milestone-c-20261028-222653.log}",
+                                                          "@{run_id=m3c-20261028-223101-3be604; stamp=20261028-223101; at=2026-10-28T22:34:40.7026380-05:00; editor_result=PASS; desktop_control=PASS; release_ready=True; assembly_sha256=ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236; git_commit=62fee388409aee1e5cc1dea84792454f03953379; log=logs/milestone-c-20261028-223101.log}"
+                                                      ],
+                                            "Count":  2
                                         },
                                         {
-                                            "run_id":  "m3c-20261028-223101-3be604",
-                                            "stamp":  "20261028-223101",
-                                            "at":  "2026-10-28T22:34:40.7026380-05:00",
+                                            "run_id":  "m3c-20261028-224237-1a8459",
+                                            "stamp":  "20261028-224237",
+                                            "at":  "2026-10-28T22:46:38.3050947-05:00",
                                             "editor_result":  "PASS",
                                             "desktop_control":  "PASS",
                                             "release_ready":  true,
                                             "assembly_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
                                             "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
-                                            "log":  "logs/milestone-c-20261028-223101.log"
+                                            "log":  "logs/milestone-c-20261028-224237.log"
                                         }
                                     ],
                           "Count":  2
                       },
                       {
-                          "run_id":  "m3c-20261028-224237-1a8459",
-                          "stamp":  "20261028-224237",
-                          "at":  "2026-10-28T22:46:38.3050947-05:00",
-                          "editor_result":  "PASS",
+                          "run_id":  "m3c-20261028-230129-6ec925",
+                          "stamp":  "20261028-230129",
+                          "at":  "2026-10-28T23:02:58.5933137-05:00",
+                          "editor_result":  "FAIL",
                           "desktop_control":  "PASS",
-                          "release_ready":  true,
+                          "release_ready":  false,
                           "assembly_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
                           "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
-                          "log":  "logs/milestone-c-20261028-224237.log"
+                          "log":  "logs/milestone-c-20261028-230129.log"
                       }
                   ],
         "Count":  2
     },
     {
-        "run_id":  "m3c-20261028-230129-6ec925",
-        "stamp":  "20261028-230129",
-        "at":  "2026-10-28T23:02:58.5933137-05:00",
+        "run_id":  "m3c-20261104-095023-ec768f",
+        "stamp":  "20261104-095023",
+        "at":  "2026-11-04T09:50:48.7762704-06:00",
         "editor_result":  "FAIL",
-        "desktop_control":  "PASS",
+        "desktop_control":  "WARN",
         "release_ready":  false,
-        "assembly_sha256":  "ad619e4b0ed889dfa19180d579ddb11716c6e6e2d3a8704152660d3b323d9236",
-        "git_commit":  "62fee388409aee1e5cc1dea84792454f03953379",
-        "log":  "logs/milestone-c-20261028-230129.log"
+        "assembly_sha256":  "afb5f34803c28c73fc6ab35ea42b88bdf98684c2b753faaf33abc589e5be9e5e",
+        "git_commit":  "382d1d82f788963aca19e661eb4208f4d8f8453b",
+        "log":  "logs/milestone-c-20261104-095023.log"
     }
 ]

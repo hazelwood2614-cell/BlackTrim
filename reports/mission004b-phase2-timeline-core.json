@@ -1,0 +1,1890 @@
+{
+  "mission": "mission002-milestoneA",
+  "generated": "2026-11-04T09:23:47.3829904-06:00",
+  "result": "PASS",
+  "passed": 235,
+  "failed": 0,
+  "app": "ReaVideoTrim --selftest",
+  "checks": [
+    {
+      "id": "A01.1",
+      "case_id": "A01",
+      "name": "clip count",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A01.2",
+      "case_id": "A01",
+      "name": "sequence duration",
+      "expected": "9500000",
+      "observed": "9500000",
+      "pass": true
+    },
+    {
+      "id": "A01.3",
+      "case_id": "A01",
+      "name": "file exists",
+      "expected": "a .reatl file on disk",
+      "observed": "C:\\Users\\hazel\\AppData\\Local\\Packages\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\AC\\Temp\\rea-timeline-tests-cf4e54ed\\roundtrip.reatl",
+      "pass": true
+    },
+    {
+      "id": "A01.4",
+      "case_id": "A01",
+      "name": "load succeeds",
+      "expected": "ok",
+      "observed": " ",
+      "pass": true
+    },
+    {
+      "id": "A01.5",
+      "case_id": "A01",
+      "name": "serialization is identical after load",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827220000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 1000000,\r\n          \u0022source_duration_us\u0022: 4000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6500000,\r\n          \u0022source_in_us\u0022: 8000000,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 9500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 500000,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 4000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827220000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 1000000,\r\n          \u0022source_duration_us\u0022: 4000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6500000,\r\n          \u0022source_in_us\u0022: 8000000,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 9500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 500000,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 4000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A01.6",
+      "case_id": "A01",
+      "name": "loaded duration",
+      "expected": "9500000",
+      "observed": "9500000",
+      "pass": true
+    },
+    {
+      "id": "A01.7",
+      "case_id": "A01",
+      "name": "no validation errors",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A01.8",
+      "case_id": "A01",
+      "name": "asset availability is reported",
+      "expected": "Missing",
+      "observed": "Missing",
+      "pass": true
+    },
+    {
+      "id": "A02.1",
+      "case_id": "A02",
+      "name": "clip loaded",
+      "expected": "clip c1",
+      "observed": "missing",
+      "pass": true
+    },
+    {
+      "id": "A02.2",
+      "case_id": "A02",
+      "name": "timeline_start_us",
+      "expected": "1234567",
+      "observed": "1234567",
+      "pass": true
+    },
+    {
+      "id": "A02.3",
+      "case_id": "A02",
+      "name": "source_in_us",
+      "expected": "3456789",
+      "observed": "3456789",
+      "pass": true
+    },
+    {
+      "id": "A02.4",
+      "case_id": "A02",
+      "name": "source_duration_us",
+      "expected": "2345678",
+      "observed": "2345678",
+      "pass": true
+    },
+    {
+      "id": "A02.5",
+      "case_id": "A02",
+      "name": "values appear verbatim in the file",
+      "expected": "the three exact integers in the JSON text",
+      "observed": "one or more were rewritten",
+      "pass": true
+    },
+    {
+      "id": "A03.1",
+      "case_id": "A03",
+      "name": "track count",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A03.2",
+      "case_id": "A03",
+      "name": "layer order",
+      "expected": "t1,t2,t3",
+      "observed": "t1,t2,t3",
+      "pass": true
+    },
+    {
+      "id": "A03.3",
+      "case_id": "A03",
+      "name": "contiguous layers",
+      "expected": "0,1,2",
+      "observed": "0,1,2",
+      "pass": true
+    },
+    {
+      "id": "A03.4",
+      "case_id": "A03",
+      "name": "moved to the bottom",
+      "expected": "t3,t1,t2",
+      "observed": "t3,t1,t2",
+      "pass": true
+    },
+    {
+      "id": "A03.5",
+      "case_id": "A03",
+      "name": "layers renumbered",
+      "expected": "0,1,2",
+      "observed": "0,1,2",
+      "pass": true
+    },
+    {
+      "id": "A03.6",
+      "case_id": "A03",
+      "name": "out-of-range layer rejected",
+      "expected": "invalid_value",
+      "observed": "invalid_value",
+      "pass": true
+    },
+    {
+      "id": "A04.1",
+      "case_id": "A04",
+      "name": "sequence duration is the last end",
+      "expected": "7000000",
+      "observed": "7000000",
+      "pass": true
+    },
+    {
+      "id": "A04.2",
+      "case_id": "A04",
+      "name": "gap between the clips",
+      "expected": "3000000",
+      "observed": "3000000",
+      "pass": true
+    },
+    {
+      "id": "A04.3",
+      "case_id": "A04",
+      "name": "a gap is not an error",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A05.1",
+      "case_id": "A05",
+      "name": "created clip id is reported",
+      "expected": "c1b",
+      "observed": "c1b",
+      "pass": true
+    },
+    {
+      "id": "A05.2",
+      "case_id": "A05",
+      "name": "head keeps the original in-point",
+      "expected": "5000000",
+      "observed": "5000000",
+      "pass": true
+    },
+    {
+      "id": "A05.3",
+      "case_id": "A05",
+      "name": "head ends at the cut",
+      "expected": "3000000",
+      "observed": "3000000",
+      "pass": true
+    },
+    {
+      "id": "A05.4",
+      "case_id": "A05",
+      "name": "tail starts at the cut",
+      "expected": "5000000",
+      "observed": "5000000",
+      "pass": true
+    },
+    {
+      "id": "A05.5",
+      "case_id": "A05",
+      "name": "tail in-point continues the source",
+      "expected": "8000000",
+      "observed": "8000000",
+      "pass": true
+    },
+    {
+      "id": "A05.6",
+      "case_id": "A05",
+      "name": "tail duration",
+      "expected": "2000000",
+      "observed": "2000000",
+      "pass": true
+    },
+    {
+      "id": "A05.7",
+      "case_id": "A05",
+      "name": "total duration unchanged",
+      "expected": "7000000",
+      "observed": "7000000",
+      "pass": true
+    },
+    {
+      "id": "A05.8",
+      "case_id": "A05",
+      "name": "two clips on the track",
+      "expected": "2",
+      "observed": "2",
+      "pass": true
+    },
+    {
+      "id": "A05.9",
+      "case_id": "A05",
+      "name": "still valid",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A05.10",
+      "case_id": "A05",
+      "name": "three pieces",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A05.11",
+      "case_id": "A05",
+      "name": "source in-points continue",
+      "expected": "5000000,8000000,9000000",
+      "observed": "5000000,8000000,9000000",
+      "pass": true
+    },
+    {
+      "id": "A05.12",
+      "case_id": "A05",
+      "name": "durations add up",
+      "expected": "3000000,1000000,1000000",
+      "observed": "3000000,1000000,1000000",
+      "pass": true
+    },
+    {
+      "id": "A05.13",
+      "case_id": "A05",
+      "name": "duration still unchanged",
+      "expected": "7000000",
+      "observed": "7000000",
+      "pass": true
+    },
+    {
+      "id": "A06.1",
+      "case_id": "A06",
+      "name": "split at the clip start rejected",
+      "expected": "split_outside_clip",
+      "observed": "split_outside_clip",
+      "pass": true
+    },
+    {
+      "id": "A06.2",
+      "case_id": "A06",
+      "name": "split at the clip end rejected",
+      "expected": "split_outside_clip",
+      "observed": "split_outside_clip",
+      "pass": true
+    },
+    {
+      "id": "A06.3",
+      "case_id": "A06",
+      "name": "split far outside rejected",
+      "expected": "split_outside_clip",
+      "observed": "split_outside_clip",
+      "pass": true
+    },
+    {
+      "id": "A06.4",
+      "case_id": "A06",
+      "name": "unknown clip rejected",
+      "expected": "clip_not_found",
+      "observed": "clip_not_found",
+      "pass": true
+    },
+    {
+      "id": "A06.5",
+      "case_id": "A06",
+      "name": "refused splits changed nothing",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 5000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 7000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 5000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 7000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A07.1",
+      "case_id": "A07",
+      "name": "in-point",
+      "expected": "6000000",
+      "observed": "6000000",
+      "pass": true
+    },
+    {
+      "id": "A07.2",
+      "case_id": "A07",
+      "name": "start moves with the material",
+      "expected": "3000000",
+      "observed": "3000000",
+      "pass": true
+    },
+    {
+      "id": "A07.3",
+      "case_id": "A07",
+      "name": "duration shrinks",
+      "expected": "3000000",
+      "observed": "3000000",
+      "pass": true
+    },
+    {
+      "id": "A07.4",
+      "case_id": "A07",
+      "name": "extending stops at timeline zero",
+      "expected": "3000000",
+      "observed": "3000000",
+      "pass": true
+    },
+    {
+      "id": "A07.5",
+      "case_id": "A07",
+      "name": "and at the start of the timeline",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A07.6",
+      "case_id": "A07",
+      "name": "duration grows by the same amount",
+      "expected": "6000000",
+      "observed": "6000000",
+      "pass": true
+    },
+    {
+      "id": "A07.7",
+      "case_id": "A07",
+      "name": "trimming past the end leaves one microsecond",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A07.8",
+      "case_id": "A07",
+      "name": "still valid",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A08.1",
+      "case_id": "A08",
+      "name": "out-point honoured inside the media",
+      "expected": "10000000",
+      "observed": "10000000",
+      "pass": true
+    },
+    {
+      "id": "A08.2",
+      "case_id": "A08",
+      "name": "out-point clamped to the media length",
+      "expected": "15000000",
+      "observed": "15000000",
+      "pass": true
+    },
+    {
+      "id": "A08.3",
+      "case_id": "A08",
+      "name": "out-point cannot pass the in-point",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A08.4",
+      "case_id": "A08",
+      "name": "unknown clip rejected",
+      "expected": "clip_not_found",
+      "observed": "clip_not_found",
+      "pass": true
+    },
+    {
+      "id": "A09.1",
+      "case_id": "A09",
+      "name": "overlap rejected",
+      "expected": "overlapping_clips",
+      "observed": "overlapping_clips",
+      "pass": true
+    },
+    {
+      "id": "A09.2",
+      "case_id": "A09",
+      "name": "rejection names the clips",
+      "expected": "a message naming c1 and c2",
+      "observed": "clips \u0027c1\u0027 and \u0027c2\u0027 overlap on track \u0027t1\u0027 (0..3000000 vs 1000000..3000000 us)",
+      "pass": true
+    },
+    {
+      "id": "A09.3",
+      "case_id": "A09",
+      "name": "refused move changed nothing",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 5000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 7000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 5000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 7000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A09.4",
+      "case_id": "A09",
+      "name": "moved start",
+      "expected": "9000000",
+      "observed": "9000000",
+      "pass": true
+    },
+    {
+      "id": "A09.5",
+      "case_id": "A09",
+      "name": "duration follows the last clip",
+      "expected": "11000000",
+      "observed": "11000000",
+      "pass": true
+    },
+    {
+      "id": "A09.6",
+      "case_id": "A09",
+      "name": "negative start rejected",
+      "expected": "negative_timeline_start",
+      "observed": "negative_timeline_start",
+      "pass": true
+    },
+    {
+      "id": "A10.1",
+      "case_id": "A10",
+      "name": "clip keeps its id",
+      "expected": "c1",
+      "observed": "c1",
+      "pass": true
+    },
+    {
+      "id": "A10.2",
+      "case_id": "A10",
+      "name": "clip reports the new track",
+      "expected": "t2",
+      "observed": "t2",
+      "pass": true
+    },
+    {
+      "id": "A10.3",
+      "case_id": "A10",
+      "name": "start unchanged",
+      "expected": "1000000",
+      "observed": "1000000",
+      "pass": true
+    },
+    {
+      "id": "A10.4",
+      "case_id": "A10",
+      "name": "source in unchanged",
+      "expected": "2000000",
+      "observed": "2000000",
+      "pass": true
+    },
+    {
+      "id": "A10.5",
+      "case_id": "A10",
+      "name": "duration unchanged",
+      "expected": "3000000",
+      "observed": "3000000",
+      "pass": true
+    },
+    {
+      "id": "A10.6",
+      "case_id": "A10",
+      "name": "old track is empty",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A10.7",
+      "case_id": "A10",
+      "name": "new track holds it",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A10.8",
+      "case_id": "A10",
+      "name": "video clip refused on an audio track",
+      "expected": "incompatible_track_kind",
+      "observed": "incompatible_track_kind",
+      "pass": true
+    },
+    {
+      "id": "A10.9",
+      "case_id": "A10",
+      "name": "unknown track rejected",
+      "expected": "track_not_found",
+      "observed": "track_not_found",
+      "pass": true
+    },
+    {
+      "id": "A11.1",
+      "case_id": "A11",
+      "name": "track with clips cannot be removed",
+      "expected": "track_not_empty",
+      "observed": "track_not_empty",
+      "pass": true
+    },
+    {
+      "id": "A11.2",
+      "case_id": "A11",
+      "name": "deleting the only clip empties the timeline",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A11.3",
+      "case_id": "A11",
+      "name": "track removed",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A11.4",
+      "case_id": "A11",
+      "name": "layers renumbered",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A11.5",
+      "case_id": "A11",
+      "name": "deleting an unknown clip is an error",
+      "expected": "clip_not_found",
+      "observed": "clip_not_found",
+      "pass": true
+    },
+    {
+      "id": "A12.1",
+      "case_id": "A12",
+      "name": "unknown asset",
+      "expected": "unknown_asset",
+      "observed": "unknown_asset",
+      "pass": true
+    },
+    {
+      "id": "A12.2",
+      "case_id": "A12",
+      "name": "unknown track",
+      "expected": "track_not_found",
+      "observed": "track_not_found",
+      "pass": true
+    },
+    {
+      "id": "A12.3",
+      "case_id": "A12",
+      "name": "negative start",
+      "expected": "negative_timeline_start",
+      "observed": "negative_timeline_start",
+      "pass": true
+    },
+    {
+      "id": "A12.4",
+      "case_id": "A12",
+      "name": "zero duration",
+      "expected": "zero_duration",
+      "observed": "zero_duration",
+      "pass": true
+    },
+    {
+      "id": "A12.5",
+      "case_id": "A12",
+      "name": "negative in-point",
+      "expected": "invalid_source_range",
+      "observed": "invalid_source_range",
+      "pass": true
+    },
+    {
+      "id": "A12.6",
+      "case_id": "A12",
+      "name": "source range past the media",
+      "expected": "invalid_source_range",
+      "observed": "invalid_source_range",
+      "pass": true
+    },
+    {
+      "id": "A12.7",
+      "case_id": "A12",
+      "name": "empty id",
+      "expected": "invalid_value",
+      "observed": "invalid_value",
+      "pass": true
+    },
+    {
+      "id": "A12.8",
+      "case_id": "A12",
+      "name": "duplicate clip id rejected",
+      "expected": "duplicate_clip_id",
+      "observed": "duplicate_clip_id",
+      "pass": true
+    },
+    {
+      "id": "A12.9",
+      "case_id": "A12",
+      "name": "duplicate track id rejected",
+      "expected": "duplicate_track_id",
+      "observed": "duplicate_track_id",
+      "pass": true
+    },
+    {
+      "id": "A12.10",
+      "case_id": "A12",
+      "name": "unknown track kind rejected",
+      "expected": "invalid_track_kind",
+      "observed": "invalid_track_kind",
+      "pass": true
+    },
+    {
+      "id": "A13.1",
+      "case_id": "A13",
+      "name": "duplicate clip id detected",
+      "expected": "duplicate_clip_id",
+      "observed": "duplicate_clip_id",
+      "pass": true
+    },
+    {
+      "id": "A13.2",
+      "case_id": "A13",
+      "name": "clip/track mismatch detected",
+      "expected": "clip_track_mismatch",
+      "observed": "clip_track_mismatch",
+      "pass": true
+    },
+    {
+      "id": "A13.3",
+      "case_id": "A13",
+      "name": "unknown asset reference detected",
+      "expected": "unknown_asset",
+      "observed": "unknown_asset",
+      "pass": true
+    },
+    {
+      "id": "A13.4",
+      "case_id": "A13",
+      "name": "negative in-point detected",
+      "expected": "negative_source_in",
+      "observed": "negative_source_in",
+      "pass": true
+    },
+    {
+      "id": "A13.5",
+      "case_id": "A13",
+      "name": "negative timeline start detected",
+      "expected": "negative_timeline_start",
+      "observed": "negative_timeline_start",
+      "pass": true
+    },
+    {
+      "id": "A13.6",
+      "case_id": "A13",
+      "name": "source range past the media detected",
+      "expected": "source_range_exceeds_media",
+      "observed": "source_range_exceeds_media",
+      "pass": true
+    },
+    {
+      "id": "A13.7",
+      "case_id": "A13",
+      "name": "layer gap detected",
+      "expected": "track_index_gap",
+      "observed": "track_index_gap",
+      "pass": true
+    },
+    {
+      "id": "A13.8",
+      "case_id": "A13",
+      "name": "zero canvas detected",
+      "expected": "invalid_canvas",
+      "observed": "none",
+      "pass": true
+    },
+    {
+      "id": "A13.9",
+      "case_id": "A13",
+      "name": "a valid project has no errors",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A14.1",
+      "case_id": "A14",
+      "name": "edit applied: c1",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A14.2",
+      "case_id": "A14",
+      "name": "edit applied: c2",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A14.3",
+      "case_id": "A14",
+      "name": "edit applied: c3",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A14.4",
+      "case_id": "A14",
+      "name": "history depth",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A14.5",
+      "case_id": "A14",
+      "name": "undo label present",
+      "expected": "a label",
+      "observed": "add c3",
+      "pass": true
+    },
+    {
+      "id": "A14.6",
+      "case_id": "A14",
+      "name": "undo label present",
+      "expected": "a label",
+      "observed": "add c2",
+      "pass": true
+    },
+    {
+      "id": "A14.7",
+      "case_id": "A14",
+      "name": "undo label present",
+      "expected": "a label",
+      "observed": "add c1",
+      "pass": true
+    },
+    {
+      "id": "A14.8",
+      "case_id": "A14",
+      "name": "undo count",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A14.9",
+      "case_id": "A14",
+      "name": "fully undone state equals the original",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A14.10",
+      "case_id": "A14",
+      "name": "redo count",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A14.11",
+      "case_id": "A14",
+      "name": "fully redone state equals the final state",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 3000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 1000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 3000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 1000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A14.12",
+      "case_id": "A14",
+      "name": "the redone edits are undoable again",
+      "expected": "CanUndo true",
+      "observed": "CanUndo false",
+      "pass": true
+    },
+    {
+      "id": "A14.13",
+      "case_id": "A14",
+      "name": "undo depth restored",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A14.14",
+      "case_id": "A14",
+      "name": "nothing left to redo",
+      "expected": "CanRedo false",
+      "observed": "CanRedo true",
+      "pass": true
+    },
+    {
+      "id": "A15.1",
+      "case_id": "A15",
+      "name": "redo available after undo",
+      "expected": "CanRedo true",
+      "observed": "CanRedo false",
+      "pass": true
+    },
+    {
+      "id": "A15.2",
+      "case_id": "A15",
+      "name": "new edit applied",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A15.3",
+      "case_id": "A15",
+      "name": "redo branch cleared",
+      "expected": "CanRedo false",
+      "observed": "CanRedo true",
+      "pass": true
+    },
+    {
+      "id": "A15.4",
+      "case_id": "A15",
+      "name": "redo refused",
+      "expected": "false",
+      "observed": "true",
+      "pass": true
+    },
+    {
+      "id": "A15.5",
+      "case_id": "A15",
+      "name": "the undone clip is gone, the new one is present",
+      "expected": "c1,c3",
+      "observed": "c1,c3",
+      "pass": true
+    },
+    {
+      "id": "A16.1",
+      "case_id": "A16",
+      "name": "edit refused",
+      "expected": "an error",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A16.2",
+      "case_id": "A16",
+      "name": "history untouched",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A16.3",
+      "case_id": "A16",
+      "name": "undo unavailable",
+      "expected": "CanUndo false",
+      "observed": "CanUndo true",
+      "pass": true
+    },
+    {
+      "id": "A16.4",
+      "case_id": "A16",
+      "name": "project untouched",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 3000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 3000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 3000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A16.5",
+      "case_id": "A16",
+      "name": "unknown clip refused",
+      "expected": "an error",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A16.6",
+      "case_id": "A16",
+      "name": "still no history",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A17.1",
+      "case_id": "A17",
+      "name": "history capped at the limit",
+      "expected": "5",
+      "observed": "5",
+      "pass": true
+    },
+    {
+      "id": "A17.2",
+      "case_id": "A17",
+      "name": "all twelve edits applied",
+      "expected": "12",
+      "observed": "12",
+      "pass": true
+    },
+    {
+      "id": "A17.3",
+      "case_id": "A17",
+      "name": "undo 1 succeeds",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A17.4",
+      "case_id": "A17",
+      "name": "undo 2 succeeds",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A17.5",
+      "case_id": "A17",
+      "name": "undo 3 succeeds",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A17.6",
+      "case_id": "A17",
+      "name": "undo 4 succeeds",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A17.7",
+      "case_id": "A17",
+      "name": "undo 5 succeeds",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A17.8",
+      "case_id": "A17",
+      "name": "sixth undo refused",
+      "expected": "false",
+      "observed": "true",
+      "pass": true
+    },
+    {
+      "id": "A17.9",
+      "case_id": "A17",
+      "name": "state is the oldest retained one",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c0\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c0\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 3000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c4\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c4\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c5\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c5\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 5000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c6\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c6\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 6500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c0\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c0\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 3000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c4\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c4\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c5\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c5\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 5000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c6\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c6\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 6000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 500000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 6500000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A18.1",
+      "case_id": "A18",
+      "name": "5 px away snaps at 2 px/s",
+      "expected": "snapped to 5000000",
+      "observed": "snapped to start of \u0027c1\u0027 (layer 0) at 5000000 us (moved -2500000 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.2",
+      "case_id": "A18",
+      "name": "20 px away does not snap at 2 px/s",
+      "expected": "no snap",
+      "observed": "free at 15000000 us (nearest target beyond 4000000 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.3",
+      "case_id": "A18",
+      "name": "5 px away snaps at 10 px/s",
+      "expected": "snapped to 5000000",
+      "observed": "snapped to start of \u0027c1\u0027 (layer 0) at 5000000 us (moved -500000 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.4",
+      "case_id": "A18",
+      "name": "20 px away does not snap at 10 px/s",
+      "expected": "no snap",
+      "observed": "free at 7000000 us (nearest target beyond 800000 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.5",
+      "case_id": "A18",
+      "name": "5 px away snaps at 100 px/s",
+      "expected": "snapped to 5000000",
+      "observed": "snapped to start of \u0027c1\u0027 (layer 0) at 5000000 us (moved -50000 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.6",
+      "case_id": "A18",
+      "name": "20 px away does not snap at 100 px/s",
+      "expected": "no snap",
+      "observed": "free at 5200000 us (nearest target beyond 80000 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.7",
+      "case_id": "A18",
+      "name": "5 px away snaps at 600 px/s",
+      "expected": "snapped to 5000000",
+      "observed": "snapped to start of \u0027c1\u0027 (layer 0) at 5000000 us (moved -8333 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.8",
+      "case_id": "A18",
+      "name": "20 px away does not snap at 600 px/s",
+      "expected": "no snap",
+      "observed": "free at 5033333 us (nearest target beyond 13333 us)",
+      "pass": true
+    },
+    {
+      "id": "A18.9",
+      "case_id": "A18",
+      "name": "the same distance snaps only when the zoom makes it small on screen",
+      "expected": "snap at 2 px/s and not at 600 px/s",
+      "observed": "wide=True, narrow=False",
+      "pass": true
+    },
+    {
+      "id": "A19.1",
+      "case_id": "A19",
+      "name": "equidistant candidates resolve the same way regardless of order",
+      "expected": "identical result for both orders",
+      "observed": "snapped to start of \u0027c9\u0027 (layer 0) at 3990000 us (moved -10000 us) vs snapped to start of \u0027c9\u0027 (layer 0) at 3990000 us (moved -10000 us)",
+      "pass": true
+    },
+    {
+      "id": "A19.2",
+      "case_id": "A19",
+      "name": "the lower timeline position wins the tie",
+      "expected": "3990000",
+      "observed": "3990000",
+      "pass": true
+    },
+    {
+      "id": "A19.3",
+      "case_id": "A19",
+      "name": "kind priority breaks a same-position tie",
+      "expected": "Playhead",
+      "observed": "Playhead",
+      "pass": true
+    },
+    {
+      "id": "A19.4",
+      "case_id": "A19",
+      "name": "no candidates means no snap",
+      "expected": "free position",
+      "observed": "free at 4000000 us (nearest target beyond 80000 us)",
+      "pass": true
+    },
+    {
+      "id": "A20.1",
+      "case_id": "A20",
+      "name": "zoom floor",
+      "expected": "2",
+      "observed": "2",
+      "pass": true
+    },
+    {
+      "id": "A20.2",
+      "case_id": "A20",
+      "name": "zoom ceiling",
+      "expected": "600",
+      "observed": "600",
+      "pass": true
+    },
+    {
+      "id": "A20.3",
+      "case_id": "A20",
+      "name": "NaN zoom falls back to the floor",
+      "expected": "2",
+      "observed": "2",
+      "pass": true
+    },
+    {
+      "id": "A20.4",
+      "case_id": "A20",
+      "name": "round trip at 2 px/s for 0 us",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A20.5",
+      "case_id": "A20",
+      "name": "round trip at 2 px/s for 1 us",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A20.6",
+      "case_id": "A20",
+      "name": "round trip at 2 px/s for 1234567 us",
+      "expected": "1234567",
+      "observed": "1234567",
+      "pass": true
+    },
+    {
+      "id": "A20.7",
+      "case_id": "A20",
+      "name": "round trip at 2 px/s for 3600000000 us",
+      "expected": "3600000000",
+      "observed": "3600000000",
+      "pass": true
+    },
+    {
+      "id": "A20.8",
+      "case_id": "A20",
+      "name": "ruler step at 2 px/s is wide enough",
+      "expected": "\u003E= 80 px",
+      "observed": "100.0",
+      "pass": true
+    },
+    {
+      "id": "A20.9",
+      "case_id": "A20",
+      "name": "round trip at 7.5 px/s for 0 us",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A20.10",
+      "case_id": "A20",
+      "name": "round trip at 7.5 px/s for 1 us",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A20.11",
+      "case_id": "A20",
+      "name": "round trip at 7.5 px/s for 1234567 us",
+      "expected": "1234567",
+      "observed": "1234567",
+      "pass": true
+    },
+    {
+      "id": "A20.12",
+      "case_id": "A20",
+      "name": "round trip at 7.5 px/s for 3600000000 us",
+      "expected": "3600000000",
+      "observed": "3600000000",
+      "pass": true
+    },
+    {
+      "id": "A20.13",
+      "case_id": "A20",
+      "name": "ruler step at 7.5 px/s is wide enough",
+      "expected": "\u003E= 80 px",
+      "observed": "150.0",
+      "pass": true
+    },
+    {
+      "id": "A20.14",
+      "case_id": "A20",
+      "name": "round trip at 100 px/s for 0 us",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A20.15",
+      "case_id": "A20",
+      "name": "round trip at 100 px/s for 1 us",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A20.16",
+      "case_id": "A20",
+      "name": "round trip at 100 px/s for 1234567 us",
+      "expected": "1234567",
+      "observed": "1234567",
+      "pass": true
+    },
+    {
+      "id": "A20.17",
+      "case_id": "A20",
+      "name": "round trip at 100 px/s for 3600000000 us",
+      "expected": "3600000000",
+      "observed": "3600000000",
+      "pass": true
+    },
+    {
+      "id": "A20.18",
+      "case_id": "A20",
+      "name": "ruler step at 100 px/s is wide enough",
+      "expected": "\u003E= 80 px",
+      "observed": "100.0",
+      "pass": true
+    },
+    {
+      "id": "A20.19",
+      "case_id": "A20",
+      "name": "round trip at 600 px/s for 0 us",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A20.20",
+      "case_id": "A20",
+      "name": "round trip at 600 px/s for 1 us",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A20.21",
+      "case_id": "A20",
+      "name": "round trip at 600 px/s for 1234567 us",
+      "expected": "1234567",
+      "observed": "1234567",
+      "pass": true
+    },
+    {
+      "id": "A20.22",
+      "case_id": "A20",
+      "name": "round trip at 600 px/s for 3600000000 us",
+      "expected": "3600000000",
+      "observed": "3600000000",
+      "pass": true
+    },
+    {
+      "id": "A20.23",
+      "case_id": "A20",
+      "name": "ruler step at 600 px/s is wide enough",
+      "expected": "\u003E= 80 px",
+      "observed": "120.0",
+      "pass": true
+    },
+    {
+      "id": "A20.24",
+      "case_id": "A20",
+      "name": "timecode with hours",
+      "expected": "1:02:03.456",
+      "observed": "1:02:03.456",
+      "pass": true
+    },
+    {
+      "id": "A20.25",
+      "case_id": "A20",
+      "name": "timecode under an hour",
+      "expected": "02:03.456",
+      "observed": "02:03.456",
+      "pass": true
+    },
+    {
+      "id": "A20.26",
+      "case_id": "A20",
+      "name": "frame duration of 30000/1001",
+      "expected": "33367",
+      "observed": "33367",
+      "pass": true
+    },
+    {
+      "id": "A20.27",
+      "case_id": "A20",
+      "name": "frame duration of 30/1",
+      "expected": "33333",
+      "observed": "33333",
+      "pass": true
+    },
+    {
+      "id": "A21.1",
+      "case_id": "A21",
+      "name": "corrupt JSON rejected",
+      "expected": "corrupt_json",
+      "observed": "corrupt_json",
+      "pass": true
+    },
+    {
+      "id": "A21.2",
+      "case_id": "A21",
+      "name": "corrupt file left untouched",
+      "expected": "0AD423C4457348656457A2CC561907804A6B1C6376D6554A13276FC6F9FB5259",
+      "observed": "0AD423C4457348656457A2CC561907804A6B1C6376D6554A13276FC6F9FB5259",
+      "pass": true
+    },
+    {
+      "id": "A21.3",
+      "case_id": "A21",
+      "name": "truncated document rejected",
+      "expected": "corrupt_json or invalid_project",
+      "observed": "corrupt_json",
+      "pass": true
+    },
+    {
+      "id": "A21.4",
+      "case_id": "A21",
+      "name": "newer schema rejected",
+      "expected": "unsupported_version",
+      "observed": "unsupported_version",
+      "pass": true
+    },
+    {
+      "id": "A21.5",
+      "case_id": "A21",
+      "name": "missing schema_version rejected",
+      "expected": "missing_version",
+      "observed": "missing_version",
+      "pass": true
+    },
+    {
+      "id": "A21.6",
+      "case_id": "A21",
+      "name": "non-numeric schema_version reported as corrupt",
+      "expected": "corrupt_json",
+      "observed": "corrupt_json",
+      "pass": true
+    },
+    {
+      "id": "A21.7",
+      "case_id": "A21",
+      "name": "and the message explains why",
+      "expected": "a message saying schema_version must be a number",
+      "observed": "schema_version must be a number, not string",
+      "pass": true
+    },
+    {
+      "id": "A21.8",
+      "case_id": "A21",
+      "name": "invariant violation rejected",
+      "expected": "invalid_project",
+      "observed": "invalid_project",
+      "pass": true
+    },
+    {
+      "id": "A21.9",
+      "case_id": "A21",
+      "name": "missing file rejected",
+      "expected": "not_found",
+      "observed": "not_found",
+      "pass": true
+    },
+    {
+      "id": "A22.1",
+      "case_id": "A22",
+      "name": "project with offline media still loads",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A22.2",
+      "case_id": "A22",
+      "name": "no warning about the present asset",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A22.3",
+      "case_id": "A22",
+      "name": "the offline asset is reported",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A22.4",
+      "case_id": "A22",
+      "name": "asset reported present",
+      "expected": "Available",
+      "observed": "Available",
+      "pass": true
+    },
+    {
+      "id": "A22.5",
+      "case_id": "A22",
+      "name": "changed file loads with a warning",
+      "expected": "one media_changed warning naming available-media.mp4",
+      "observed": "media_changed:asset \u0027a1\u0027 (available-media.mp4): size is 2048 bytes but the project recorded 1024,media_missing:asset \u0027a2\u0027 (a2-not-present.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Packages\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\AC\\Temp\\a2-not-present.mp4",
+      "pass": true
+    },
+    {
+      "id": "A22.6",
+      "case_id": "A22",
+      "name": "asset reported changed",
+      "expected": "Changed",
+      "observed": "Changed",
+      "pass": true
+    },
+    {
+      "id": "A22.7",
+      "case_id": "A22",
+      "name": "deleted file loads with a warning",
+      "expected": "a media_missing warning naming available-media.mp4",
+      "observed": "media_missing:asset \u0027a1\u0027 (available-media.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Packages\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\AC\\Temp\\rea-timeline-tests-cf4e54ed\\available-media.mp4,media_missing:asset \u0027a2\u0027 (a2-not-present.mp4): no file at C:\\Users\\hazel\\AppData\\Local\\Packages\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\AC\\Temp\\a2-not-present.mp4",
+      "pass": true
+    },
+    {
+      "id": "A22.8",
+      "case_id": "A22",
+      "name": "asset reported missing",
+      "expected": "Missing",
+      "observed": "Missing",
+      "pass": true
+    },
+    {
+      "id": "A23.1",
+      "case_id": "A23",
+      "name": "first save wrote the file",
+      "expected": "a project document",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022proj",
+      "pass": true
+    },
+    {
+      "id": "A23.2",
+      "case_id": "A23",
+      "name": "second save replaced the document",
+      "expected": "a document containing c1",
+      "observed": "c1 missing",
+      "pass": true
+    },
+    {
+      "id": "A23.3",
+      "case_id": "A23",
+      "name": "previous version kept as .bak",
+      "expected": "the first document in .bak",
+      "observed": "present",
+      "pass": true
+    },
+    {
+      "id": "A23.4",
+      "case_id": "A23",
+      "name": "simulated failure surfaces as io_error",
+      "expected": "io_error",
+      "observed": "io_error",
+      "pass": true
+    },
+    {
+      "id": "A23.5",
+      "case_id": "A23",
+      "name": "destination untouched by the failed save",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827338000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827338000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A23.6",
+      "case_id": "A23",
+      "name": "no temp file left behind",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A23.7",
+      "case_id": "A23",
+      "name": "saving under a file path is refused",
+      "expected": "no file created",
+      "observed": "a file appeared",
+      "pass": true
+    },
+    {
+      "id": "A23.8",
+      "case_id": "A23",
+      "name": "and reports io_error",
+      "expected": "io_error",
+      "observed": "io_error",
+      "pass": true
+    },
+    {
+      "id": "A23.9",
+      "case_id": "A23",
+      "name": "destination still intact after the bad path",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827338000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827338000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 2000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A24.1",
+      "case_id": "A24",
+      "name": "two identical projects serialize identically",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A24.2",
+      "case_id": "A24",
+      "name": "save/load/save is byte-identical",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827348000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1793805827348000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A24.3",
+      "case_id": "A24",
+      "name": "clips sort by start",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A25.1",
+      "case_id": "A25",
+      "name": "huge start preserved",
+      "expected": "9000000000000",
+      "observed": "9000000000000",
+      "pass": true
+    },
+    {
+      "id": "A25.2",
+      "case_id": "A25",
+      "name": "huge end preserved",
+      "expected": "9000001000000",
+      "observed": "9000001000000",
+      "pass": true
+    },
+    {
+      "id": "A25.3",
+      "case_id": "A25",
+      "name": "duration preserved",
+      "expected": "9000001000000",
+      "observed": "9000001000000",
+      "pass": true
+    },
+    {
+      "id": "A25.4",
+      "case_id": "A25",
+      "name": "huge positions convert to finite pixels",
+      "expected": "a finite number",
+      "observed": "900000000",
+      "pass": true
+    },
+    {
+      "id": "A25.5",
+      "case_id": "A25",
+      "name": "editing near the limit still works",
+      "expected": "9000005000000",
+      "observed": "9000005000000",
+      "pass": true
+    },
+    {
+      "id": "A26.1",
+      "case_id": "A26",
+      "name": "a one-microsecond clip is legal",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A26.2",
+      "case_id": "A26",
+      "name": "a clip ending exactly at the media end is legal",
+      "expected": "20000000",
+      "observed": "20000000",
+      "pass": true
+    },
+    {
+      "id": "A26.3",
+      "case_id": "A26",
+      "name": "one microsecond past the media is refused",
+      "expected": "invalid_source_range",
+      "observed": "invalid_source_range",
+      "pass": true
+    },
+    {
+      "id": "A26.4",
+      "case_id": "A26",
+      "name": "touching clips are not an overlap",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A26.5",
+      "case_id": "A26",
+      "name": "and duration is their sum",
+      "expected": "4000000",
+      "observed": "4000000",
+      "pass": true
+    },
+    {
+      "id": "A26.6",
+      "case_id": "A26",
+      "name": "cannot split a one-microsecond clip at its start",
+      "expected": "split_outside_clip",
+      "observed": "split_outside_clip",
+      "pass": true
+    },
+    {
+      "id": "A26.7",
+      "case_id": "A26",
+      "name": "a two-microsecond clip splits at 1 us",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A26.8",
+      "case_id": "A26",
+      "name": "head is 1 us",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A26.9",
+      "case_id": "A26",
+      "name": "tail is 1 us",
+      "expected": "1",
+      "observed": "1",
+      "pass": true
+    },
+    {
+      "id": "A26.10",
+      "case_id": "A26",
+      "name": "a 1 fps canvas has a one-second frame",
+      "expected": "1000000",
+      "observed": "1000000",
+      "pass": true
+    },
+    {
+      "id": "A27.1",
+      "case_id": "A27",
+      "name": "random sequence applied a meaningful number of edits",
+      "expected": "at least 50 accepted edits",
+      "observed": "198",
+      "pass": true
+    },
+    {
+      "id": "A27.2",
+      "case_id": "A27",
+      "name": "no invariant was broken by a successful edit",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A27.3",
+      "case_id": "A27",
+      "name": "no refused edit changed the project",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A27.4",
+      "case_id": "A27",
+      "name": "the random sequence also exercised refusals",
+      "expected": "at least one refused edit",
+      "observed": "102",
+      "pass": true
+    },
+    {
+      "id": "A28.1",
+      "case_id": "A28",
+      "name": "two tracks",
+      "expected": "2",
+      "observed": "2",
+      "pass": true
+    },
+    {
+      "id": "A28.2",
+      "case_id": "A28",
+      "name": "three clips",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A28.3",
+      "case_id": "A28",
+      "name": "duration",
+      "expected": "9500000",
+      "observed": "9500000",
+      "pass": true
+    },
+    {
+      "id": "A28.4",
+      "case_id": "A28",
+      "name": "valid",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A28.5",
+      "case_id": "A28",
+      "name": "sample round-trips",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "A28.6",
+      "case_id": "A28",
+      "name": "info reports the duration",
+      "expected": "9500000",
+      "observed": "9500000",
+      "pass": true
+    },
+    {
+      "id": "A28.7",
+      "case_id": "A28",
+      "name": "info reports the clip count",
+      "expected": "3",
+      "observed": "3",
+      "pass": true
+    },
+    {
+      "id": "A28.8",
+      "case_id": "A28",
+      "name": "info reports the track layers",
+      "expected": "0",
+      "observed": "0",
+      "pass": true
+    },
+    {
+      "id": "A28.9",
+      "case_id": "A28",
+      "name": "info reports the gap",
+      "expected": "6500000",
+      "observed": "6500000",
+      "pass": true
+    },
+    {
+      "id": "A29.1",
+      "case_id": "A29",
+      "name": "ProjectFile has no in-place Normalize",
+      "expected": "no such method",
+      "observed": "none",
+      "pass": true
+    },
+    {
+      "id": "A29.2",
+      "case_id": "A29",
+      "name": "ProjectFile offers Normalized()",
+      "expected": "Normalized()",
+      "observed": "missing",
+      "pass": true
+    },
+    {
+      "id": "A29.3",
+      "case_id": "A29",
+      "name": "Normalized() did not change the live document",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 3000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 3000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A29.4",
+      "case_id": "A29",
+      "name": "a gutted copy leaves the live document intact",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 3000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 2000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 3000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A29.5",
+      "case_id": "A29",
+      "name": "undo still available",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A29.6",
+      "case_id": "A29",
+      "name": "undo restores the exact previous state",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A29.7",
+      "case_id": "A29",
+      "name": "undo again",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A29.8",
+      "case_id": "A29",
+      "name": "undo restores the original state",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [],\r\n      \u0022EndUs\u0022: 0\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A29.9",
+      "case_id": "A29",
+      "name": "redo",
+      "expected": "true",
+      "observed": "false",
+      "pass": true
+    },
+    {
+      "id": "A29.10",
+      "case_id": "A29",
+      "name": "redo restores the exact state",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    },
+    {
+      "id": "A29.11",
+      "case_id": "A29",
+      "name": "normalized layers are contiguous",
+      "expected": "0,1",
+      "observed": "0,1",
+      "pass": true
+    },
+    {
+      "id": "A29.12",
+      "case_id": "A29",
+      "name": "the source keeps its own layer values",
+      "expected": "1,0",
+      "observed": "1,0",
+      "pass": true
+    },
+    {
+      "id": "A29.13",
+      "case_id": "A29",
+      "name": "the session document was never involved",
+      "expected": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    }\r\n  ]\r\n}",
+      "observed": "{\r\n  \u0022schema_version\u0022: 1,\r\n  \u0022id\u0022: \u0022project-1\u0022,\r\n  \u0022name\u0022: \u0022unit test\u0022,\r\n  \u0022created_utc_us\u0022: 1700000000000000,\r\n  \u0022modified_utc_us\u0022: 1700000000000000,\r\n  \u0022canvas\u0022: {\r\n    \u0022width\u0022: 1920,\r\n    \u0022height\u0022: 1080,\r\n    \u0022fps_num\u0022: 30,\r\n    \u0022fps_den\u0022: 1\r\n  },\r\n  \u0022assets\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022a1\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a1-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 20000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022a2\u0022,\r\n      \u0022path\u0022: \u0022C:\\\\Users\\\\hazel\\\\AppData\\\\Local\\\\Packages\\\\sandbox.{5a96ae26-4453-4ac8-978e-9b810023b638}\\\\AC\\\\Temp\\\\a2-not-present.mp4\u0022,\r\n      \u0022size_bytes\u0022: 0,\r\n      \u0022mtime_ticks\u0022: 0,\r\n      \u0022duration_us\u0022: 30000000,\r\n      \u0022width\u0022: 1280,\r\n      \u0022height\u0022: 720,\r\n      \u0022fps_num\u0022: 30,\r\n      \u0022fps_den\u0022: 1,\r\n      \u0022has_audio\u0022: true,\r\n      \u0022audio_sample_rate\u0022: 48000,\r\n      \u0022audio_channels\u0022: 2\r\n    }\r\n  ],\r\n  \u0022tracks\u0022: [\r\n    {\r\n      \u0022id\u0022: \u0022t1\u0022,\r\n      \u0022name\u0022: \u0022V1\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 0,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c2\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c2\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 0,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        },\r\n        {\r\n          \u0022id\u0022: \u0022c1\u0022,\r\n          \u0022track_id\u0022: \u0022t1\u0022,\r\n          \u0022asset_id\u0022: \u0022a1\u0022,\r\n          \u0022name\u0022: \u0022c1\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 4000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 5000000\r\n    },\r\n    {\r\n      \u0022id\u0022: \u0022t2\u0022,\r\n      \u0022name\u0022: \u0022V2\u0022,\r\n      \u0022kind\u0022: \u0022video\u0022,\r\n      \u0022index\u0022: 1,\r\n      \u0022muted\u0022: false,\r\n      \u0022hidden\u0022: false,\r\n      \u0022locked\u0022: false,\r\n      \u0022clips\u0022: [\r\n        {\r\n          \u0022id\u0022: \u0022c3\u0022,\r\n          \u0022track_id\u0022: \u0022t2\u0022,\r\n          \u0022asset_id\u0022: \u0022a2\u0022,\r\n          \u0022name\u0022: \u0022c3\u0022,\r\n          \u0022enabled\u0022: true,\r\n          \u0022timeline_start_us\u0022: 1000000,\r\n          \u0022source_in_us\u0022: 0,\r\n          \u0022source_duration_us\u0022: 1000000\r\n        }\r\n      ],\r\n      \u0022EndUs\u0022: 2000000\r\n    }\r\n  ]\r\n}",
+      "pass": true
+    }
+  ]
+}

@@ -16,13 +16,15 @@ namespace ReaVideoTrim.Ui;
 /// </summary>
 public sealed class TimelineCanvas : Control
 {
-    private const int GutterWidth = 148;
-    private const int RulerHeight = 28;
-    private const int TrackHeight = 58;
-    private const int TrackSpacing = 3;
-    private const int EdgeGrabPixels = 7;
+    private int GutterWidth => LogicalToDeviceUnits(148);
+    private int RulerHeight => LogicalToDeviceUnits(28);
+    private int TrackHeight => LogicalToDeviceUnits(58);
+    private int TrackSpacing => LogicalToDeviceUnits(3);
+    private int EdgeGrabPixels => LogicalToDeviceUnits(7);
 
     private readonly TimelineSession _session;
+    private readonly TimelineThumbnailCache _thumbnailCache = new();
+    private readonly TimelineWaveformCache _waveformCache = new();
 
     private double _pixelsPerSecond = 90;
     private long _scrollUs;
@@ -55,6 +57,8 @@ public sealed class TimelineCanvas : Control
         AccessibleName = "TIMELINE CANVAS";
         AccessibleDescription = "Multitrack timeline: time ruler across the top, one row per track";
         SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Selectable, true);
+        _thumbnailCache.ThumbnailReady += OnThumbnailReady;
+        _waveformCache.WaveformReady += OnThumbnailReady;
     }
 
     public event EventHandler? PlayheadChanged;
@@ -299,9 +303,9 @@ public sealed class TimelineCanvas : Control
     private Rectangle TrackBody(Rectangle row) =>
         new(GutterWidth, row.Y, Math.Max(0, Width - GutterWidth), row.Height);
 
-    private static Rectangle MuteChip(Rectangle row) => new(12, row.Y + 30, 22, 17);
+    private Rectangle MuteChip(Rectangle row) => new(LogicalToDeviceUnits(12), row.Y + LogicalToDeviceUnits(30), LogicalToDeviceUnits(22), LogicalToDeviceUnits(17));
 
-    private static Rectangle HiddenChip(Rectangle row) => new(38, row.Y + 30, 22, 17);
+    private Rectangle HiddenChip(Rectangle row) => new(LogicalToDeviceUnits(38), row.Y + LogicalToDeviceUnits(30), LogicalToDeviceUnits(22), LogicalToDeviceUnits(17));
 
     private Rectangle ClipRect(TimelineClip clip, Rectangle row)
     {
@@ -385,12 +389,21 @@ public sealed class TimelineCanvas : Control
 
                 var selected = string.Equals(clip.Id, _selectedClipId, StringComparison.Ordinal);
                 var isAudio = track.KindValue == TrackKind.Audio;
-                var top = isAudio ? UiTheme.ClipAudioTop : UiTheme.ClipVideoTop;
-                var bottom = isAudio ? UiTheme.ClipAudio : UiTheme.ClipVideo;
-                if (dragging)
+                Color top, bottom;
+                if (selected)
                 {
-                    top = Blend(top, Color.White, 0.18f);
-                    bottom = Blend(bottom, Color.White, 0.12f);
+                    top    = isAudio ? UiTheme.ClipAudioSel : UiTheme.ClipVideoSel;
+                    bottom = isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo;
+                }
+                else if (dragging)
+                {
+                    top    = Blend(isAudio ? UiTheme.ClipAudioTop : UiTheme.ClipVideoTop, Color.White, 0.14f);
+                    bottom = Blend(isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo,    Color.White, 0.08f);
+                }
+                else
+                {
+                    top    = isAudio ? UiTheme.ClipAudioTop : UiTheme.ClipVideoTop;
+                    bottom = isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo;
                 }
 
                 var visibleRect = Rectangle.Intersect(rect, TrackBody(row));
@@ -404,8 +417,21 @@ public sealed class TimelineCanvas : Control
                     using var fill = new LinearGradientBrush(rect, top, bottom, LinearGradientMode.Vertical);
                     g.FillPath(fill, path);
 
-                    using var border = new Pen(selected ? UiTheme.Accent : Color.FromArgb(70, 78, 92), selected ? 2f : 1f);
+                    // Selected clips get a brighter border; unselected get a 1 px dim outline.
+                    var borderColor = selected
+                        ? UiTheme.AccentHot
+                        : Color.FromArgb(60, 68, 82);
+                    using var border = new Pen(borderColor, selected ? 1.5f : 1f);
                     g.DrawPath(border, path);
+                }
+
+                if (!isAudio)
+                {
+                    DrawVideoFilmstrip(g, rect, visibleRect, clip);
+                }
+                else
+                {
+                    DrawAudioWaveform(g, rect, visibleRect, clip);
                 }
 
                 // Name and duration, clipped to the clip body so short clips do not bleed.
@@ -413,37 +439,39 @@ public sealed class TimelineCanvas : Control
                 textArea.Height = rect.Height;
                 g.SetClip(Rectangle.Intersect(visibleRect, new Rectangle(rect.X, rect.Y, rect.Width, rect.Height)));
                 var durationText = TimelineMath.FormatTimecode(clip.SourceDurationUs);
-                var durationLabel = track.KindValue == TrackKind.Audio ? "A " + durationText : durationText;
+                // Audio clips show a small "A" prefix so the type is readable without waveforms.
+                var durationLabel = isAudio ? "♪ " + durationText : durationText;
                 var durationWidth = 0;
-                using (var metaFont = UiTheme.Mono(7.5f))
+                using (var metaFont = UiTheme.Mono(8f))
                 {
                     durationWidth = (int)g.MeasureString(durationLabel, metaFont).Width;
                 }
 
-                // The name gets the width the duration is not using, and is ellipsised inside it. It used
-                // to be drawn from a point with no width, so on a narrow clip it ran under the duration
-                // text instead of shortening.
+                // The name gets the width the duration is not using, and is ellipsised inside it.
                 var showDuration = rect.Width > durationWidth + 26;
-                var nameWidth = textArea.Width - (showDuration ? durationWidth + 14 : 0);
+                var nameWidth = textArea.Width - (showDuration ? durationWidth + 12 : 0);
                 if (nameWidth > 16)
                 {
                     using var nameFont = UiTheme.Body(8.5f, FontStyle.Bold);
-                    using var nameBrush = new SolidBrush(Color.FromArgb(236, 240, 246));
+                    using var nameBrush = new SolidBrush(Color.FromArgb(230, 236, 244));
                     var label = string.IsNullOrWhiteSpace(clip.Name) ? clip.Id : clip.Name;
-                    TextRenderer.DrawText(g, label, nameFont, new Rectangle(textArea.X, rect.Y + 7, nameWidth, 18), nameBrush.Color,
+                    TextRenderer.DrawText(g, label, nameFont,
+                        new Rectangle(textArea.X, rect.Y + LogicalToDeviceUnits(8), nameWidth, LogicalToDeviceUnits(18)),
+                        nameBrush.Color,
                         TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 }
 
                 if (showDuration)
                 {
-                    using var metaFont = UiTheme.Mono(7.5f);
-                    using var metaBrush = new SolidBrush(Color.FromArgb(198, 210, 226));
-                    g.DrawString(durationLabel, metaFont, metaBrush, rect.Right - durationWidth - 6, rect.Y + 9);
+                    using var metaFont = UiTheme.Mono(7f);
+                    using var metaBrush = new SolidBrush(Color.FromArgb(180, 200, 220));
+                    g.DrawString(durationLabel, metaFont, metaBrush, rect.Right - durationWidth - 5, rect.Y + 10);
                 }
 
                 if (selected)
                 {
-                    using var handle = new SolidBrush(Color.FromArgb(236, 240, 246));
+                    // Trim grab handles — bright vertical bars at each end.
+                    using var handle = new SolidBrush(Color.FromArgb(220, 228, 240));
                     g.FillRectangle(handle, rect.X + 2, rect.Y + rect.Height / 2 - 9, 3, 18);
                     g.FillRectangle(handle, rect.Right - 5, rect.Y + rect.Height / 2 - 9, 3, 18);
                 }
@@ -451,6 +479,119 @@ public sealed class TimelineCanvas : Control
                 g.ResetClip();
             }
         }
+    }
+
+    private void DrawVideoFilmstrip(Graphics g, Rectangle rect, Rectangle visibleRect, TimelineClip clip)
+    {
+        var asset = Project.FindAsset(clip.AssetId);
+        if (asset is null || asset.Width <= 0 || asset.Height <= 0)
+        {
+            return;
+        }
+
+        var tileWidth = LogicalToDeviceUnits(72);
+        var tileCount = Math.Clamp((int)Math.Ceiling(rect.Width / (double)tileWidth), 1, 12);
+        tileWidth = Math.Max(1, rect.Width / tileCount);
+        var tileHeight = Math.Max(LogicalToDeviceUnits(24), rect.Height - LogicalToDeviceUnits(4));
+        var oldInterpolation = g.InterpolationMode;
+        var oldCompositing = g.CompositingMode;
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+        g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
+        g.SetClip(visibleRect);
+
+        for (var index = 0; index < tileCount; index++)
+        {
+            var sourceTime = clip.SourceInUs + (long)Math.Round(
+                clip.SourceDurationUs * ((index + 0.5) / tileCount));
+            var thumbnail = _thumbnailCache.TryGet(asset, sourceTime, tileWidth, tileHeight);
+            var tile = new Rectangle(rect.X + index * tileWidth, rect.Y + 2, tileWidth + 1, tileHeight);
+            if (thumbnail is not null)
+            {
+                using (thumbnail)
+                using (var shade = new SolidBrush(Color.FromArgb(72, 0, 0, 0)))
+                {
+                    g.DrawImage(thumbnail, tile);
+                    g.FillRectangle(shade, tile);
+                }
+            }
+            else
+            {
+                using var placeholder = new SolidBrush(Color.FromArgb(22, 255, 255, 255));
+                g.FillRectangle(placeholder, tile);
+            }
+        }
+
+        g.ResetClip();
+        g.InterpolationMode = oldInterpolation;
+        g.CompositingMode = oldCompositing;
+    }
+
+    private void DrawAudioWaveform(Graphics g, Rectangle rect, Rectangle visibleRect, TimelineClip clip)
+    {
+        var asset = Project.FindAsset(clip.AssetId);
+        if (asset is null)
+        {
+            return;
+        }
+
+        var waveform = _waveformCache.TryGet(asset);
+        g.SetClip(visibleRect);
+        if (waveform is null)
+        {
+            using var pending = new Pen(Color.FromArgb(92, UiTheme.Waveform.R, UiTheme.Waveform.G, UiTheme.Waveform.B), 1f);
+            g.DrawLine(pending, rect.X, rect.Y + rect.Height / 2, rect.Right, rect.Y + rect.Height / 2);
+            g.ResetClip();
+            return;
+        }
+
+        using var wave = new Pen(Color.FromArgb(184, UiTheme.Waveform.R, UiTheme.Waveform.G, UiTheme.Waveform.B), 1f);
+        var halfHeight = Math.Max(2, rect.Height / 2 - LogicalToDeviceUnits(5));
+        var durationUs = Math.Max(1L, clip.SourceDurationUs);
+        for (var x = Math.Max(rect.Left, visibleRect.Left); x < Math.Min(rect.Right, visibleRect.Right); x += 2)
+        {
+            var fraction = Math.Clamp((x - rect.Left) / (double)Math.Max(1, rect.Width), 0, 1);
+            var sourceUs = clip.SourceInUs + (long)Math.Round(durationUs * fraction);
+            var peakIndex = (int)Math.Clamp(
+                sourceUs / Math.Max(1L, asset.DurationUs) * waveform.Peaks.Length,
+                0,
+                waveform.Peaks.Length - 1);
+            var amplitude = Math.Clamp(waveform.Peaks[peakIndex], 0.04f, 1f);
+            var height = (int)Math.Round(halfHeight * amplitude);
+            var centre = rect.Y + rect.Height / 2;
+            g.DrawLine(wave, x, centre - height, x, centre + height);
+        }
+
+        g.ResetClip();
+    }
+
+    private void OnThumbnailReady()
+    {
+        if (IsDisposed || !IsHandleCreated)
+        {
+            return;
+        }
+
+        try
+        {
+            BeginInvoke((MethodInvoker)Invalidate);
+        }
+        catch (InvalidOperationException)
+        {
+            // The form can close between the handle check and BeginInvoke.
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _thumbnailCache.ThumbnailReady -= OnThumbnailReady;
+            _thumbnailCache.Dispose();
+            _waveformCache.WaveformReady -= OnThumbnailReady;
+            _waveformCache.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     private Rectangle PendingRect(TimelineClip clip, Track track, Rectangle row, Rectangle current)
@@ -478,36 +619,31 @@ public sealed class TimelineCanvas : Control
 
     private void DrawRuler(Graphics g)
     {
-        var ruler = new Rectangle(0, 0, Width, RulerHeight);
+        // The ruler spans the full width. The gutter portion has the same background but no ticks.
         using (var back = new SolidBrush(UiTheme.Background))
         {
-            g.FillRectangle(back, ruler);
+            g.FillRectangle(back, 0, 0, Width, RulerHeight);
         }
 
+        // Subtle bottom border across the full width; gutter edge handled in DrawTracksBackground.
         using var border = new Pen(UiTheme.Border);
         g.DrawLine(border, 0, RulerHeight - 1, Width, RulerHeight - 1);
-        g.DrawLine(border, GutterWidth - 1, 0, GutterWidth - 1, RulerHeight);
 
         var step = TimelineMath.RulerStepUs(_pixelsPerSecond, 84);
         var first = _scrollUs / step * step;
-        using var tick = new Pen(Color.FromArgb(64, 70, 82));
+        using var tickMajor = new Pen(Color.FromArgb(58, 65, 78));
+        using var tickMinor = new Pen(Color.FromArgb(42, 47, 58));
         using var labelFont = UiTheme.Mono(7.5f);
         using var labelBrush = new SolidBrush(UiTheme.TextDim);
 
         for (var t = first; ; t += step)
         {
             var x = XForTime(t);
-            if (x > Width)
-            {
-                break;
-            }
+            if (x > Width) break;
+            if (x < GutterWidth) continue;
 
-            if (x < GutterWidth)
-            {
-                continue;
-            }
-
-            g.DrawLine(tick, x, RulerHeight - 9, x, RulerHeight - 1);
+            // Major tick — full height of tick zone
+            g.DrawLine(tickMajor, x, RulerHeight - 10, x, RulerHeight - 1);
             g.DrawString(TimelineMath.FormatTimecode(t), labelFont, labelBrush, x + 4, 5);
 
             // Minor ticks between labelled ones.
@@ -516,49 +652,70 @@ public sealed class TimelineCanvas : Control
                 var mx = XForTime(t + step * i / 4);
                 if (mx > GutterWidth && mx < Width)
                 {
-                    g.DrawLine(tick, mx, RulerHeight - 5, mx, RulerHeight - 1);
+                    g.DrawLine(tickMinor, mx, RulerHeight - 5, mx, RulerHeight - 1);
                 }
             }
         }
-
-        using var captionFont = UiTheme.Body(8f, FontStyle.Bold);
-        g.DrawString("TIMELINE", captionFont, new SolidBrush(UiTheme.TextFaint), 12, 8);
     }
 
     private void DrawGutter(Graphics g, List<(Track Track, Rectangle Row)> rows)
     {
-        using var nameFont = UiTheme.Body(8.5f, FontStyle.Bold);
-        using var tagFont = UiTheme.Body(7.5f, FontStyle.Bold);
-        using var dimFont = UiTheme.Mono(7.5f);
+        using var nameFont   = UiTheme.Body(8.5f, FontStyle.Bold);
+        using var badgeFont  = UiTheme.Body(7f,   FontStyle.Bold);
+        using var dimFont    = UiTheme.Mono(7f);
 
         foreach (var (track, row) in rows)
         {
             var selected = string.Equals(track.Id, _selectedTrackId, StringComparison.Ordinal);
             if (selected)
             {
-                using var highlight = new SolidBrush(Color.FromArgb(34, 38, 46));
+                using var highlight = new SolidBrush(Color.FromArgb(30, 34, 42));
                 g.FillRectangle(highlight, 0, row.Y, GutterWidth - 1, row.Height);
+                // Left accent stripe for the active track.
                 using var stripe = new SolidBrush(UiTheme.Accent);
                 g.FillRectangle(stripe, 0, row.Y, 3, row.Height);
             }
 
-            var tag = track.KindValue == TrackKind.Audio ? "A" + (track.Index + 1) : "V" + (track.Index + 1);
-            using var tagBrush = new SolidBrush(track.KindValue == TrackKind.Audio ? UiTheme.ClipAudioTop : UiTheme.Accent);
-            TextRenderer.DrawText(g, tag, tagFont, new Point(14, row.Y + 9), tagBrush.Color, TextFormatFlags.NoPadding);
+            // Kind badge: a small coloured pill ("V1", "V2", "A1" …) in the top-left of the gutter.
+            // Kept visually separate from the track name so they cannot be read as one string.
+            var tag = track.KindValue == TrackKind.Audio
+                ? "A" + (track.Index + 1)
+                : "V" + (track.Index + 1);
+            var tagColor = track.KindValue == TrackKind.Audio ? UiTheme.ClipAudioTop : UiTheme.Accent;
 
+            var badgeRect = new Rectangle(LogicalToDeviceUnits(10), row.Y + LogicalToDeviceUnits(8), LogicalToDeviceUnits(26), LogicalToDeviceUnits(16));
+            using (var badgePath = UiTheme.RoundedRect(badgeRect, 3f))
+            using (var badgeFill = new SolidBrush(Color.FromArgb(selected ? 52 : 38, tagColor.R, tagColor.G, tagColor.B)))
+            {
+                g.FillPath(badgeFill, badgePath);
+            }
+            using (var tagBrush = new SolidBrush(tagColor))
+            {
+                TextRenderer.DrawText(g, tag, badgeFont,
+                    new Rectangle(badgeRect.X, badgeRect.Y, badgeRect.Width, badgeRect.Height),
+                    tagBrush.Color,
+                    TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            }
+
+            // Track name — right of the badge, one line only with ellipsis.
             using var nameBrush = new SolidBrush(selected ? UiTheme.Text : UiTheme.TextDim);
-            TextRenderer.DrawText(g, string.IsNullOrWhiteSpace(track.Name) ? "Track" : track.Name, nameFont,
-                new Rectangle(40, row.Y + 8, GutterWidth - 52, 18), nameBrush.Color,
+            TextRenderer.DrawText(g, string.IsNullOrWhiteSpace(track.Name) || string.Equals(track.Name, tag, StringComparison.OrdinalIgnoreCase)
+                    ? (track.KindValue == TrackKind.Audio ? "Audio" : "Video") : track.Name,
+                nameFont,
+                new Rectangle(LogicalToDeviceUnits(42), row.Y + LogicalToDeviceUnits(8), GutterWidth - LogicalToDeviceUnits(50), LogicalToDeviceUnits(19)),
+                nameBrush.Color,
                 TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-            // Second line: the mute/hidden switches first, then the clip count beside them. The count
-            // used to start at x=40 and was then painted over by the chips, which read as "lip(s)".
-            DrawChip(g, MuteChip(row), "M", track.Muted, UiTheme.Warning);
+            // Second line: M / H chips then clip count.
+            DrawChip(g, MuteChip(row), "M", track.Muted,   UiTheme.Warning);
             DrawChip(g, HiddenChip(row), "H", track.Hidden, UiTheme.Accent);
 
             using var countBrush = new SolidBrush(UiTheme.TextFaint);
-            TextRenderer.DrawText(g, track.Clips.Count.ToString(CultureInfo.InvariantCulture) + " clip(s)", dimFont,
-                new Rectangle(66, row.Y + 30, GutterWidth - 74, 16), countBrush.Color,
+            TextRenderer.DrawText(g,
+                track.Clips.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " clip(s)",
+                dimFont,
+                new Rectangle(LogicalToDeviceUnits(66), row.Y + LogicalToDeviceUnits(31), GutterWidth - LogicalToDeviceUnits(74), LogicalToDeviceUnits(17)),
+                countBrush.Color,
                 TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
@@ -582,17 +739,28 @@ public sealed class TimelineCanvas : Control
             return;
         }
 
-        using var pen = new Pen(UiTheme.Playhead, 1.6f);
+        // Semi-transparent column tint over the track area.
+        if (rows.Count > 0)
+        {
+            var lastRow = rows[^1];
+            using var tint = new SolidBrush(Color.FromArgb(18, UiTheme.Playhead.R, UiTheme.Playhead.G, UiTheme.Playhead.B));
+            g.FillRectangle(tint, x, RulerHeight, 1, lastRow.Row.Bottom - RulerHeight);
+        }
+
+        using var pen = new Pen(UiTheme.Playhead, 1.5f);
         g.DrawLine(pen, x, 0, x, Height);
 
+        // Downward-pointing arrowhead in the ruler.
         var marker = new[]
         {
-            new PointF(x - 6, 0),
-            new PointF(x + 6, 0),
-            new PointF(x, 9),
+            new PointF(x - 5.5f, 1),
+            new PointF(x + 5.5f, 1),
+            new PointF(x,         10),
         };
         using var brush = new SolidBrush(UiTheme.Playhead);
         g.FillPolygon(brush, marker);
+        using var headBorder = new Pen(Color.FromArgb(180, 60, 60), 1f);
+        g.DrawPolygon(headBorder, marker);
     }
 
     private void DrawEmptyHint(Graphics g, List<(Track Track, Rectangle Row)> rows)

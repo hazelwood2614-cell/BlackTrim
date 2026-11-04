@@ -13,8 +13,8 @@ namespace ReaVideoTrim.Ui;
 /// </summary>
 public sealed class MiniToggle : Control
 {
-    private const int PillWidth = 30;
-    private const int PillHeight = 16;
+    private int PillWidth => LogicalToDeviceUnits(30);
+    private int PillHeight => LogicalToDeviceUnits(16);
 
     private bool _checked;
     private bool _hover;
@@ -95,6 +95,10 @@ public sealed class MiniToggle : Control
         base.OnKeyDown(e);
     }
 
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
@@ -125,5 +129,7 @@ public sealed class MiniToggle : Control
         var textColour = Enabled ? (on ? UiTheme.Text : UiTheme.TextDim) : UiTheme.TextFaint;
         TextRenderer.DrawText(g, Text, Font, new Point(PillWidth + 10, (Height - Font.Height) / 2), textColour,
             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        if (Focused && ShowFocusCues)
+            ControlPaint.DrawFocusRectangle(g, ClientRectangle, UiTheme.AccentHot, BackColor);
     }
 }
