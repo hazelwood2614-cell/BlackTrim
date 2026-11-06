@@ -70,8 +70,11 @@ function Assert-EditorOnTop([string]$what) {
 }
 
 function Seek-To([double]$seconds, [string]$label) {
-    $pps = [double](((Controls) | Where-Object { $_.name -like 'zoom*' } | Select-Object -First 1).name -replace 'zoom\s+([0-9.]+).*', '$1')
-    $x = [int]($script:canvasX + $GUTTER + $seconds * $pps)
+    $pps = [double](((Controls) | Where-Object { $_.type -eq 'Text' -and $_.name -match '^zoom\s+[0-9.]+ px/s' } | Select-Object -First 1).name -replace 'zoom\s+([0-9.]+).*', '$1')
+    $detail = ((Controls) | Where-Object { $_.type -eq 'Text' -and $_.name -match 'view [0-9.]+-[0-9.]+ s' } | Select-Object -First 1).name
+    if ($detail -notmatch 'view ([0-9.]+)-([0-9.]+) s') { Fail "unreadable timeline view '$detail'" }
+    $viewStart = [double]$Matches[1]
+    $x = [int]($script:canvasX + $GUTTER + ($seconds - $viewStart) * $pps)
     Focus-Target $x $RULER_Y "seek to $seconds s"
     Invoke-DtwClick -X $x -Y $RULER_Y -Button left | Out-Null
     Start-Sleep -Milliseconds 900
@@ -92,17 +95,23 @@ $script:appPid = $launch.launched_pid
 Start-Sleep -Seconds 4
 Say "opened $project"
 
-# One ruler click calibrates the canvas origin: the transport reports the time that click produced.
-$pps = [double](((Controls) | Where-Object { $_.name -like 'zoom*' } | Select-Object -First 1).name -replace 'zoom\s+([0-9.]+).*', '$1')
-$xProbe = 1093
-Focus-Target $xProbe $RULER_Y 'calibration'
-Invoke-DtwClick -X $xProbe -Y $RULER_Y -Button left | Out-Null
-Start-Sleep -Milliseconds 700
-$tc = ((Controls) | Where-Object { $_.name -like '00:*' } | Select-Object -First 1).name
-if ($tc -notmatch '^(\d+):(\d\d):(\d\d):(\d\d)') { Fail "unreadable transport '$tc'" }
-$seconds = ([int]$Matches[1]) * 3600 + ([int]$Matches[2]) * 60 + ([int]$Matches[3]) + ([int]$Matches[4]) / 30.0
-$script:canvasX = [int][Math]::Round($xProbe - $GUTTER - $seconds * $pps)
-Say ("calibration: x=$xProbe -> {0} ({1:0.000} s at {2} px/s) => canvas origin {3}" -f $tc, $seconds, $pps, $script:canvasX)
+# Resolve physical geometry from the accessible timeline pane.  This stays correct after DPI-aware
+# layout changes and avoids probing beyond the right edge on a narrower workspace.
+$canvas = (Controls) | Where-Object { $_.name -eq 'TIMELINE CANVAS' -and $_.type -eq 'Pane' } | Select-Object -First 1
+if (-not $canvas) { Fail 'timeline canvas was not exposed through UI Automation' }
+$canvasParts = $canvas.rect -split '[, x]+' | Where-Object { $_ -ne '' }
+$scale = [double](Get-DtwWindow -Pid $script:appPid).target_dpi / 96.0
+$script:canvasX = [int]($canvasParts[0])
+$GUTTER = [int][Math]::Round(148 * $scale)
+$RULER_Y = ([int]($canvasParts[1])) + [int][Math]::Round(14 * $scale)
+$fit = (Controls) | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'Fit' } | Select-Object -First 1
+if (-not $fit) { Fail 'the timeline Fit button was not exposed through UI Automation' }
+$fitPoint = $fit.center -split ','
+Focus-Target ([int]($fitPoint[0])) ([int]($fitPoint[1])) 'Fit timeline'
+Invoke-DtwClick -X ([int]($fitPoint[0])) -Y ([int]($fitPoint[1])) -Button left | Out-Null
+Start-Sleep -Milliseconds 500
+$pps = [double](((Controls) | Where-Object { $_.type -eq 'Text' -and $_.name -match '^zoom\s+[0-9.]+ px/s' } | Select-Object -First 1).name -replace 'zoom\s+([0-9.]+).*', '$1')
+Say ("timeline bounds=$($canvas.rect); origin=$script:canvasX; ruler y=$RULER_Y; gutter=$GUTTER; zoom=$pps px/s")
 
 # ------------------------------------------------------------------ seek across the sequence
 

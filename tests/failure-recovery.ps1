@@ -205,6 +205,7 @@ Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
 public static class FR {
   [DllImport("user32.dll")] public static extern IntPtr PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -218,43 +219,81 @@ function Escape-SendKeys([string]$text) {
     return $sb.ToString()
 }
 $CT_BUTTON = [System.Windows.Automation.ControlType]::Button
+function Require-Handle($element, [string]$description) {
+    if ($null -eq $element) { throw "$description was not found by UI Automation." }
+    $handle = $element.Current.NativeWindowHandle
+    if ($null -eq $handle -or $handle -eq 0) { throw "$description has no native window handle." }
+    return [IntPtr]$handle
+}
 $CT_WINDOW = [System.Windows.Automation.ControlType]::Window
 $app = Start-Process -FilePath $exe -PassThru
-Start-Sleep -Seconds 2
-$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $app.Id)
-$win = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
+try {
+$deadline = (Get-Date).AddSeconds(20)
+$win = $null
+while ((Get-Date) -lt $deadline -and -not $win) {
+    $cond = New-Object System.Windows.Automation.AndCondition(
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $app.Id)),
+        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_WINDOW)))
+    $wins = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
+    foreach ($w in $wins) {
+        if ($w.Current.Name -like '*REA Video Trim*') { $win = $w; break }
+    }
+    if (-not $win) { Start-Sleep -Milliseconds 250 }
+}
 if (-not $win) { throw 'The application window did not appear.' }
 
 $importBtn = $null
 foreach ($e in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
-    if ($e.Current.Name -eq 'Import Video...') { $importBtn = $e }
+    if ($e.Current.Name -match '^\W*Import video(?:\.{3}|…)?$') { $importBtn = $e; break }
 }
-[void][FR]::PostMessage([IntPtr]$importBtn.Current.NativeWindowHandle, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
-Start-Sleep -Seconds 2
+[void][FR]::PostMessage((Require-Handle $importBtn 'Import video button'), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
+$deadline = (Get-Date).AddSeconds(15)
 $dlg = $null
-foreach ($w in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_WINDOW)))) {
-    if ($w.Current.Name -like '*Import a video*') { $dlg = $w }
+while ((Get-Date) -lt $deadline -and -not $dlg) {
+    foreach ($w in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_WINDOW)))) {
+        if ($w.Current.Name -like '*Import a video*') { $dlg = $w; break }
+    }
+    if (-not $dlg) { Start-Sleep -Milliseconds 250 }
 }
-$dlgHwnd = [IntPtr]$dlg.Current.NativeWindowHandle
+$dlgHwnd = Require-Handle $dlg 'Import dialog'
 $editHwnd = [IntPtr]::Zero
 foreach ($e in $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
     if ($e.Current.AutomationId -eq '1148' -and $e.Current.ClassName -eq 'Edit') { $editHwnd = [IntPtr]$e.Current.NativeWindowHandle }
 }
-[void][FR]::SetForegroundWindow($dlgHwnd)
-Start-Sleep -Milliseconds 300
-[void][FR]::SetFocus($editHwnd)
-Start-Sleep -Milliseconds 300
-if ([FR]::GetForegroundWindow() -ne $dlgHwnd) { throw 'Dialog was not foreground; refusing to type.' }
-[System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys $source))
-Start-Sleep -Milliseconds 300
-[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+if ($editHwnd -eq [IntPtr]::Zero) { throw 'Import dialog file-name field was not found.' }
+[void][FR]::SendMessage($editHwnd, 0x000C, [IntPtr]::Zero, $source)
+Start-Sleep -Milliseconds 200
+for ($attempt = 1; $attempt -le 5; $attempt++) {
+    [void][FR]::SetForegroundWindow($dlgHwnd)
+    Start-Sleep -Milliseconds 200
+    [void][FR]::SetFocus($editHwnd)
+    Start-Sleep -Milliseconds 200
+    if ([FR]::GetForegroundWindow() -eq $dlgHwnd) { break }
+}
+if ([FR]::GetForegroundWindow() -eq $dlgHwnd) {
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+} else {
+    $openBtn = $null
+    foreach ($b in $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
+        if ($b.Current.AutomationId -eq '1' -or $b.Current.Name -match '^(&Open|Open)$') { $openBtn = $b; break }
+    }
+    if ($openBtn) {
+        [void][FR]::PostMessage((Require-Handle $openBtn 'Open button'), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
+    } else {
+        [void][FR]::PostMessage($dlgHwnd, 0x0111, [IntPtr]1, [IntPtr]::Zero)
+    }
+}
 Start-Sleep -Seconds 3
 
+$deadline = (Get-Date).AddSeconds(15)
 $playBtn = $null
-foreach ($e in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
-    if ($e.Current.Name -eq 'Play') { $playBtn = $e }
+while ((Get-Date) -lt $deadline -and -not $playBtn) {
+    foreach ($e in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
+        if ($e.Current.Name -eq 'Play') { $playBtn = $e; break }
+    }
+    if (-not $playBtn) { Start-Sleep -Milliseconds 250 }
 }
-[void][FR]::PostMessage([IntPtr]$playBtn.Current.NativeWindowHandle, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
+[void][FR]::PostMessage((Require-Handle $playBtn 'Play button'), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
 Start-Sleep -Seconds 2
 $ffmpegDuringPlayback = (Get-FfmpegProcesses).Count
 
@@ -269,6 +308,15 @@ Add-Check -Id 'F09' -Scenario 'Close the window during preview playback' `
     -Observed ("decoder running before close={0}; closed={1} in {2:0} ms; exit={3}; ffmpeg left={4}" -f $ffmpegDuringPlayback, $closed, $closeSw.Elapsed.TotalMilliseconds, $(if ($closed) { $app.ExitCode } else { 'n/a' }), $leftoverFfmpeg) `
     -Pass ($closed -and $app.ExitCode -eq 0 -and $leftoverFfmpeg -eq 0 -and $closeSw.Elapsed.TotalSeconds -lt 10)
 if (-not $closed) { $app.Kill() }
+}
+catch {
+    Add-Check -Id 'F09' -Scenario 'Close the window during preview playback' `
+        -Expected 'playback controls are available and the playing window closes cleanly' `
+        -Observed $_.Exception.Message -Pass $false
+}
+finally {
+    if (-not $app.HasExited) { $app.Kill(); [void]$app.WaitForExit(10000) }
+}
 
 # ---------------------------------------------------------------- summary
 $passed = @($script:checks | Where-Object { $_.pass }).Count

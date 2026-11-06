@@ -45,6 +45,20 @@ function Point-FromRect([string]$rect) {
     return $null
 }
 
+function Wait-ForTargetForeground([string]$Hwnd, [int]$TimeoutMs = 4000) {
+    # Foreground activation is asynchronous on a busy interactive desktop. Do not measure cursor or
+    # mouse delivery until the window manager confirms that this exact HWND owns the foreground.
+    $deadline = (Get-Date).AddMilliseconds($TimeoutMs)
+    $last = $null
+    while ((Get-Date) -lt $deadline) {
+        $last = Get-DtwWindow -Hwnd $Hwnd
+        if ($last.ok -and $last.is_foreground) { return $last }
+        $null = Step-DtwActivate -Hwnd $Hwnd
+        Start-Sleep -Milliseconds 125
+    }
+    return $last
+}
+
 Say ('Desktop-control health check - ' + (Get-Date -Format 'u'))
 
 $info = Get-DtwInfo
@@ -86,6 +100,11 @@ try {
     Check '2 window discovery' $discoveryOk ("pid $targetPid, hwnd $hwnd, class " + $rect.target_class)
     if (-not $discoveryOk) { throw 'the target application did not start with a discoverable window' }
 
+    $foreground = Wait-ForTargetForeground -Hwnd $hwnd
+    if (-not $foreground.ok -or -not $foreground.is_foreground) {
+        throw "the target window did not become foreground before input validation"
+    }
+
     # ---- 4. cursor movement ----------------------------------------------
     # Exactness is the assertion, and it is justified by measurement: tools\diagnose-cursor-position.ps1
     # moves to three coordinates in isolation and gets exact readbacks in the same process and in a
@@ -98,7 +117,9 @@ try {
         ("requested 600,400 - tool readback " + $move.cursor_after + ", script readback " + $cursor.cursor)
 
     # ---- 5. UIA targeting -------------------------------------------------
-    $controls = Get-DtwControls -Title $title
+    # Address every UIA operation by the unique handle returned by launch.  A name lookup can bind
+    # a transient window while this run's target is being activated.
+    $controls = Get-DtwControls -Hwnd $hwnd
     $box = $controls.controls | Where-Object { $_.automation_id -eq 'InputBox' } | Select-Object -First 1
     $button = $controls.controls | Where-Object { $_.automation_id -eq 'VerifyButton' } | Select-Object -First 1
     $counter = $controls.controls | Where-Object { $_.automation_id -eq 'ClickCountBox' } | Select-Object -First 1
@@ -107,28 +128,51 @@ try {
     if (-not $targetingOk) { throw 'the expected controls were not exposed through UI Automation' }
 
     # ---- 6. mouse click ---------------------------------------------------
-    $before = Get-DtwControlValue -Title $title -Id ClickCountBox
-    $activate = Step-DtwActivate -Hwnd $hwnd
-    $buttonX = [int]$button.center.Split(',')[0]
-    $buttonY = [int]$button.center.Split(',')[1]
-    $hit = Get-DtwWindowAt -X $buttonX -Y $buttonY
-    $click = Invoke-DtwClick -X $buttonX -Y $buttonY -Button left
+    $before = Get-DtwControlValue -Hwnd $hwnd -Id ClickCountBox
     $afterValue = $before.value
-    $deadline = (Get-Date).AddSeconds(8)
-    while ((Get-Date) -lt $deadline) {
-        $now = Get-DtwControlValue -Title $title -Id ClickCountBox
-        if ($now.value -and $now.value -ne $before.value) { $afterValue = $now.value; break }
-        Start-Sleep -Milliseconds 200
+    $hit = $null
+    $click = $null
+    $focusOk = $false
+    $attempt = 0
+
+    # A window can lose foreground between discovery and injected input (for example, when the
+    # compositor services a capture). Re-focus, re-read the control's physical centre, and retry one
+    # time only if the first verified click did not update the disposable target.
+    for ($attempt = 1; $attempt -le 2 -and $afterValue -eq $before.value; $attempt++) {
+        $foreground = Wait-ForTargetForeground -Hwnd $hwnd
+        $focusOk = [bool]$foreground.ok -and [bool]$foreground.is_foreground
+        $fresh = Get-DtwControls -Hwnd $hwnd
+        $freshButton = $fresh.controls | Where-Object { $_.automation_id -eq 'VerifyButton' } | Select-Object -First 1
+        if (-not $focusOk -or -not $freshButton) {
+            Start-Sleep -Milliseconds 200
+            continue
+        }
+
+        $buttonX = [int]$freshButton.center.Split(',')[0]
+        $buttonY = [int]$freshButton.center.Split(',')[1]
+        $moved = Move-DtwCursor -X $buttonX -Y $buttonY
+        $hit = Get-DtwWindowAt -X $buttonX -Y $buttonY
+        if ($moved.exact -and $hit.root_pid -eq $targetPid) {
+            $click = Invoke-DtwClick -X $buttonX -Y $buttonY -Button left
+            $deadline = (Get-Date).AddMilliseconds(1800)
+            while ((Get-Date) -lt $deadline) {
+                $now = Get-DtwControlValue -Hwnd $hwnd -Id ClickCountBox
+                if ($now.value -and $now.value -ne $before.value) { $afterValue = $now.value; break }
+                Start-Sleep -Milliseconds 100
+            }
+        }
+
+        if ($afterValue -eq $before.value) { Start-Sleep -Milliseconds 250 }
     }
-    $clickOk = [bool]$activate.ok -and [bool]$click.ok -and ($hit.root_pid -eq $targetPid) -and ($afterValue -ne $before.value)
-    Check '6 mouse clicking' $clickOk ("hit pid " + $hit.root_pid + ", click exit " + $click.exit_code + ", counter '" + $before.value + "' -> '" + $afterValue + "'")
+    $clickOk = $focusOk -and $null -ne $click -and [bool]$click.ok -and ($hit.root_pid -eq $targetPid) -and ($afterValue -ne $before.value)
+    Check '6 mouse clicking' $clickOk ("attempts " + ($attempt - 1) + ", hit pid " + $hit.root_pid + ", click exit " + $click.exit_code + ", counter '" + $before.value + "' -> '" + $afterValue + "'")
 
     # ---- 7. text input ----------------------------------------------------
     # The verified text path is UI Automation's ValuePattern. Injected unicode typing is NOT part of
     # this check because it was never verified; see FEASIBILITY.md.
     $text = 'health-' + $stamp
-    $set = Set-DtwControlValue -Title $title -Id InputBox -Text $text
-    $read = Get-DtwControlValue -Title $title -Id InputBox
+    $set = Set-DtwControlValue -Hwnd $hwnd -Id InputBox -Text $text
+    $read = Get-DtwControlValue -Hwnd $hwnd -Id InputBox
     Check '7 text input (UIA set)' ([bool]$set.round_trip_matches -and $read.value -eq $text) ("wrote and read back '" + $read.value + "'")
 
     # ---- 8. before/after verification -------------------------------------
@@ -145,7 +189,7 @@ catch {
 }
 finally {
     if ($targetPid -gt 0 -and -not $KeepTarget) {
-        $closed = Close-DtwWindow -Title $title
+        $closed = Close-DtwWindow -Hwnd $hwnd
         $deadline = (Get-Date).AddSeconds(8)
         while ((Get-Date) -lt $deadline -and (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) {
             Start-Sleep -Milliseconds 200

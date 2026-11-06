@@ -134,7 +134,19 @@ $results.Add((Step 'validate the exported video' {
     if ($video.width -ne 1920 -or $video.height -ne 1080) { throw "expected 1920x1080, got $($video.width)x$($video.height)" }
     if ($video.r_frame_rate -ne '30/1') { throw "expected 30/1 fps, got $($video.r_frame_rate)" }
     if ($audio.codec_name -ne 'aac') { throw "expected AAC audio, got $($audio.codec_name)" }
-    if ([Math]::Abs($duration - 12.2366) -gt 0.2) { throw "expected about 12.24 s of output, got $duration" }
+
+    # Phase B moves, trims, and splits by real mouse gestures.  The resulting edit is snapped to the
+    # frame grid, so derive the expected export end from the saved project rather than preserving a
+    # stale pre-snap magic duration.
+    $projectPath = Join-Path $root 'samples\milestone-c\acceptance.reatl'
+    $project = Get-Content -LiteralPath $projectPath -Raw | ConvertFrom-Json
+    $expectedDuration = @( $project.tracks | ForEach-Object {
+        $_.clips | ForEach-Object { ([double]$_.timeline_start_us + [double]$_.source_duration_us) / 1000000.0 }
+    } | Measure-Object -Maximum ).Maximum
+    Say ("project timeline end: {0:0.000} s" -f $expectedDuration)
+    if ([Math]::Abs($duration - $expectedDuration) -gt 0.2) {
+        throw "expected about $([Math]::Round($expectedDuration, 3)) s from the saved timeline, got $duration"
+    }
 
     # A whole-file decode proves the container is readable, not just that ffprobe parsed the header.
     $decode = & ffmpeg -v error -i $exportPath -f null - 2>&1
