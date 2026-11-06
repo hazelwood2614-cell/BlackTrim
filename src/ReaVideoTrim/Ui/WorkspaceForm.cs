@@ -45,6 +45,10 @@ public sealed class WorkspaceForm : Form
     private readonly TextBox _txtStart = ValueBox();
     private readonly TextBox _txtIn = ValueBox();
     private readonly TextBox _txtDuration = ValueBox();
+    private readonly TextBox _txtScale = ValueBox();
+    private readonly TextBox _txtOpacity = ValueBox();
+    private readonly TextBox _txtRotation = ValueBox();
+    private readonly System.Windows.Forms.Timer _transformDebounce = new() { Interval = 300 };
     private readonly Label _clipName = new();
     private readonly Label _clipMeta = new();
     private readonly Label _projectInfo = new();
@@ -681,6 +685,10 @@ public sealed class WorkspaceForm : Form
         AddRow("Start (s)",  _txtStart);
         AddRow("In (s)",     _txtIn);
         AddRow("Length (s)", _txtDuration);
+        AddRow("TRANSFORM",  null,         heading: true);
+        AddRow("Zoom (%)",   _txtScale);
+        AddRow("Opacity (%)", _txtOpacity);
+        AddRow("Rotation (°)", _txtRotation);
         AddRow(string.Empty, apply);
         AddRow("TRACK",      null,         heading: true);
         AddRow(string.Empty, _chkMuted);
@@ -948,6 +956,24 @@ public sealed class WorkspaceForm : Form
         _btnExport.Click += async (_, _) => await ExportWithDialog();
         _chkMuted.CheckedChanged += (_, _) => ApplyTrackFlags();
         _chkHidden.CheckedChanged += (_, _) => ApplyTrackFlags();
+        foreach (var box in new[] { _txtScale, _txtOpacity, _txtRotation })
+        {
+            box.TextChanged += (_, _) => QueueTransformApply();
+            box.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    _transformDebounce.Stop();
+                    ApplyTransformFromInspector();
+                    e.SuppressKeyPress = true;
+                }
+            };
+        }
+        _transformDebounce.Tick += (_, _) =>
+        {
+            _transformDebounce.Stop();
+            ApplyTransformFromInspector();
+        };
 
         _clock.Tick += (_, _) => PlaybackTick();
         FormClosing += (_, _) => Shutdown();
@@ -1459,7 +1485,8 @@ public sealed class WorkspaceForm : Form
 
         if (!TrySeconds(_txtIn, out var targetIn, out var error) ||
             !TrySeconds(_txtStart, out var targetStart, out error) ||
-            !TrySeconds(_txtDuration, out var targetDuration, out error))
+            !TrySeconds(_txtDuration, out var targetDuration, out error) ||
+            !TryTransform(out var scale, out var opacity, out var rotation, out error))
         {
             SetStatus("cannot apply: " + error, StatusKind.Error);
             return;
@@ -1503,6 +1530,8 @@ public sealed class WorkspaceForm : Form
             }
         }
 
+        ApplyTransform(clipId, scale, opacity, rotation, showStatus: false);
+
         MarkDirty();
         _timeline.SelectClip(clipId);
         _timeline.RefreshState();
@@ -1513,6 +1542,61 @@ public sealed class WorkspaceForm : Form
         UpdateTimecode();
         RequestFrame();
         SetStatus("clip updated", StatusKind.Ok);
+    }
+
+    private void QueueTransformApply()
+    {
+        if (_bindingInspector || SelectedClipId is null)
+        {
+            return;
+        }
+
+        _transformDebounce.Stop();
+        _transformDebounce.Start();
+    }
+
+    private void ApplyTransformFromInspector()
+    {
+        if (_bindingInspector || SelectedClipId is not { } clipId ||
+            !TryTransform(out var scale, out var opacity, out var rotation, out _))
+        {
+            return;
+        }
+
+        ApplyTransform(clipId, scale, opacity, rotation, showStatus: true);
+    }
+
+    private bool ApplyTransform(string clipId, double scale, double opacity, double rotation, bool showStatus)
+    {
+        var clip = Project.FindClip(clipId)?.Clip;
+        if (clip is null || (Math.Abs(clip.Scale - scale) < 1e-9 && Math.Abs(clip.Opacity - opacity) < 1e-9
+            && Math.Abs(clip.RotationDegrees - rotation) < 1e-9))
+        {
+            return true;
+        }
+
+        var result = _session.Apply("Set clip transform",
+            project => TimelineEditor.SetClipTransform(project, clipId, scale, opacity, rotation));
+        if (!result.Ok)
+        {
+            if (showStatus)
+            {
+                SetStatus("transform refused: " + (result.Error?.Message ?? "unknown"), StatusKind.Warn);
+            }
+
+            return false;
+        }
+
+        MarkDirty();
+        _timeline.RefreshState();
+        RefreshInspector();
+        RequestFrame();
+        if (showStatus)
+        {
+            SetStatus("transform updated", StatusKind.Ok);
+        }
+
+        return true;
     }
 
     private void ApplyTrackFlags()
@@ -1704,6 +1788,7 @@ public sealed class WorkspaceForm : Form
 
         _lastAudioUs = _audio.PositionUs;
         _audioStallMs = 0;
+        _audioLastProgressTicks = _playWatch.ElapsedTicks;
         _audioClock = true;
         SetStatus(elapsedMs > 0
             ? string.Format(CultureInfo.InvariantCulture, "playing (preview audio mixed in {0:0} ms)", elapsedMs)
@@ -1757,7 +1842,8 @@ public sealed class WorkspaceForm : Form
             {
                 _lastAudioUs = deviceUs;
                 _audioStallMs = 0;
-                target = deviceUs;
+                _audioLastProgressTicks = _playWatch.ElapsedTicks;
+                target = Math.Max(_playheadUs, deviceUs);
             }
             else
             {
@@ -1765,10 +1851,11 @@ public sealed class WorkspaceForm : Form
                 // with nothing behind it does exactly this - leaves PositionUs standing still. Following
                 // it froze the playhead, and with it the picture, while the status still said 'playing'.
                 // After a short grace period the timeline clock takes over and the note says why.
-                _audioStallMs += _clock.Interval;
+                _audioStallMs = (int)Math.Min(int.MaxValue,
+                    (_playWatch.ElapsedTicks - _audioLastProgressTicks) * 1000L / Stopwatch.Frequency);
                 if (_audioStallMs < AudioStallGraceMs)
                 {
-                    target = deviceUs;
+                    target = Math.Max(_playheadUs, deviceUs);
                 }
                 else
                 {
@@ -1802,7 +1889,9 @@ public sealed class WorkspaceForm : Form
                 _playWatch.Restart();
             }
 
-            target = _playOriginUs + _playWatch.ElapsedMilliseconds * 1000;
+            // Stopwatch ticks retain sub-millisecond precision even when WinForms ticks arrive late.
+            // The origin is reset on every seek and audio handoff, so delayed UI ticks never accumulate.
+            target = _playOriginUs + (long)((Int128)_playWatch.ElapsedTicks * 1_000_000 / Stopwatch.Frequency);
         }
 
         TraceClock(target, _audioClock ? "audio" : "watch");
@@ -1815,14 +1904,24 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        _syncingPlayhead = true;
-        _timeline.PlayheadUs = target;
-        _syncingPlayhead = false;
-        _playheadUs = target;
-        // The view follows playback once the user has zoomed away from the fit view; at fit, the whole
-        // sequence is already on screen and scrolling would only jitter.
-        _timeline.EnsurePlayheadVisible();
-        UpdateTimecode();
+        var frame = SequenceEvaluator.FrameIndexAt(target, Project.Canvas);
+        var frameUs = SequenceEvaluator.FrameStartUs(frame, Project.Canvas);
+        // FrameStartUs truncates fractional microseconds. Move to the first representable instant
+        // inside that frame so the playhead and transport resolve to the same frame index.
+        if (SequenceEvaluator.FrameIndexAt(frameUs, Project.Canvas) < frame)
+        {
+            frameUs++;
+        }
+        if (frameUs != _playheadUs)
+        {
+            _playheadUs = frameUs;
+            _syncingPlayhead = true;
+            _timeline.PlayheadUs = frameUs;
+            _syncingPlayhead = false;
+            // Repaint and scroll only when a new frame is due; timer ticks between frames do no UI work.
+            _timeline.EnsurePlayheadVisible();
+            UpdateTimecode();
+        }
 
         // The live graph hands over the newest frame that is not ahead of the clock, and the timer is
         // the only thing asking for one. When it is unavailable the still-frame compositor keeps the
@@ -1831,17 +1930,16 @@ public sealed class WorkspaceForm : Form
         if (_live is not null)
         {
             var clockStart = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (_live.TryTakeFrame(target, out var frame))
+            if (_live.TryTakeFrame(frameUs, out var picture))
             {
                 LastFrameMs = (System.Diagnostics.Stopwatch.GetTimestamp() - clockStart) * 1000.0
                     / System.Diagnostics.Stopwatch.Frequency;
-                _monitor.SetFrame(frame);
+                _monitor.SetFrame(picture);
                 _playedFrames++;
                 // Keep the monitor annotation stable while playing. The transport timecode below the
                 // monitor is the authoritative frame-accurate clock; drawing a millisecond clock over
                 // every preview frame made the playback time appear to flicker.
-                _monitor.Overlay = _preview.Describe(Project, target);
-                _monitor.Invalidate();
+                _monitor.Overlay = _preview.Describe(Project, frameUs);
             }
             else if (_live.Ended)
             {
@@ -1900,6 +1998,7 @@ public sealed class WorkspaceForm : Form
     /// <summary>Device position seen on the previous tick, and how long it has stood still.</summary>
     private long _lastAudioUs;
     private int _audioStallMs;
+    private long _audioLastProgressTicks;
 
     private void SetPlayhead(long us)
     {
@@ -2044,8 +2143,8 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        var total = PreviewMonitor.Timecode(Project.DurationUs, Project.Canvas.Fps);
-        var now = PreviewMonitor.Timecode(_playheadUs, Project.Canvas.Fps);
+        var total = PreviewMonitor.Timecode(Project.DurationUs, Project.Canvas);
+        var now = PreviewMonitor.Timecode(_playheadUs, Project.Canvas);
         var timecode = now + " / " + total;
         if (!string.Equals(_lastTimecodeText, timecode, StringComparison.Ordinal))
         {
@@ -2094,6 +2193,39 @@ public sealed class WorkspaceForm : Form
         us = 0;
         error = $"'{text}' is not a time in seconds";
         return false;
+    }
+
+    private bool TryTransform(out double scale, out double opacity, out double rotation, out string error)
+    {
+        scale = 1;
+        opacity = 1;
+        rotation = 0;
+        error = string.Empty;
+
+        if (!double.TryParse(_txtScale.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var scalePercent)
+            || scalePercent < 10 || scalePercent > 400)
+        {
+            error = "zoom must be between 10 and 400 percent";
+            return false;
+        }
+
+        if (!double.TryParse(_txtOpacity.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var opacityPercent)
+            || opacityPercent < 0 || opacityPercent > 100)
+        {
+            error = "opacity must be between 0 and 100 percent";
+            return false;
+        }
+
+        if (!double.TryParse(_txtRotation.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out rotation)
+            || rotation < -180 || rotation > 180)
+        {
+            error = "rotation must be between -180 and 180 degrees";
+            return false;
+        }
+
+        scale = scalePercent / 100.0;
+        opacity = opacityPercent / 100.0;
+        return true;
     }
 
     private void UpdateZoomLabel() =>
@@ -2275,9 +2407,15 @@ public sealed class WorkspaceForm : Form
                 _txtStart.Text = "-";
                 _txtIn.Text = "-";
                 _txtDuration.Text = "-";
+                _txtScale.Text = "-";
+                _txtOpacity.Text = "-";
+                _txtRotation.Text = "-";
                 _txtStart.Enabled = false;
                 _txtIn.Enabled = false;
                 _txtDuration.Enabled = false;
+                _txtScale.Enabled = false;
+                _txtOpacity.Enabled = false;
+                _txtRotation.Enabled = false;
                 _chkMuted.Enabled = false;
                 _chkHidden.Enabled = false;
                 _chkMuted.Checked = false;
@@ -2304,6 +2442,13 @@ public sealed class WorkspaceForm : Form
             _txtStart.Text = Seconds(clip.TimelineStartUs);
             _txtIn.Text = Seconds(clip.SourceInUs);
             _txtDuration.Text = Seconds(clip.SourceDurationUs);
+            var videoClip = track.KindValue == TrackKind.Video;
+            _txtScale.Enabled = videoClip;
+            _txtOpacity.Enabled = videoClip;
+            _txtRotation.Enabled = videoClip;
+            _txtScale.Text = (clip.Scale * 100).ToString("0.##", CultureInfo.InvariantCulture);
+            _txtOpacity.Text = (clip.Opacity * 100).ToString("0.##", CultureInfo.InvariantCulture);
+            _txtRotation.Text = clip.RotationDegrees.ToString("0.##", CultureInfo.InvariantCulture);
 
             _chkMuted.Enabled = true;
             _chkHidden.Enabled = true;
@@ -2490,6 +2635,7 @@ public sealed class WorkspaceForm : Form
     {
         StopPlayback();
         _clock.Stop();
+        _transformDebounce.Stop();
         _exportCts?.Cancel();
         _audioCts.Cancel();
         _audio.Dispose();

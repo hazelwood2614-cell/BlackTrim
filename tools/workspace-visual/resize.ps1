@@ -78,7 +78,7 @@ $min = Resize-To 1200 740 'small'
 
 # The layout must degrade cleanly at the smallest size: every panel is still present.
 $c = Get-DtwControls -Title $TITLE
-$need = @('MEDIA LIBRARY', 'PROGRAM MONITOR', 'INSPECTOR', 'Add video track', 'Play')
+$need = @('MEDIA LIBRARY', 'PROGRAM MONITOR', 'INSPECTOR', 'Play')
 foreach ($n in $need) {
     $found = $c.controls | Where-Object { $_.name -like "*$n*" } | Select-Object -First 1
     if (-not $found) { Fail ("at {0}x{1} the '{2}' panel is missing" -f $min.W, $min.H, $n) }

@@ -74,6 +74,18 @@ function Click-Point([int]$x, [int]$y, [string]$what) {
     Say "clicked $what at $x,$y"
 }
 
+function Timeline-TrackPoint([int]$rowFromTop) {
+    $canvas = Control 'TIMELINE CANVAS' 'Pane'
+    $parts = $canvas.rect -split '[, x]+' | Where-Object { $_ -ne '' }
+    $dpi = [double](Get-DtwWindow -Pid $script:appPid).target_dpi
+    $scale = $dpi / 96.0
+    # TrackRows orders the highest video index first.  The ruler is 28 logical pixels high,
+    # followed by four pixels of padding, then 58-pixel rows with three pixels between them.
+    $x = ([int]($parts[0])) + [int][Math]::Round(28 * $scale)
+    $y = ([int]($parts[1])) + [int][Math]::Round((28 + 4 + 29 + (($rowFromTop - 1) * 61)) * $scale)
+    return @($x, $y)
+}
+
 function History-Depth {
     $c = (Controls) | Where-Object { $_.name -like 'undo *' } | Select-Object -First 1
     if (-not $c) { return -1 }
@@ -198,8 +210,10 @@ $items = (Controls) | Where-Object { $_.type -eq 'ListItem' }
 Click-Control $items[1].name 'ListItem'
 Add-Selected 'seqB on V1'
 
-# V2: click its header row in the timeline gutter, then place the third asset there.
-Click-Point ($script:winX + 34) ($script:winY + 650) 'V2 track header'
+# V2: derive the first visible track row from the actual timeline bounds.  The former fixed y=650
+# point was above the canvas after the redesigned workspace moved the timeline lower in the window.
+$v2 = Timeline-TrackPoint 1
+Click-Point $v2[0] $v2[1] 'V2 track header'
 Start-Sleep -Milliseconds 300
 $items = (Controls) | Where-Object { $_.type -eq 'ListItem' }
 Click-Control $items[2].name 'ListItem'
@@ -213,6 +227,9 @@ Wait-For { Test-Path $project } 'the project file to be written'
 Start-Sleep -Milliseconds 500
 $doc = Get-Content $project -Raw | ConvertFrom-Json
 Say ("saved: tracks=" + $doc.tracks.Count + " clips=" + (($doc.tracks | ForEach-Object { $_.clips.Count }) -join '/'))
+if ($doc.tracks[0].clips.Count -ne 2 -or $doc.tracks[1].clips.Count -ne 1) {
+    Fail 'expected two clips on V1 and one clip on V2 after track selection'
+}
 foreach ($t in $doc.tracks) {
     foreach ($c in $t.clips) {
         Say ("  {0} {1} start={2}us in={3}us dur={4}us" -f $t.name, $c.name, $c.timeline_start_us, $c.source_in_us, $c.source_duration_us)

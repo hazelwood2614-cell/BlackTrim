@@ -253,6 +253,15 @@ public sealed record TimelineClip
 
     [JsonPropertyName("source_duration_us")] public long SourceDurationUs { get; init; }
 
+    /// <summary>Uniform visual zoom. One is the fitted source size; values are bounded by validation.</summary>
+    [JsonPropertyName("scale")] public double Scale { get; init; } = 1.0;
+
+    /// <summary>Video layer alpha from transparent (zero) to fully opaque (one).</summary>
+    [JsonPropertyName("opacity")] public double Opacity { get; init; } = 1.0;
+
+    /// <summary>Clockwise visual rotation around the output canvas centre, in degrees.</summary>
+    [JsonPropertyName("rotation_degrees")] public double RotationDegrees { get; init; }
+
     [JsonIgnore] public long TimelineEndUs => TimelineStartUs + SourceDurationUs;
 
     [JsonIgnore] public long SourceOutUs => SourceInUs + SourceDurationUs;
@@ -594,6 +603,27 @@ public static class ProjectValidator
                 {
                     issues.Add(new ValidationIssue(ValidationSeverity.Error, "negative_timeline_start",
                         $"clip '{clip.Id}' starts at {clip.TimelineStartUs} us", TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.Scale) || clip.Scale < 0.1 || clip.Scale > 4.0)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_scale",
+                        $"clip '{clip.Id}' has scale {clip.Scale:0.###}; use a value from 0.1 to 4",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.Opacity) || clip.Opacity < 0 || clip.Opacity > 1)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_opacity",
+                        $"clip '{clip.Id}' has opacity {clip.Opacity:0.###}; use a value from 0 to 1",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.RotationDegrees) || clip.RotationDegrees < -180 || clip.RotationDegrees > 180)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_rotation",
+                        $"clip '{clip.Id}' has rotation {clip.RotationDegrees:0.###}; use a value from -180 to 180 degrees",
+                        TrackId: track.Id, ClipId: clip.Id));
                 }
 
                 if (asset is not null && clip.SourceOutUs > asset.DurationUs)

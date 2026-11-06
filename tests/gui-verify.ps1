@@ -106,10 +106,39 @@ public static class ReaGuiNative {
         return count;
     }
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetWindowText(IntPtr hWnd, string text);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, string lParam);
+    [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr hWnd);
     [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr ProcessId);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+
+    public static bool ForceForeground(IntPtr hWnd) {
+        IntPtr fore = GetForegroundWindow();
+        if (fore == hWnd || (fore != IntPtr.Zero && GetAncestor(fore, 2) == GetAncestor(hWnd, 2))) {
+            return true;
+        }
+        uint foreThread = GetWindowThreadProcessId(fore, IntPtr.Zero);
+        uint curThread = GetCurrentThreadId();
+        if (foreThread != 0 && foreThread != curThread) {
+            AttachThreadInput(curThread, foreThread, true);
+            BringWindowToTop(hWnd);
+            ShowWindow(hWnd, 5);
+            SetForegroundWindow(hWnd);
+            AttachThreadInput(curThread, foreThread, false);
+        } else {
+            BringWindowToTop(hWnd);
+            ShowWindow(hWnd, 5);
+            SetForegroundWindow(hWnd);
+        }
+        fore = GetForegroundWindow();
+        return fore == hWnd || (fore != IntPtr.Zero && GetAncestor(fore, 2) == GetAncestor(hWnd, 2));
+    }
     public const uint BM_CLICK = 0x00F5;
     public const uint WM_LBUTTONDOWN = 0x0201;
     public const uint WM_LBUTTONUP = 0x0202;
@@ -182,6 +211,7 @@ function Find-ByNameLike($root, $controlType, [string]$pattern) {
 # on window z-order on a shared desktop. Posted messages are deterministic and still drive the real
 # control on its real UI thread; every effect below is then read back from the live window.
 function Send-ButtonClick($element, [string]$what) {
+    if ($null -eq $element) { throw "Control '$what' was not found." }
     $hwnd = [IntPtr]$element.Current.NativeWindowHandle
     if ($hwnd -eq [IntPtr]::Zero) { throw "No window handle for '$what'." }
     [void][ReaGuiNative]::PostMessage($hwnd, [ReaGuiNative]::BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero)
@@ -208,6 +238,12 @@ function Send-TimelineClick($element, [double]$fraction, [string]$what) {
 function Set-Value($element, [string]$value, [string]$what) {
     $pattern = $element.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     $pattern.SetValue($value)
+    $hwnd = [IntPtr]$element.Current.NativeWindowHandle
+    if ($hwnd -ne [IntPtr]::Zero) {
+        [void][ReaGuiNative]::SendMessage($hwnd, 0x000C, [IntPtr]::Zero, $value)
+        [void][ReaGuiNative]::SendMessage($hwnd, 0x0100, [IntPtr]0x0D, [IntPtr]0)
+        [void][ReaGuiNative]::SendMessage($hwnd, 0x0101, [IntPtr]0x0D, [IntPtr]0)
+    }
     Log ("  set {0} = '{1}'" -f $what, $value)
 }
 
@@ -290,8 +326,6 @@ function Type-DialogPath($dialog, [string]$path) {
     $dialogHwnd = [IntPtr]$dialog.Current.NativeWindowHandle
     if ($dialogHwnd -eq [IntPtr]::Zero) { throw 'The dialog has no window handle.' }
 
-    # Open dialogs number the field 1148, Save dialogs 1001. Fall back to the widest Edit-class child
-    # with a window handle, which is the file-name field rather than a list cell or the search box.
     $editHwnd = [IntPtr]::Zero
     $fallbackHwnd = [IntPtr]::Zero
     $fallbackWidth = 0
@@ -316,31 +350,40 @@ function Type-DialogPath($dialog, [string]$path) {
     if ($editHwnd -eq [IntPtr]::Zero) { throw 'The file-name field was not found in the dialog.' }
     Log ("  file-name field: id={0} hwnd={1} width={2}" -f $foundId, $editHwnd, $fallbackWidth)
 
-    # Another window on this machine can take the foreground between the click and the typing (a
-    # terminal, a notification, anything the user is doing). Try to raise the dialog ourselves a few
-    # times, and only give up - rather than typing blind into whatever else is focused - if it stays
-    # in the background.
-    $foreground = [IntPtr]::Zero
-    for ($attempt = 1; $attempt -le 5; $attempt++) {
-        [void][ReaGuiNative]::SetForegroundWindow($dialogHwnd)
-        Start-Sleep -Milliseconds 300
-        [void][ReaGuiNative]::SetFocus($editHwnd)
-        Start-Sleep -Milliseconds 200
-        $foreground = [ReaGuiNative]::GetForegroundWindow()
-        if ($foreground -eq $dialogHwnd) { break }
-        Log ("  dialog lost the foreground (attempt {0}, foreground={1}); retrying" -f $attempt, $foreground)
+    # Use EM_SETSEL and EM_REPLACESEL to update the dialog's internal IFileDialog state
+    [void][ReaGuiNative]::SendMessage($editHwnd, 0x00B1, [IntPtr]0, [IntPtr](-1))
+    [void][ReaGuiNative]::SendMessage($editHwnd, 0x00C2, [IntPtr]1, $path)
+    [void][ReaGuiNative]::SetWindowText($editHwnd, $path)
+
+    foreach ($e in $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+        if ($e.Current.AutomationId -eq '1148' -or $e.Current.AutomationId -eq '1001' -or $e.Current.AutomationId -eq 'FileNameControlHost') {
+            try {
+                $vp = $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+                if ($vp) { $vp.SetValue($path) }
+            } catch {}
+        }
     }
 
-    if ($foreground -ne $dialogHwnd) {
-        throw ('Refusing to send keystrokes: the dialog is not the foreground window (foreground={0}, dialog={1}).' -f $foreground, $dialogHwnd)
+    Start-Sleep -Milliseconds 300
+
+    # Submit via dialog button
+    $btn = Find-DialogButton $dialog 'Open'
+    if (-not $btn) { $btn = Find-DialogButton $dialog 'Save' }
+    if (-not $btn) { $btn = Find-DialogButton $dialog '&Open' }
+    if (-not $btn) { $btn = Find-DialogButton $dialog '&Save' }
+
+    if ($btn) {
+        Send-ButtonClick $btn 'dialog submit button'
+    } else {
+        [void][ReaGuiNative]::PostMessage($dialogHwnd, 0x0111, [IntPtr]1, [IntPtr]::Zero)
     }
 
-    [System.Windows.Forms.SendKeys]::SendWait('^a')
-    Start-Sleep -Milliseconds 150
-    [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys $path))
-    Start-Sleep -Milliseconds 400
-    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-    Log ("  typed path into the dialog and pressed ENTER: {0}" -f $path)
+    [void][ReaGuiNative]::PostMessage($editHwnd, 0x0100, [IntPtr]0x0D, [IntPtr]0)
+    [void][ReaGuiNative]::PostMessage($editHwnd, 0x0101, [IntPtr]0x0D, [IntPtr]0)
+    [void][ReaGuiNative]::PostMessage($dialogHwnd, 0x0100, [IntPtr]0x0D, [IntPtr]0)
+    [void][ReaGuiNative]::PostMessage($dialogHwnd, 0x0101, [IntPtr]0x0D, [IntPtr]0)
+
+    Log ("  submitted path into the dialog: {0}" -f $path)
     Start-Sleep -Milliseconds 800
 }
 
@@ -385,9 +428,13 @@ $shot = Save-WindowShot $window 'gui-01-launched.png'
 Add-Step -Id 'G02' -Action 'Window captured at launch' -Observed ("saved={0}" -f $shot) -Pass ([bool]$shot)
 
 # ------------------------------------------------------------------ import through the real dialog
-$importBtn = Find-ByName $window $CT_BUTTON 'Import Video...'
+$importBtn = Find-ByName $window $CT_BUTTON 'Import video'
+if (-not $importBtn) { $importBtn = Find-ByName $window $CT_BUTTON 'Import Video...' }
+if (-not $importBtn) {
+    $importBtn = Find-All $window $CT_BUTTON | Where-Object { $_.Current.Name -match '^\W*Import video(?:\.{3}|…)?$' } | Select-Object -First 1
+}
 if (-not $importBtn) { throw 'Import button not found.' }
-Send-ButtonClick $importBtn 'Import Video...'
+Send-ButtonClick $importBtn 'Import video'
 
 $openDialog = Wait-Dialog $window '*Import a video*' 15000
 if (-not $openDialog) { throw 'The import file dialog did not appear.' }

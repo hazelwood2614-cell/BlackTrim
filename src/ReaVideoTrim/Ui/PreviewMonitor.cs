@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Windows.Forms;
+using ReaVideoTrim.Timeline;
 
 namespace ReaVideoTrim.Ui;
 
@@ -165,10 +166,12 @@ public sealed class PreviewMonitor : Control
         return new Rectangle(bounds.X + (bounds.Width - w) / 2, bounds.Y + (bounds.Height - h) / 2, w, h);
     }
 
-    public static string Timecode(long microseconds, double fps)
+    public static string Timecode(long microseconds, CanvasSpec canvas)
     {
-        var frames = fps > 0 ? (long)Math.Round(microseconds / 1_000_000.0 * fps) : 0;
-        var fpsInt = (int)Math.Round(fps);
+        // Use the same containing-frame rule as the timeline and decoder. Rounding a floating-point
+        // time to the nearest frame made the transport advance before the picture did.
+        var frames = SequenceEvaluator.FrameIndexAt(microseconds, canvas);
+        var fpsInt = (int)Math.Round(canvas.Fps);
         var totalSeconds = frames / Math.Max(1, fpsInt);
         var frame = frames % Math.Max(1, fpsInt);
         return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}:{3:00}",

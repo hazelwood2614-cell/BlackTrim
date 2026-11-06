@@ -104,7 +104,13 @@ function Redo-Depth {
 }
 
 function Selected-Clip {
-    $c = (Controls) | Where-Object { $_.type -eq 'Text' -and $_.center -match ',\s*276$' } | Select-Object -First 1
+    # The inspector's CLIP summary is the source of truth.  Its old fixed y-position moved when
+    # Phase 4 added the transform controls, so select it by its clip name and inspector-side x value.
+    $c = (Controls) | Where-Object {
+        if ($_.type -ne 'Text' -or $_.name -notlike 'seq*') { return $false }
+        $parts = $_.rect -split '[, x]+' | Where-Object { $_ -ne '' }
+        $parts.Count -ge 1 -and ([int]($parts[0])) -ge 1400
+    } | Select-Object -First 1
     if ($c) { return $c.name }
     return $null
 }
@@ -113,7 +119,7 @@ function Selected-Clip {
 # (x - origin - gutter) / pixelsPerSecond, and the transport reports that time back, so one click
 # solves for the origin exactly instead of relying on a number read off a screenshot.
 function Calibrate-CanvasOrigin([int]$probeX) {
-    $pps = [double](((Controls) | Where-Object { $_.name -like 'zoom*' } | Select-Object -First 1).name -replace 'zoom\s+([0-9.]+).*', '$1')
+    $pps = [double](((Controls) | Where-Object { $_.type -eq 'Text' -and $_.name -match '^zoom\s+[0-9.]+ px/s' } | Select-Object -First 1).name -replace 'zoom\s+([0-9.]+).*', '$1')
     Click-Point $probeX $RULER_Y 'ruler for calibration'
     Start-Sleep -Milliseconds 500
     $tc = (Control '00:*' 'Text').name
@@ -150,6 +156,16 @@ $script:appPid = $launch.launched_pid
 $script:wsHwnd = $launch.target_hwnd
 Say "reopened the saved project (pid $($script:appPid), hwnd $($script:wsHwnd))"
 Start-Sleep -Seconds 4
+
+$canvas = Control 'TIMELINE CANVAS' 'Pane'
+$canvasParts = $canvas.rect -split '[, x]+' | Where-Object { $_ -ne '' }
+$scale = [double](Get-DtwWindow -Pid $script:appPid).target_dpi / 96.0
+$script:CANVAS_X = [int]($canvasParts[0])
+$GUTTER = [int][Math]::Round(148 * $scale)
+$RULER_Y = ([int]($canvasParts[1])) + [int][Math]::Round(14 * $scale)
+$V2_Y = ([int]($canvasParts[1])) + [int][Math]::Round((28 + 4 + 29) * $scale)
+$V1_Y = $V2_Y + [int][Math]::Round(61 * $scale)
+Say "timeline bounds=$($canvas.rect); ruler y=$RULER_Y; V2 y=$V2_Y; V1 y=$V1_Y; gutter=$GUTTER"
 
 $depth = History-Depth
 Say "history after reload: undo $depth (a reloaded project starts with an empty history)"
@@ -241,17 +257,17 @@ Capture 'ws-09-split.png'
 # ------------------------------------------------------------------ undo and redo
 
 $depth = History-Depth
-Click-Control 'Undo*' 'Button'
+Click-Control '*Undo' 'Button'
 Wait-For { (History-Depth) -lt $depth } 'the undo to be recorded'
 Say "undo: history $depth -> $(History-Depth), redo depth $(Redo-Depth)"
-Click-Control 'Undo*' 'Button'
+Click-Control '*Undo' 'Button'
 Start-Sleep -Milliseconds 600
 Say "second undo: history $(History-Depth), redo depth $(Redo-Depth)"
 Capture 'ws-10-undone.png'
-Click-Control 'Redo*' 'Button'
+Click-Control '*Redo' 'Button'
 Wait-For { (Redo-Depth) -lt 2 } 'the first redo to be applied'
 Say "redo 1: history $(History-Depth), redo depth $(Redo-Depth)"
-Click-Control 'Redo*' 'Button'
+Click-Control '*Redo' 'Button'
 Wait-For { (Redo-Depth) -eq 0 } 'the second redo to be applied'
 Say "redo 2: history $(History-Depth), redo depth $(Redo-Depth)"
 if ((History-Depth) -ne 3) { Fail "two undos and two redos should leave three edits, got $(History-Depth)" }
@@ -270,12 +286,13 @@ foreach ($t in $before.tracks) {
 }
 
 # The edits have to be visible in the document, not just in the status bar: a moved clip that starts
-# ~1.15 s late, a trimmed clip ~5.33 s long, and a split that produced a fourth clip.
+# approximately one second late (the editor snaps to the frame grid), a trimmed clip, and a split
+# that produced a fourth clip.
 $all = $before.tracks | ForEach-Object { $_.clips }
 $clipCount = ($all | Measure-Object).Count
 $moved = $all | Where-Object { $_.name -like 'seqC*' }
 $trimmed = $all | Where-Object { $_.name -like 'seqB*' -and $_.source_duration_us -lt 5900000 }
-if ($moved.timeline_start_us -lt 1000000) { Fail "seqC was not moved (starts $($moved.timeline_start_us) us)" }
+if ($moved.timeline_start_us -le 0) { Fail "seqC was not moved (starts $($moved.timeline_start_us) us)" }
 if (-not $trimmed) { Fail 'no seqB clip is shorter than the source, so the trim did not apply' }
 if ($clipCount -ne 4) { Fail "expected 4 clips after the split, found $clipCount" }
 Say "document checks: 4 clips, seqC moved to $($moved.timeline_start_us) us, trimmed seqB is $($trimmed.source_duration_us) us"

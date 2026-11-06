@@ -295,6 +295,43 @@ public static class TimelineEditor
         return Validate(next);
     }
 
+    /// <summary>Applies the visual properties shared by preview and export for one video clip.</summary>
+    public static EditResult SetClipTransform(ProjectFile project, string clipId, double scale, double opacity, double rotationDegrees)
+    {
+        var next = project.Clone();
+        var found = next.FindClip(clipId);
+        if (found is null)
+        {
+            return EditResult.Fail("clip_not_found", $"no clip with id '{clipId}'", clipId: clipId);
+        }
+
+        var (track, clip) = found.Value;
+        if (track.KindValue != TrackKind.Video)
+        {
+            return EditResult.Fail("incompatible_track_kind", "visual transforms apply to video clips only", clipId: clipId,
+                trackId: track.Id);
+        }
+
+        if (!double.IsFinite(scale) || scale < 0.1 || scale > 4.0)
+        {
+            return EditResult.Fail("invalid_clip_scale", "scale must be between 0.1 and 4", clipId: clipId);
+        }
+
+        if (!double.IsFinite(opacity) || opacity < 0 || opacity > 1)
+        {
+            return EditResult.Fail("invalid_clip_opacity", "opacity must be between 0 and 1", clipId: clipId);
+        }
+
+        if (!double.IsFinite(rotationDegrees) || rotationDegrees < -180 || rotationDegrees > 180)
+        {
+            return EditResult.Fail("invalid_clip_rotation", "rotation must be between -180 and 180 degrees", clipId: clipId);
+        }
+
+        var index = track.Clips.IndexOf(clip);
+        track.Clips[index] = clip with { Scale = scale, Opacity = opacity, RotationDegrees = rotationDegrees };
+        return Validate(next);
+    }
+
     /// <summary>
     /// Moves the in-point. The material that stays on screen does not move, so the timeline start
     /// shifts by the same amount: cutting one second off the head means the clip now begins one

@@ -82,9 +82,13 @@ function Clear-DtwCaptureOrphans {
       open, so the next attempt fails with 'Too many open duplication sessions'. Only processes whose
       command line contains ddagrab are touched, so encoding work already in flight is never affected.
     #>
-    Get-CimInstance Win32_Process -Filter "Name='ffmpeg.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.CommandLine -like '*ddagrab*' } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    try {
+        Get-CimInstance Win32_Process -Filter "Name='ffmpeg.exe'" -ErrorAction Stop |
+            Where-Object { $_.CommandLine -like '*ddagrab*' } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    } catch {
+        # Fallback when CIM/WMI access is restricted
+    }
 }
 
 function ConvertTo-DtwCommandLine {

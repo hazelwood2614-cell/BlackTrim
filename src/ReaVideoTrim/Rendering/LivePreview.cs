@@ -41,7 +41,8 @@ public sealed class LivePreview : IDisposable
     private readonly object _gate = new();
     private readonly int _frameBytes;
     private readonly long _frameUs;
-    private readonly long _startUs;
+    private readonly long _startFrame;
+    private readonly CanvasSpec _canvas;
     private readonly int _totalFrames;
 
     private volatile bool _stopping;
@@ -58,10 +59,11 @@ public sealed class LivePreview : IDisposable
 
     public int WaitCount => _waitCount;
 
-    private LivePreview(Process process, long startUs, long frameUs, int width, int height, int totalFrames, int bufferPool)
+    private LivePreview(Process process, long startFrame, CanvasSpec canvas, long frameUs, int width, int height, int totalFrames, int bufferPool)
     {
         _process = process;
-        _startUs = startUs;
+        _startFrame = startFrame;
+        _canvas = canvas;
         _frameUs = frameUs;
         Width = width;
         Height = height;
@@ -171,7 +173,7 @@ public sealed class LivePreview : IDisposable
         // Queue depth, plus the one being filled, plus the one the consumer is converting, plus slack.
         // Sizing this to exactly the queue left the reader waiting for a free buffer on every frame,
         // which showed up as the decoder idling half its time and capped playback at 31 fps.
-        var live = new LivePreview(process, SequenceEvaluator.FrameStartUs(startFrame, canvas), frameUs, width, height,
+        var live = new LivePreview(process, startFrame, canvas, frameUs, width, height,
             totalFrames, QueueCapacity + 4);
         return live;
     }
@@ -238,7 +240,7 @@ public sealed class LivePreview : IDisposable
     public long LastFrameUs { get; private set; }
 
     /// <summary>Timeline position of the frame <paramref name="index"/> of this run.</summary>
-    public long TimeOfFrame(int index) => _startUs + index * _frameUs;
+    public long TimeOfFrame(int index) => SequenceEvaluator.FrameStartUs(_startFrame + index, _canvas);
 
     private sealed record Buffer(byte[] Data, long TimeUs);
 
@@ -287,7 +289,9 @@ public sealed class LivePreview : IDisposable
                     return;
                 }
 
-                var timeUs = _startUs + index * _frameUs;
+                // Calculate each timestamp from its absolute rational frame index. Repeatedly adding
+                // a rounded duration drifts on rates such as 30000/1001.
+                var timeUs = TimeOfFrame(index);
                 lock (_gate)
                 {
                     _ready.Enqueue(new Buffer(data, timeUs));

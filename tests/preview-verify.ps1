@@ -11,7 +11,8 @@ Usage: powershell -ExecutionPolicy Bypass -File tests\preview-verify.ps1 [-AppEx
 #>
 
 param(
-    [string]$AppExe = ''
+    [string]$AppExe = '',
+    [ValidateRange(1, 300)][int]$ProxyTimeoutSeconds = 120
 )
 
 $ErrorActionPreference = 'Stop'
@@ -258,9 +259,22 @@ try {
         -Observed ("title='{0}' pid={1}" -f $window.Current.Name, $app.Id) `
         -Pass ($window.Current.Name -like '*Project preview*')
 
-    $ready = Wait-Label $window 'ready*' 40000
+    $ready = $null
+    $proxyStatus = ''
+    $deadline = (Get-Date).AddSeconds($ProxyTimeoutSeconds)
+    while ((Get-Date) -lt $deadline -and -not $app.HasExited) {
+        $labels = Get-Labels $window '*'
+        $proxyStatus = ($labels -join ' | ')
+        $ready = $labels | Where-Object { $_ -like 'ready*' } | Select-Object -First 1
+        $playReady = Find-ByName $window $CT_BUTTON 'Play'
+        if ($ready -and $playReady -and $playReady.Current.IsEnabled) { break }
+        $ready = $null
+        if ($labels | Where-Object { $_ -match '^(preview failed:|cannot preview:)' }) { break }
+        Start-Sleep -Milliseconds 250
+    }
     Add-Step -Id 'P02' -Action 'The proxy render finishes and the preview becomes ready' `
-        -Observed ("status='{0}'" -f $ready) -Pass ([bool]$ready)
+        -Observed ("timeout={0}s; labels='{1}'" -f $ProxyTimeoutSeconds, $proxyStatus) -Pass ([bool]$ready)
+    if (-not $ready) { throw "Proxy did not become ready; dependent playback checks were not run. $proxyStatus" }
 
     $tc = Get-FrameFromTimecode $window
     Add-Step -Id 'P03' -Action 'The timecode reports the project length and frame rate' `
@@ -354,6 +368,10 @@ try {
     Add-Step -Id 'P11' -Action 'Closing the window stops the session and leaves no decoder behind' `
         -Observed ("closed={0}; exit code={1}; ffmpeg left={2}" -f $closed, $app.ExitCode, $left.Count) `
         -Pass ($closed -and $app.ExitCode -eq 0 -and $left.Count -eq 0)
+}
+catch {
+    Add-Step -Id 'P-ABORT' -Action 'Complete all preview acceptance steps' -Observed $_.Exception.Message -Pass $false
+    Log ('ABORT: ' + $_.Exception.Message)
 }
 finally {
     if (-not $app.HasExited) { $app.Kill() }
