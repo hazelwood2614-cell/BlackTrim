@@ -142,7 +142,7 @@ public static class SequenceEvaluator
                     continue;
                 }
 
-                var sourceUs = clip.SourceInUs + (atUs - clip.TimelineStartUs);
+                var sourceUs = clip.SourceInUs + clip.TimelineOffsetToSourceUs(atUs - clip.TimelineStartUs);
                 assets.TryGetValue(clip.AssetId, out var asset);
 
                 if (IsVisible(track, clip))

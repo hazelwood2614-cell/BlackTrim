@@ -19,6 +19,44 @@ public static class TimelineMath
 
     public const long MicrosecondsPerSecond = 1_000_000;
 
+    public const double MinSpeedRatio = 0.25;
+
+    public const double MaxSpeedRatio = 4.0;
+
+    /// <summary>Returns the visible duration after remapping a source range at a validated speed.</summary>
+    public static long TimelineDurationUs(long sourceDurationUs, double speedRatio)
+    {
+        if (sourceDurationUs <= 0 || !double.IsFinite(speedRatio) || speedRatio <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(1, (long)Math.Round(sourceDurationUs / speedRatio, MidpointRounding.AwayFromZero));
+    }
+
+    /// <summary>Maps a timeline-relative offset into source media, retaining integer timeline storage.</summary>
+    public static long TimelineOffsetToSourceUs(long timelineOffsetUs, double speedRatio, long sourceDurationUs)
+    {
+        if (timelineOffsetUs <= 0 || !double.IsFinite(speedRatio) || speedRatio <= 0)
+        {
+            return 0;
+        }
+
+        var mapped = (long)Math.Round(timelineOffsetUs * speedRatio, MidpointRounding.AwayFromZero);
+        return Math.Clamp(mapped, 0, Math.Max(0, sourceDurationUs));
+    }
+
+    /// <summary>Returns the source length needed to fill a requested timeline length at this speed.</summary>
+    public static long SourceDurationForTimelineUs(long timelineDurationUs, double speedRatio)
+    {
+        if (timelineDurationUs <= 0 || !double.IsFinite(speedRatio) || speedRatio <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(1, (long)Math.Round(timelineDurationUs * speedRatio, MidpointRounding.AwayFromZero));
+    }
+
     public static double ClampPixelsPerSecond(double pixelsPerSecond)
     {
         if (double.IsNaN(pixelsPerSecond) || double.IsInfinity(pixelsPerSecond))

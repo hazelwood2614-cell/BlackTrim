@@ -92,6 +92,7 @@ internal static class TimelineSelfTest
             new("A31", "multi-clip selection has stable toggle and range semantics", MultiClipSelection),
             new("A32", "group moves preserve offsets and reject invalid placement atomically", GroupMove),
             new("A33", "multi-track split is atomic and has one undo entry", MultiTrackSplit),
+            new("A34", "clip speed persists, remaps timeline time, and feeds FFmpeg", ClipSpeedRemapping),
         };
 
         var checks = new List<Check>();
@@ -1367,6 +1368,58 @@ internal static class TimelineSelfTest
             && plan.FilterComplex.Contains("rotate=-0.78539816", StringComparison.Ordinal)
             && plan.FilterComplex.Contains("scale=2400:1350", StringComparison.Ordinal),
             "zoom, alpha and rotation filters", plan.FilterComplex);
+    }
+
+    private static void ClipSpeedRemapping(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("speed", "t1", "a1", 1_000_000, 0, 3_000_000)));
+        project = Must(TimelineEditor.SetClipSpeed(project, "speed", 2.0));
+
+        var clip = project.FindClip("speed")!.Value.Clip;
+        t.Equal("speed ratio stored", 2.0, clip.SpeedRatio);
+        t.EqualLong("2x halves timeline duration", 1_500_000, clip.TimelineDurationUs);
+        t.EqualLong("clip end follows remapped duration", 2_500_000, clip.TimelineEndUs);
+        t.EqualLong("project duration follows remapped clip", 2_500_000, project.DurationUs);
+        t.EqualLong("timeline position maps to source at speed", 1_000_000,
+            SequenceEvaluator.Evaluate(project, 1_500_000).VideoLayers.Single().SourceTimeUs);
+
+        var reloaded = ProjectStore.Deserialize(ProjectStore.Serialize(project));
+        t.Equal("speed survives save/load", 2.0, reloaded.FindClip("speed")!.Value.Clip.SpeedRatio);
+
+        var invalid = TimelineEditor.SetClipSpeed(project, "speed", 4.1);
+        t.Assert("out-of-range speed is refused without mutation", !invalid.Ok && project.FindClip("speed")!.Value.Clip.SpeedRatio == 2.0,
+            "refused and unchanged", invalid.Error?.Code ?? "accepted");
+
+        var session = new TimelineSession(project);
+        t.Assert("speed edit enters undo history", session.Apply("Set clip speed", p => TimelineEditor.SetClipSpeed(p, "speed", 0.5)).Ok,
+            "accepted", "refused");
+        t.Equal("undo sees original speed", true, session.Undo(out _));
+        t.Equal("undo restores speed", 2.0, session.Project.FindClip("speed")!.Value.Clip.SpeedRatio);
+        t.Equal("redo sees speed edit", true, session.Redo(out _));
+        t.Equal("redo restores changed speed", 0.5, session.Project.FindClip("speed")!.Value.Clip.SpeedRatio);
+
+        var mediaPath = t.Path("speed-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var renderProject = BaseProject();
+        renderProject.Assets.Clear();
+        renderProject.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1, HasAudio = true,
+        });
+        renderProject = Must(TimelineEditor.AddTrack(renderProject, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        renderProject = Must(TimelineEditor.AddClip(renderProject, Clip("render-speed", "t1", "a1", 0, 0, 3_000_000)));
+        renderProject = Must(TimelineEditor.SetClipSpeed(renderProject, "render-speed", 4.0));
+        var plan = RenderPlanBuilder.Build(renderProject, new ExportRequest());
+        t.Assert("render plan uses setpts and chained pitch-correct tempo", plan.FilterComplex.Contains("setpts=PTS/4", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("atempo=2,atempo=2", StringComparison.Ordinal),
+            "4x video and audio remapping filters", plan.FilterComplex);
+
+        t.Equal("slow speed splits source at timeline boundary", 1_000_000,
+            Must(TimelineEditor.SplitClip(Must(TimelineEditor.SetClipSpeed(project, "speed", 0.5)), "speed", 3_000_000))
+                .FindClip("speed")!.Value.Clip.SourceDurationUs);
     }
 
     private static void SampleProject(Ctx t)

@@ -45,6 +45,7 @@ public sealed class WorkspaceForm : Form
     private readonly TextBox _txtStart = ValueBox();
     private readonly TextBox _txtIn = ValueBox();
     private readonly TextBox _txtDuration = ValueBox();
+    private readonly TextBox _txtSpeed = ValueBox();
     private readonly TextBox _txtScale = ValueBox();
     private readonly TextBox _txtOpacity = ValueBox();
     private readonly TextBox _txtRotation = ValueBox();
@@ -685,6 +686,7 @@ public sealed class WorkspaceForm : Form
         AddRow("Start (s)",  _txtStart);
         AddRow("In (s)",     _txtIn);
         AddRow("Length (s)", _txtDuration);
+        AddRow("Speed (x)",  _txtSpeed);
         AddRow("TRANSFORM",  null,         heading: true);
         AddRow("Zoom (%)",   _txtScale);
         AddRow("Opacity (%)", _txtOpacity);
@@ -956,7 +958,7 @@ public sealed class WorkspaceForm : Form
         _btnExport.Click += async (_, _) => await ExportWithDialog();
         _chkMuted.CheckedChanged += (_, _) => ApplyTrackFlags();
         _chkHidden.CheckedChanged += (_, _) => ApplyTrackFlags();
-        foreach (var box in new[] { _txtScale, _txtOpacity, _txtRotation })
+        foreach (var box in new[] { _txtSpeed, _txtScale, _txtOpacity, _txtRotation })
         {
             box.TextChanged += (_, _) => QueueTransformApply();
             box.KeyDown += (_, e) =>
@@ -964,7 +966,7 @@ public sealed class WorkspaceForm : Form
                 if (e.KeyCode == Keys.Enter)
                 {
                     _transformDebounce.Stop();
-                    ApplyTransformFromInspector();
+                    ApplyInspectorPropertiesFromInspector();
                     e.SuppressKeyPress = true;
                 }
             };
@@ -972,7 +974,7 @@ public sealed class WorkspaceForm : Form
         _transformDebounce.Tick += (_, _) =>
         {
             _transformDebounce.Stop();
-            ApplyTransformFromInspector();
+            ApplyInspectorPropertiesFromInspector();
         };
 
         _clock.Tick += (_, _) => PlaybackTick();
@@ -1481,6 +1483,7 @@ public sealed class WorkspaceForm : Form
         if (!TrySeconds(_txtIn, out var targetIn, out var error) ||
             !TrySeconds(_txtStart, out var targetStart, out error) ||
             !TrySeconds(_txtDuration, out var targetDuration, out error) ||
+            !TrySpeed(out var speed, out error) ||
             !TryTransform(out var scale, out var opacity, out var rotation, out error))
         {
             SetStatus("cannot apply: " + error, StatusKind.Error);
@@ -1525,7 +1528,15 @@ public sealed class WorkspaceForm : Form
             }
         }
 
-        ApplyTransform(clipId, scale, opacity, rotation, showStatus: false);
+        if (speed != clip.SpeedRatio && !ApplySpeed(clipId, speed, showStatus: false))
+        {
+            return;
+        }
+
+        if (Project.FindClip(clipId)?.Track.KindValue == TrackKind.Video)
+        {
+            ApplyTransform(clipId, scale, opacity, rotation, showStatus: false);
+        }
 
         MarkDirty();
         _timeline.SelectClip(clipId);
@@ -1550,15 +1561,56 @@ public sealed class WorkspaceForm : Form
         _transformDebounce.Start();
     }
 
-    private void ApplyTransformFromInspector()
+    private void ApplyInspectorPropertiesFromInspector()
     {
-        if (_bindingInspector || SelectedClipId is not { } clipId ||
-            !TryTransform(out var scale, out var opacity, out var rotation, out _))
+        if (_bindingInspector || SelectedClipId is not { } clipId)
         {
             return;
         }
 
-        ApplyTransform(clipId, scale, opacity, rotation, showStatus: true);
+        if (TrySpeed(out var speed, out _))
+        {
+            ApplySpeed(clipId, speed, showStatus: true);
+        }
+
+        var found = Project.FindClip(clipId);
+        if (found?.Track.KindValue == TrackKind.Video && TryTransform(out var scale, out var opacity, out var rotation, out _))
+        {
+            ApplyTransform(clipId, scale, opacity, rotation, showStatus: true);
+        }
+    }
+
+    private bool ApplySpeed(string clipId, double speed, bool showStatus)
+    {
+        var clip = Project.FindClip(clipId)?.Clip;
+        if (clip is null || Math.Abs(clip.SpeedRatio - speed) < 1e-9)
+        {
+            return true;
+        }
+
+        var result = _session.Apply("Set clip speed", project => TimelineEditor.SetClipSpeed(project, clipId, speed));
+        if (!result.Ok)
+        {
+            if (showStatus)
+            {
+                SetStatus("speed refused: " + (result.Error?.Message ?? "unknown"), StatusKind.Warn);
+            }
+
+            return false;
+        }
+
+        MarkDirty();
+        _timeline.RefreshState();
+        RefreshInspector();
+        RefreshHeader();
+        UpdateTimecode();
+        RequestFrame();
+        if (showStatus)
+        {
+            SetStatus("speed updated", StatusKind.Ok);
+        }
+
+        return true;
     }
 
     private bool ApplyTransform(string clipId, double scale, double opacity, double rotation, bool showStatus)
@@ -2223,6 +2275,20 @@ public sealed class WorkspaceForm : Form
         return true;
     }
 
+    private bool TrySpeed(out double speed, out string error)
+    {
+        speed = 1;
+        error = string.Empty;
+        if (!double.TryParse(_txtSpeed.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out speed)
+            || !double.IsFinite(speed) || speed < TimelineMath.MinSpeedRatio || speed > TimelineMath.MaxSpeedRatio)
+        {
+            error = $"speed must be between {TimelineMath.MinSpeedRatio:0.##}x and {TimelineMath.MaxSpeedRatio:0.##}x";
+            return false;
+        }
+
+        return true;
+    }
+
     private void UpdateZoomLabel() =>
         _zoomLabel.Text = string.Format(CultureInfo.InvariantCulture, "zoom {0:0} px/s · {1} clip(s)",
             _timeline.PixelsPerSecond, Project.AllClips.Count());
@@ -2402,12 +2468,14 @@ public sealed class WorkspaceForm : Form
                 _txtStart.Text = "-";
                 _txtIn.Text = "-";
                 _txtDuration.Text = "-";
+                _txtSpeed.Text = "-";
                 _txtScale.Text = "-";
                 _txtOpacity.Text = "-";
                 _txtRotation.Text = "-";
                 _txtStart.Enabled = false;
                 _txtIn.Enabled = false;
                 _txtDuration.Enabled = false;
+                _txtSpeed.Enabled = false;
                 _txtScale.Enabled = false;
                 _txtOpacity.Enabled = false;
                 _txtRotation.Enabled = false;
@@ -2434,9 +2502,11 @@ public sealed class WorkspaceForm : Form
             _txtStart.Enabled = true;
             _txtIn.Enabled = true;
             _txtDuration.Enabled = true;
+            _txtSpeed.Enabled = true;
             _txtStart.Text = Seconds(clip.TimelineStartUs);
             _txtIn.Text = Seconds(clip.SourceInUs);
             _txtDuration.Text = Seconds(clip.SourceDurationUs);
+            _txtSpeed.Text = clip.SpeedRatio.ToString("0.##", CultureInfo.InvariantCulture);
             var videoClip = track.KindValue == TrackKind.Video;
             _txtScale.Enabled = videoClip;
             _txtOpacity.Enabled = videoClip;

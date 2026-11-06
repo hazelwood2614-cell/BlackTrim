@@ -370,7 +370,7 @@ public sealed class TimelineCanvas : Control
     private Rectangle ClipRect(TimelineClip clip, Rectangle row)
     {
         var x = XForTime(clip.TimelineStartUs);
-        var w = Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(clip.SourceDurationUs, _pixelsPerSecond)));
+        var w = Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(clip.TimelineDurationUs, _pixelsPerSecond)));
         var y = row.Y + 7;
         var h = row.Height - 14;
         return new Rectangle(x, y, Math.Max(3, w), h);
@@ -516,7 +516,7 @@ public sealed class TimelineCanvas : Control
                 var textArea = Rectangle.Inflate(rect, -8, 0);
                 textArea.Height = rect.Height;
                 g.SetClip(Rectangle.Intersect(visibleRect, new Rectangle(rect.X, rect.Y, rect.Width, rect.Height)));
-                var durationText = TimelineMath.FormatTimecode(clip.SourceDurationUs);
+                var durationText = TimelineMath.FormatTimecode(clip.TimelineDurationUs);
                 // Audio clips show a small "A" prefix so the type is readable without waveforms.
                 var durationLabel = isAudio ? "♪ " + durationText : durationText;
                 var durationWidth = 0;
@@ -691,11 +691,12 @@ public sealed class TimelineCanvas : Control
 
             var start = _dragClipIds.Contains(clip.Id) ? clip.TimelineStartUs + _dragGroupDeltaUs : _dragStartUs;
             var x = XForTime(start);
-            return new Rectangle(x, y, Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(clip.SourceDurationUs, _pixelsPerSecond))), h);
+            return new Rectangle(x, y, Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(clip.TimelineDurationUs, _pixelsPerSecond))), h);
         }
 
         var startX = XForTime(_dragStartUs);
-        var width = Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(_dragDurationUs, _pixelsPerSecond)));
+        var timelineDuration = TimelineMath.TimelineDurationUs(_dragDurationUs, clip.SpeedRatio);
+        var width = Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(timelineDuration, _pixelsPerSecond)));
         return new Rectangle(startX, y, width, Math.Max(6, h));
     }
 
@@ -1076,18 +1077,17 @@ public sealed class TimelineCanvas : Control
                     break;
                 }
 
-                var minimum = clip.SourceInUs - Math.Min(clip.SourceInUs, clip.TimelineStartUs);
+                var minimum = 0L;
                 var maximum = clip.SourceInUs + clip.SourceDurationUs - 1;
-                var proposedIn = Math.Clamp(_dragSourceInUs + deltaUs, minimum, maximum);
-                var proposedStart = clip.TimelineStartUs + (proposedIn - _dragSourceInUs);
+                var proposedStart = Math.Clamp(clip.TimelineStartUs + deltaUs, 0, clip.TimelineEndUs - 1);
                 var snapped = SnapPoint(proposedStart, _dragTrackId, _dragClipId);
-                var snappedIn = Math.Clamp(_dragSourceInUs + (snapped.Us - clip.TimelineStartUs), minimum, maximum);
-                var delta = snappedIn - _dragSourceInUs;
+                var timelineDuration = Math.Max(1, clip.TimelineEndUs - snapped.Us);
+                var snappedIn = Math.Clamp(clip.SourceOutUs - TimelineMath.SourceDurationForTimelineUs(timelineDuration, clip.SpeedRatio), minimum, maximum);
+                var sourceDuration = clip.SourceOutUs - snappedIn;
                 _dragInUs = snappedIn;
-                _dragStartUs = clip.TimelineStartUs + delta;
-                _dragDurationUs = clip.SourceDurationUs - delta;
-                SetSnapFeedback(snappedIn == _dragSourceInUs + (snapped.Us - clip.TimelineStartUs)
-                    ? snapped.Target : null, "trim in");
+                _dragStartUs = clip.TimelineEndUs - TimelineMath.TimelineDurationUs(sourceDuration, clip.SpeedRatio);
+                _dragDurationUs = sourceDuration;
+                SetSnapFeedback(_dragStartUs == snapped.Us ? snapped.Target : null, "trim in");
                 Invalidate();
                 break;
             }
@@ -1102,14 +1102,14 @@ public sealed class TimelineCanvas : Control
                     break;
                 }
 
-                var proposedOut = Math.Clamp(clip.SourceOutUs + deltaUs, clip.SourceInUs + 1, asset.DurationUs);
-                var proposedEnd = clip.TimelineStartUs + (proposedOut - clip.SourceInUs);
+                var proposedEnd = Math.Max(clip.TimelineStartUs + 1, clip.TimelineEndUs + deltaUs);
                 var snapped = SnapPoint(proposedEnd, _dragTrackId, _dragClipId);
-                var snappedOut = Math.Clamp(clip.SourceInUs + (snapped.Us - clip.TimelineStartUs),
+                var timelineDuration = Math.Max(1, snapped.Us - clip.TimelineStartUs);
+                var snappedOut = Math.Clamp(clip.SourceInUs + TimelineMath.SourceDurationForTimelineUs(timelineDuration, clip.SpeedRatio),
                     clip.SourceInUs + 1, asset.DurationUs);
                 _dragDurationUs = Math.Max(1, snappedOut - clip.SourceInUs);
                 _dragStartUs = clip.TimelineStartUs;
-                SetSnapFeedback(snappedOut == clip.SourceInUs + (snapped.Us - clip.TimelineStartUs)
+                SetSnapFeedback(clip.TimelineStartUs + TimelineMath.TimelineDurationUs(_dragDurationUs, clip.SpeedRatio) == snapped.Us
                     ? snapped.Target : null, "trim out");
                 Invalidate();
                 break;

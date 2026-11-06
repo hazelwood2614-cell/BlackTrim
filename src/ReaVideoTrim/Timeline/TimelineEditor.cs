@@ -433,6 +433,33 @@ public static class TimelineEditor
     }
 
     /// <summary>
+    /// Changes a clip's playback rate without changing its source trim. The resulting timeline span
+    /// is validated with every other placement rule, so slowing a clip into its neighbour is refused
+    /// atomically instead of leaving an invalid sequence behind.
+    /// </summary>
+    public static EditResult SetClipSpeed(ProjectFile project, string clipId, double speedRatio)
+    {
+        if (!double.IsFinite(speedRatio) || speedRatio < TimelineMath.MinSpeedRatio || speedRatio > TimelineMath.MaxSpeedRatio)
+        {
+            return EditResult.Fail("invalid_clip_speed",
+                $"speed must be between {TimelineMath.MinSpeedRatio:0.##}x and {TimelineMath.MaxSpeedRatio:0.##}x", clipId);
+        }
+
+        var next = project.Clone();
+        var found = next.FindClip(clipId);
+        if (found is null)
+        {
+            return EditResult.Fail("clip_not_found", $"no clip with id '{clipId}'", clipId: clipId);
+        }
+
+        var (track, clip) = found.Value;
+        var index = track.Clips.IndexOf(clip);
+        track.Clips[index] = clip with { SpeedRatio = speedRatio };
+        track.Clips.Sort(ByStartThenId);
+        return Validate(next);
+    }
+
+    /// <summary>
     /// Moves the in-point. The material that stays on screen does not move, so the timeline start
     /// shifts by the same amount: cutting one second off the head means the clip now begins one
     /// second later with one second less. The request is clamped to what the media and the timeline
@@ -448,8 +475,10 @@ public static class TimelineEditor
         }
 
         var (track, clip) = found.Value;
-        var headRoom = Math.Min(clip.SourceInUs, clip.TimelineStartUs);
-        var minimum = clip.SourceInUs - headRoom;
+        // Keep the clip's timeline end fixed while trimming the head. At non-unit speed the amount
+        // removed from the timeline is not the source delta, so derive the new start from its new
+        // effective duration rather than assuming one source microsecond equals one timeline one.
+        var minimum = MinimumSourceInAtTimelineZero(clip);
         var maximum = clip.SourceOutUs - 1;
         if (maximum < minimum)
         {
@@ -459,11 +488,12 @@ public static class TimelineEditor
 
         var clamped = Math.Clamp(newSourceInUs, minimum, maximum);
         var delta = clamped - clip.SourceInUs;
+        var newSourceDuration = clip.SourceDurationUs - delta;
         var updated = clip with
         {
             SourceInUs = clamped,
-            SourceDurationUs = clip.SourceDurationUs - delta,
-            TimelineStartUs = clip.TimelineStartUs + delta,
+            SourceDurationUs = newSourceDuration,
+            TimelineStartUs = clip.TimelineEndUs - TimelineMath.TimelineDurationUs(newSourceDuration, clip.SpeedRatio),
         };
 
         var index = track.Clips.IndexOf(clip);
@@ -518,8 +548,9 @@ public static class TimelineEditor
         }
 
         var (track, clip) = found.Value;
-        var offset = atTimelineUs - clip.TimelineStartUs;
-        if (offset <= 0 || offset >= clip.SourceDurationUs)
+        var timelineOffset = atTimelineUs - clip.TimelineStartUs;
+        var sourceOffset = clip.TimelineOffsetToSourceUs(timelineOffset);
+        if (timelineOffset <= 0 || timelineOffset >= clip.TimelineDurationUs || sourceOffset <= 0 || sourceOffset >= clip.SourceDurationUs)
         {
             return EditResult.Fail("split_outside_clip",
                 $"cannot split '{clipId}' at {atTimelineUs} us: the clip covers {clip.TimelineStartUs}..{clip.TimelineEndUs} us",
@@ -535,13 +566,13 @@ public static class TimelineEditor
             return EditResult.Fail("duplicate_clip_id", $"a clip with id '{tailId}' already exists", clipId: tailId);
         }
 
-        var head = clip with { SourceDurationUs = offset };
+        var head = clip with { SourceDurationUs = sourceOffset };
         var tail = clip with
         {
             Id = tailId,
             TimelineStartUs = atTimelineUs,
-            SourceInUs = clip.SourceInUs + offset,
-            SourceDurationUs = clip.SourceDurationUs - offset,
+            SourceInUs = clip.SourceInUs + sourceOffset,
+            SourceDurationUs = clip.SourceDurationUs - sourceOffset,
         };
 
         var index = track.Clips.IndexOf(clip);
@@ -605,15 +636,15 @@ public static class TimelineEditor
         foreach (var original in intersecting)
         {
             var found = next.FindClip(original.Clip.Id)!.Value;
-            var offset = atTimelineUs - found.Clip.TimelineStartUs;
+            var sourceOffset = found.Clip.TimelineOffsetToSourceUs(atTimelineUs - found.Clip.TimelineStartUs);
             var tailId = NextSplitId(next, found.Clip.Id);
-            var head = found.Clip with { SourceDurationUs = offset };
+            var head = found.Clip with { SourceDurationUs = sourceOffset };
             var tail = found.Clip with
             {
                 Id = tailId,
                 TimelineStartUs = atTimelineUs,
-                SourceInUs = found.Clip.SourceInUs + offset,
-                SourceDurationUs = found.Clip.SourceDurationUs - offset,
+                SourceInUs = found.Clip.SourceInUs + sourceOffset,
+                SourceDurationUs = found.Clip.SourceDurationUs - sourceOffset,
             };
             var index = found.Track.Clips.IndexOf(found.Clip);
             found.Track.Clips[index] = head;
@@ -658,7 +689,7 @@ public static class TimelineEditor
 
         var (track, clip) = found.Value;
         var removedStart = clip.TimelineStartUs;
-        var removedDuration = clip.SourceDurationUs;
+        var removedDuration = clip.TimelineDurationUs;
         track.Clips.Remove(clip);
 
         for (var i = 0; i < track.Clips.Count; i++)
@@ -683,6 +714,28 @@ public static class TimelineEditor
     {
         var byStart = a.TimelineStartUs.CompareTo(b.TimelineStartUs);
         return byStart != 0 ? byStart : string.CompareOrdinal(a.Id, b.Id);
+    }
+
+    /// <summary>Earliest source in-point that still keeps a clip's fixed timeline end at or after zero.</summary>
+    private static long MinimumSourceInAtTimelineZero(TimelineClip clip)
+    {
+        var earliest = 0L;
+        var latest = clip.SourceInUs;
+        while (earliest < latest)
+        {
+            var candidate = earliest + (latest - earliest) / 2;
+            var candidateDuration = clip.SourceOutUs - candidate;
+            if (TimelineMath.TimelineDurationUs(candidateDuration, clip.SpeedRatio) <= clip.TimelineEndUs)
+            {
+                latest = candidate;
+            }
+            else
+            {
+                earliest = candidate + 1;
+            }
+        }
+
+        return earliest;
     }
 
     /// <summary>

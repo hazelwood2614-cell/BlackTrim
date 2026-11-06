@@ -253,6 +253,12 @@ public sealed record TimelineClip
 
     [JsonPropertyName("source_duration_us")] public long SourceDurationUs { get; init; }
 
+    /// <summary>
+    /// Playback rate relative to the source. Source in/out always describe the unmodified media;
+    /// this value changes only how much timeline time that source span occupies.
+    /// </summary>
+    [JsonPropertyName("speed_ratio")] public double SpeedRatio { get; init; } = 1.0;
+
     /// <summary>Uniform visual zoom. One is the fitted source size; values are bounded by validation.</summary>
     [JsonPropertyName("scale")] public double Scale { get; init; } = 1.0;
 
@@ -262,9 +268,16 @@ public sealed record TimelineClip
     /// <summary>Clockwise visual rotation around the output canvas centre, in degrees.</summary>
     [JsonPropertyName("rotation_degrees")] public double RotationDegrees { get; init; }
 
-    [JsonIgnore] public long TimelineEndUs => TimelineStartUs + SourceDurationUs;
+    /// <summary>Duration occupied on the timeline after speed remapping, rounded deterministically.</summary>
+    [JsonIgnore] public long TimelineDurationUs => TimelineMath.TimelineDurationUs(SourceDurationUs, SpeedRatio);
+
+    [JsonIgnore] public long TimelineEndUs => TimelineStartUs + TimelineDurationUs;
 
     [JsonIgnore] public long SourceOutUs => SourceInUs + SourceDurationUs;
+
+    /// <summary>Maps a relative timeline offset to its source-media offset for this clip.</summary>
+    public long TimelineOffsetToSourceUs(long timelineOffsetUs) =>
+        TimelineMath.TimelineOffsetToSourceUs(timelineOffsetUs, SpeedRatio, SourceDurationUs);
 
     public TimelineClip Copy() => this with { };
 }
@@ -590,6 +603,13 @@ public static class ProjectValidator
                 {
                     issues.Add(new ValidationIssue(ValidationSeverity.Error, "zero_duration",
                         $"clip '{clip.Id}' has a source duration of {clip.SourceDurationUs} us; it must be positive",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.SpeedRatio) || clip.SpeedRatio < TimelineMath.MinSpeedRatio || clip.SpeedRatio > TimelineMath.MaxSpeedRatio)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_speed",
+                        $"clip '{clip.Id}' has speed {clip.SpeedRatio:0.###}; use a value from {TimelineMath.MinSpeedRatio:0.##} to {TimelineMath.MaxSpeedRatio:0.##}",
                         TrackId: track.Id, ClipId: clip.Id));
                 }
 
