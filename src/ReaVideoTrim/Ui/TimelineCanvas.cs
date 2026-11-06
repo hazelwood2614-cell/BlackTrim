@@ -32,7 +32,7 @@ public sealed class TimelineCanvas : Control
     private long _scrollUs;
     private long _playheadUs;
     private int _verticalScrollOffset;
-    private string? _selectedClipId;
+    private readonly TimelineSelection _selection = new();
     private string _selectedTrackId;
 
     private DragMode _mode = DragMode.None;
@@ -43,8 +43,13 @@ public sealed class TimelineCanvas : Control
     private long _dragInUs;
     private long _dragDurationUs;
     private long _dragSourceInUs;
+    private readonly HashSet<string> _dragClipIds = new(StringComparer.Ordinal);
+    private long _dragGroupDeltaUs;
+    private int _dragOriginTrackIndex;
+    private int _dragTrackIndexDelta;
     private Point _dragOrigin;
     private bool _dragMoved;
+    private Rectangle _marqueeRect;
     private string? _snapHint;
     private SnapCandidate? _snapGuideTarget;
 
@@ -96,7 +101,10 @@ public sealed class TimelineCanvas : Control
         }
     }
 
-    public string? SelectedClipId => _selectedClipId;
+    public string? SelectedClipId => _selection.PrimaryId;
+
+    /// <summary>All selected clips, in transient session state rather than project serialization.</summary>
+    public IReadOnlyCollection<string> SelectedClipIds => _selection.ClipIds;
 
     public string SelectedTrackId => _selectedTrackId;
 
@@ -112,18 +120,44 @@ public sealed class TimelineCanvas : Control
 
     public void SelectClip(string? clipId)
     {
-        if (string.Equals(clipId, _selectedClipId, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        _selectedClipId = clipId;
+        var changed = _selection.SelectSingle(clipId);
         var found = clipId is null ? null : Project.FindClip(clipId);
         if (found is not null)
         {
             _selectedTrackId = found.Value.Track.Id;
         }
 
+        if (!changed) return;
+        Invalidate();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SelectClips(IEnumerable<string> clipIds, string? primaryId = null)
+    {
+        if (!_selection.Replace(clipIds, primaryId)) return;
+        var found = _selection.PrimaryId is null ? null : Project.FindClip(_selection.PrimaryId);
+        if (found is not null) _selectedTrackId = found.Value.Track.Id;
+        Invalidate();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ToggleClip(string clipId)
+    {
+        if (!_selection.Toggle(clipId)) return;
+        var found = Project.FindClip(_selection.PrimaryId ?? clipId);
+        if (found is not null) _selectedTrackId = found.Value.Track.Id;
+        Invalidate();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SelectRangeTo(string clipId)
+    {
+        var ordered = Project.Tracks.OrderBy(track => track.Index)
+            .SelectMany(track => track.Clips.OrderBy(clip => clip.TimelineStartUs).ThenBy(clip => clip.Id, StringComparer.Ordinal))
+            .Select(clip => clip.Id).ToArray();
+        if (!_selection.SelectRange(ordered, clipId)) return;
+        var found = Project.FindClip(_selection.PrimaryId ?? clipId);
+        if (found is not null) _selectedTrackId = found.Value.Track.Id;
         Invalidate();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -137,11 +171,7 @@ public sealed class TimelineCanvas : Control
     /// <summary>Validates selection against the current document (after undo, load or delete).</summary>
     public void RefreshState()
     {
-        if (_selectedClipId is not null && Project.FindClip(_selectedClipId) is null)
-        {
-            _selectedClipId = null;
-            SelectionChanged?.Invoke(this, EventArgs.Empty);
-        }
+        var selectionChanged = _selection.Prune(Project);
 
         if (Project.FindTrack(_selectedTrackId) is null)
         {
@@ -151,6 +181,7 @@ public sealed class TimelineCanvas : Control
         _playheadUs = Math.Min(_playheadUs, Math.Max(0, Project.DurationUs));
         _verticalScrollOffset = Math.Clamp(_verticalScrollOffset, 0, MaxVerticalScroll);
         Invalidate();
+        if (selectionChanged) SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -356,6 +387,7 @@ public sealed class TimelineCanvas : Control
         var rows = TrackRows();
         DrawTracksBackground(g, rows);
         DrawClips(g, rows);
+        DrawMarquee(g);
         DrawRuler(g);
         DrawGutter(g, rows);
         DrawSnapGuide(g, rows);
@@ -410,14 +442,16 @@ public sealed class TimelineCanvas : Control
                     continue;
                 }
 
-                var dragging = _mode is DragMode.Move or DragMode.TrimIn or DragMode.TrimOut
-                               && string.Equals(_dragClipId, clip.Id, StringComparison.Ordinal);
+                var dragging = _mode == DragMode.Move
+                    ? _dragClipIds.Contains(clip.Id)
+                    : _mode is DragMode.TrimIn or DragMode.TrimOut && string.Equals(_dragClipId, clip.Id, StringComparison.Ordinal);
                 if (dragging)
                 {
                     rect = PendingRect(clip, track, row, rect);
                 }
 
-                var selected = string.Equals(clip.Id, _selectedClipId, StringComparison.Ordinal);
+                var selected = _selection.Contains(clip.Id);
+                var primary = string.Equals(clip.Id, _selection.PrimaryId, StringComparison.Ordinal);
                 var isAudio = track.KindValue == TrackKind.Audio;
                 Color top, bottom;
                 if (selected)
@@ -436,7 +470,14 @@ public sealed class TimelineCanvas : Control
                     bottom = isAudio ? UiTheme.ClipAudio    : UiTheme.ClipVideo;
                 }
 
-                var visibleRect = Rectangle.Intersect(rect, TrackBody(row));
+                var displayRow = row;
+                if (dragging && _mode == DragMode.Move)
+                {
+                    var targetRow = rows.FirstOrDefault(candidate => candidate.Track.Index == track.Index + _dragTrackIndexDelta);
+                    if (targetRow.Row.Height > 0) displayRow = targetRow.Row;
+                }
+
+                var visibleRect = Rectangle.Intersect(rect, TrackBody(displayRow));
                 if (visibleRect.Width <= 0 || visibleRect.Height <= 0)
                 {
                     continue;
@@ -448,11 +489,18 @@ public sealed class TimelineCanvas : Control
                     g.FillPath(fill, path);
 
                     // Selected clips get a brighter border; unselected get a 1 px dim outline.
-                    var borderColor = selected
-                        ? UiTheme.AccentHot
+                    var borderColor = primary
+                        ? UiTheme.Playhead
+                        : selected ? UiTheme.AccentHot
                         : Color.FromArgb(60, 68, 82);
-                    using var border = new Pen(borderColor, selected ? 1.5f : 1f);
+                    using var border = new Pen(borderColor, primary ? 2.5f : selected ? 1.5f : 1f);
                     g.DrawPath(border, path);
+                }
+
+                if (primary)
+                {
+                    using var anchor = new SolidBrush(UiTheme.Playhead);
+                    g.FillEllipse(anchor, rect.X + 5, rect.Y + 5, 6, 6);
                 }
 
                 if (!isAudio)
@@ -633,15 +681,17 @@ public sealed class TimelineCanvas : Control
 
         if (_mode == DragMode.Move)
         {
-            var targetRow = TrackRows().FirstOrDefault(r => string.Equals(r.Track.Id, _dragTrackId, StringComparison.Ordinal));
+            var targetIndex = track.Index + _dragTrackIndexDelta;
+            var targetRow = TrackRows().FirstOrDefault(r => r.Track.Index == targetIndex);
             if (targetRow.Row.Height > 0)
             {
                 y = targetRow.Row.Y + 7;
                 h = targetRow.Row.Height - 14;
             }
 
-            var x = XForTime(_dragStartUs);
-            return new Rectangle(x, y, Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(_dragDurationUs, _pixelsPerSecond))), h);
+            var start = _dragClipIds.Contains(clip.Id) ? clip.TimelineStartUs + _dragGroupDeltaUs : _dragStartUs;
+            var x = XForTime(start);
+            return new Rectangle(x, y, Math.Max(3, (int)Math.Round(TimelineMath.MicrosecondsToPixels(clip.SourceDurationUs, _pixelsPerSecond))), h);
         }
 
         var startX = XForTime(_dragStartUs);
@@ -816,6 +866,19 @@ public sealed class TimelineCanvas : Control
         g.FillEllipse(marker, x - 3, RulerHeight - 3, 6, 6);
     }
 
+    private void DrawMarquee(Graphics g)
+    {
+        if (_mode != DragMode.Marquee || _marqueeRect.Width < 2 || _marqueeRect.Height < 2)
+        {
+            return;
+        }
+
+        using var fill = new SolidBrush(Color.FromArgb(38, UiTheme.Accent.R, UiTheme.Accent.G, UiTheme.Accent.B));
+        using var border = new Pen(UiTheme.AccentHot, 1f) { DashStyle = DashStyle.Dash };
+        g.FillRectangle(fill, _marqueeRect);
+        g.DrawRectangle(border, _marqueeRect);
+    }
+
     private void DrawEmptyHint(Graphics g, List<(Track Track, Rectangle Row)> rows)
     {
         if (Project.AllClips.Any())
@@ -898,14 +961,34 @@ public sealed class TimelineCanvas : Control
             var hit = HitClip(track, row, e.Location);
             if (hit is null)
             {
-                SelectClip(null);
                 SelectTrack(track.Id);
-                _mode = DragMode.Scrub;
-                ScrubTo(e.X);
+                _mode = DragMode.Marquee;
+                _marqueeRect = Rectangle.Empty;
                 return;
             }
 
             var (clip, rect) = hit.Value;
+            if (ModifierKeys.HasFlag(Keys.Control))
+            {
+                ToggleClip(clip.Id);
+                SelectTrack(track.Id);
+                _mode = DragMode.None;
+                return;
+            }
+
+            if (ModifierKeys.HasFlag(Keys.Shift))
+            {
+                SelectRangeTo(clip.Id);
+                SelectTrack(track.Id);
+                _mode = DragMode.None;
+                return;
+            }
+
+            if (!_selection.Contains(clip.Id))
+            {
+                SelectClip(clip.Id);
+            }
+
             _dragClipId = clip.Id;
             _dragTrackId = track.Id;
             _dragOriginStartUs = clip.TimelineStartUs;
@@ -913,14 +996,19 @@ public sealed class TimelineCanvas : Control
             _dragSourceInUs = clip.SourceInUs;
             _dragInUs = clip.SourceInUs;
             _dragDurationUs = clip.SourceDurationUs;
-            SelectClip(clip.Id);
             SelectTrack(track.Id);
 
-            if (e.X - rect.Left <= EdgeGrabPixels)
+            _dragClipIds.Clear();
+            _dragClipIds.UnionWith(_selection.ClipIds);
+            _dragGroupDeltaUs = 0;
+            _dragOriginTrackIndex = track.Index;
+            _dragTrackIndexDelta = 0;
+
+            if (_dragClipIds.Count == 1 && e.X - rect.Left <= EdgeGrabPixels)
             {
                 _mode = DragMode.TrimIn;
             }
-            else if (rect.Right - e.X <= EdgeGrabPixels)
+            else if (_dragClipIds.Count == 1 && rect.Right - e.X <= EdgeGrabPixels)
             {
                 _mode = DragMode.TrimOut;
             }
@@ -947,22 +1035,33 @@ public sealed class TimelineCanvas : Control
 
         switch (_mode)
         {
+            case DragMode.Marquee:
+                _marqueeRect = Rectangle.FromLTRB(
+                    Math.Min(_dragOrigin.X, e.X), Math.Min(_dragOrigin.Y, e.Y),
+                    Math.Max(_dragOrigin.X, e.X), Math.Max(_dragOrigin.Y, e.Y));
+                Invalidate();
+                break;
+
             case DragMode.Scrub:
                 ScrubTo(e.X);
                 break;
 
             case DragMode.Move when _dragClipId is not null:
             {
-                var deltaUs = TimelineMath.PixelsToMicroseconds(e.X - _dragOrigin.X, _pixelsPerSecond, 0);
-                var proposed = Math.Max(0, _dragOriginStartUs + deltaUs);
+                var proposedDelta = TimelineMath.PixelsToMicroseconds(e.X - _dragOrigin.X, _pixelsPerSecond, 0);
+                var earliest = _dragClipIds.Select(id => Project.FindClip(id)?.Clip.TimelineStartUs ?? 0).DefaultIfEmpty(0).Min();
+                proposedDelta = Math.Max(-earliest, proposedDelta);
                 var row = TrackRows().FirstOrDefault(r => e.Y >= r.Row.Y && e.Y <= r.Row.Bottom);
-                if (row.Track is not null && row.Track.KindValue == Project.FindTrack(_dragTrackId)?.KindValue)
+                var sourceTrack = Project.Tracks.FirstOrDefault(track => track.Index == _dragOriginTrackIndex);
+                if (row.Track is not null && sourceTrack is not null && row.Track.KindValue == sourceTrack.KindValue)
                 {
                     _dragTrackId = row.Track.Id;
+                    _dragTrackIndexDelta = row.Track.Index - sourceTrack.Index;
                 }
 
-                var snapped = SnapStart(proposed, _dragDurationUs, _dragTrackId);
-                _dragStartUs = snapped.Us;
+                var snapped = SnapGroup(proposedDelta, _dragTrackIndexDelta);
+                _dragGroupDeltaUs = snapped.DeltaUs;
+                _dragStartUs = _dragOriginStartUs + _dragGroupDeltaUs;
                 SetSnapFeedback(snapped.Target);
                 Invalidate();
                 break;
@@ -1023,9 +1122,37 @@ public sealed class TimelineCanvas : Control
         base.OnMouseUp(e);
         var mode = _mode;
         var clipId = _dragClipId;
+        var draggedIds = _dragClipIds.ToArray();
         _mode = DragMode.None;
         _dragClipId = null;
+        _dragClipIds.Clear();
         ClearSnapFeedback();
+
+        if (mode == DragMode.Marquee)
+        {
+            if (_dragMoved)
+            {
+                var selected = new List<string>();
+                foreach (var (track, row) in TrackRows())
+                {
+                    foreach (var clip in track.Clips)
+                    {
+                        if (ClipRect(clip, row).IntersectsWith(_marqueeRect)) selected.Add(clip.Id);
+                    }
+                }
+
+                SelectClips(selected, selected.FirstOrDefault());
+            }
+            else
+            {
+                SelectClip(null);
+                ScrubTo(e.X);
+            }
+
+            _marqueeRect = Rectangle.Empty;
+            Invalidate();
+            return;
+        }
 
         if (!_dragMoved || clipId is null)
         {
@@ -1036,14 +1163,10 @@ public sealed class TimelineCanvas : Control
         switch (mode)
         {
             case DragMode.Move:
-                if (_dragStartUs != Project.FindClip(clipId)?.Clip.TimelineStartUs)
+                if (_dragGroupDeltaUs != 0 || _dragTrackIndexDelta != 0)
                 {
-                    ApplyEdit("Move clip", p => TimelineEditor.MoveClip(p, clipId, _dragStartUs));
-                }
-
-                if (!string.Equals(_dragTrackId, Project.FindClip(clipId)?.Clip.TrackId, StringComparison.Ordinal))
-                {
-                    ApplyEdit("Move clip to track", p => TimelineEditor.MoveClipToTrack(p, clipId, _dragTrackId));
+                    ApplyEdit(draggedIds.Length > 1 ? "Move clips" : "Move clip",
+                        p => TimelineEditor.MoveClips(p, draggedIds, _dragGroupDeltaUs, _dragTrackIndexDelta));
                 }
 
                 break;
@@ -1313,6 +1436,39 @@ public sealed class TimelineCanvas : Control
         menu.Show(this, location);
     }
 
+    /// <summary>
+    /// Finds the closest magnetic correction for any selected clip edge. The same correction is
+    /// applied to every selected clip, preserving the group rather than snapping members apart.
+    /// </summary>
+    private (long DeltaUs, SnapCandidate? Target) SnapGroup(long proposedDeltaUs, int trackIndexDelta)
+    {
+        if (!SnapEnabled || ModifierKeys.HasFlag(Keys.Alt)) return (proposedDeltaUs, null);
+
+        SnapResult? best = null;
+        foreach (var clipId in _dragClipIds)
+        {
+            var found = Project.FindClip(clipId);
+            if (found is null) continue;
+            var targetIndex = found.Value.Track.Index + trackIndexDelta;
+            var target = Project.Tracks.FirstOrDefault(track => track.Index == targetIndex);
+            if (target is null || target.KindValue != found.Value.Track.KindValue) continue;
+
+            var candidates = SnapEngine.Collect(Project, target.Index, null, _playheadUs)
+                .Where(candidate => candidate.ClipId is null || !_dragClipIds.Contains(candidate.ClipId));
+            var start = SnapEngine.Snap(found.Value.Clip.TimelineStartUs + proposedDeltaUs, candidates, _pixelsPerSecond);
+            var end = SnapEngine.Snap(found.Value.Clip.TimelineEndUs + proposedDeltaUs, candidates, _pixelsPerSecond);
+            foreach (var candidate in new[] { start, end })
+            {
+                if (!candidate.Snapped) continue;
+                if (best is null || Math.Abs(candidate.DeltaUs) < Math.Abs(best.DeltaUs)) best = candidate;
+            }
+        }
+
+        if (best is null) return (proposedDeltaUs, null);
+        var earliest = _dragClipIds.Select(id => Project.FindClip(id)?.Clip.TimelineStartUs ?? 0).DefaultIfEmpty(0).Min();
+        return (Math.Max(-earliest, proposedDeltaUs + best.DeltaUs), best.Target);
+    }
+
     private (long Us, bool Snapped, SnapCandidate? Target) SnapStart(long startUs, long durationUs, string trackId)
     {
         if (!SnapEnabled || ModifierKeys.HasFlag(Keys.Alt))
@@ -1393,5 +1549,6 @@ public sealed class TimelineCanvas : Control
         TrimIn,
         TrimOut,
         Pan,
+        Marquee,
     }
 }

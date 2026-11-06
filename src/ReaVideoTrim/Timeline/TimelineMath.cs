@@ -116,4 +116,14 @@ public static class TimelineMath
 
         return (long)Math.Round(MicrosecondsPerSecond * (double)fpsDen / fpsNum, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>Rounds a timeline position to the nearest output-frame boundary using rational fps.</summary>
+    public static long SnapToFrameBoundary(long microseconds, int fpsNum, int fpsDen)
+    {
+        if (microseconds <= 0 || fpsNum <= 0 || fpsDen <= 0) return Math.Max(0, microseconds);
+        var frame = (long)Math.Round(microseconds * (double)fpsNum / (MicrosecondsPerSecond * fpsDen),
+            MidpointRounding.AwayFromZero);
+        return (long)Math.Round(frame * (double)MicrosecondsPerSecond * fpsDen / fpsNum,
+            MidpointRounding.AwayFromZero);
+    }
 }

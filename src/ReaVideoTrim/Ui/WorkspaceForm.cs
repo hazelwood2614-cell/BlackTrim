@@ -62,7 +62,7 @@ public sealed class WorkspaceForm : Form
     private readonly Button _btnUndo = UiTheme.ToolButton("↶  Undo", "Undo (Ctrl+Z)", 76);
     private readonly Button _btnRedo = UiTheme.ToolButton("↷  Redo", "Redo (Ctrl+Y)", 76);
     private readonly Button _btnAddClip = UiTheme.ToolButton("Add to timeline", "Place the selected media at the playhead", 128);
-    private readonly Button _btnSplit = UiTheme.ToolButton("Split", "Split the selected clip at the playhead (S)");
+    private readonly Button _btnSplit = UiTheme.ToolButton("Split", "Split selected clips, or all clips at the playhead (S)");
     private readonly Button _btnDelete = UiTheme.ToolButton("Delete", "Delete the selected clip (Del)");
     private readonly Button _btnExport = UiTheme.ToolButton("Export…", "Export the complete sequence to MP4");
     private readonly Button _btnApply = UiTheme.ToolButton("Apply clip changes", "Apply start, in-point and duration");
@@ -1370,22 +1370,17 @@ public sealed class WorkspaceForm : Form
 
     private void SplitAtPlayhead()
     {
-        var clipId = SelectedClipId ?? ClipUnderPlayhead();
-        if (clipId is null)
-        {
-            SetStatus("move the playhead inside a clip, or select one, to split it", StatusKind.Warn);
-            return;
-        }
-
-        var result = _session.Apply("Split clip", project => TimelineEditor.SplitClip(project, clipId, _playheadUs));
+        var selected = _timeline.SelectedClipIds.ToArray();
+        var result = _session.Apply(selected.Length > 1 ? "Split selected clips" : "Split at playhead",
+            project => TimelineEditor.SplitClipsAt(project, selected, _playheadUs));
         if (!result.Ok)
         {
-            SetStatus("split refused: " + (result.Error?.Message ?? "unknown"), StatusKind.Warn);
+            SetStatus("split refused: " + (result.Error?.Message ?? "no clip intersects the playhead"), StatusKind.Warn);
             return;
         }
 
         MarkDirty();
-        _timeline.SelectClip(result.CreatedClipId ?? clipId);
+        _timeline.SelectClips(result.CreatedClipIds, result.CreatedClipId);
         _timeline.RefreshState();
         _timeline.FitIfFollowing();
         RefreshInspector();
@@ -1393,7 +1388,7 @@ public sealed class WorkspaceForm : Form
         UpdateZoomLabel();
         UpdateTimecode();
         RequestFrame();
-        SetStatus("split at " + TimelineMath.FormatTimecode(_playheadUs), StatusKind.Ok);
+        SetStatus($"split {result.CreatedClipIds.Count} clip(s) at {TimelineMath.FormatTimecode(_playheadUs)}", StatusKind.Ok);
     }
 
     private string? ClipUnderPlayhead()

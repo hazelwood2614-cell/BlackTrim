@@ -89,6 +89,9 @@ internal static class TimelineSelfTest
             new("A28", "the sample project is valid and exports its metadata", SampleProject),
             new("A29", "normalization cannot mutate live state or undo history", NormalizationPurity),
             new("A30", "clip transforms persist and feed composition", ClipTransforms),
+            new("A31", "multi-clip selection has stable toggle and range semantics", MultiClipSelection),
+            new("A32", "group moves preserve offsets and reject invalid placement atomically", GroupMove),
+            new("A33", "multi-track split is atomic and has one undo entry", MultiTrackSplit),
         };
 
         var checks = new List<Check>();
@@ -464,6 +467,81 @@ internal static class TimelineSelfTest
         var negative = TimelineEditor.MoveClip(project, "c1", -1);
         t.Assert("negative start rejected", !negative.Ok && negative.Error?.Code == "negative_timeline_start",
             "negative_timeline_start", negative.Error?.Code ?? "ok");
+    }
+
+    private static void MultiClipSelection(Ctx t)
+    {
+        var selection = new TimelineSelection();
+        t.Assert("single selection establishes primary", selection.SelectSingle("c2") && selection.PrimaryId == "c2",
+            "primary c2", selection.PrimaryId ?? "none");
+        t.Assert("ctrl toggle adds a second clip", selection.Toggle("c4") && selection.ClipIds.ToHashSet().SetEquals(new[] { "c2", "c4" }),
+            "c2,c4", string.Join(",", selection.ClipIds.OrderBy(id => id)));
+        t.Assert("ctrl toggle removes the primary", selection.Toggle("c4") && selection.ClipIds.ToHashSet().SetEquals(new[] { "c2" }) && selection.PrimaryId == "c2",
+            "c2 remains primary", (selection.PrimaryId ?? "none") + ":" + string.Join(",", selection.ClipIds));
+        t.Assert("shift range selects display order", selection.SelectRange(new[] { "c1", "c2", "c3", "c4" }, "c4") &&
+            selection.ClipIds.ToHashSet().SetEquals(new[] { "c2", "c3", "c4" }), "c2,c3,c4", string.Join(",", selection.ClipIds.OrderBy(id => id)));
+
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("c2", "t1", "a1", 0, 0, 1_000_000)));
+        t.Assert("selection prunes deleted clips", selection.Prune(project) && selection.ClipIds.ToHashSet().SetEquals(new[] { "c2" }),
+            "c2", string.Join(",", selection.ClipIds));
+    }
+
+    private static void GroupMove(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("a", "t1", "a1", 1_000_000, 0, 1_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("b", "t2", "a2", 3_000_000, 0, 2_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("blocker", "t1", "a1", 4_000_000, 0, 1_000_000)));
+        var moved = Must(TimelineEditor.MoveClips(project, new[] { "a", "b" }, 4_000_000));
+        t.EqualLong("group applies one timeline delta to first clip", 5_000_000, moved.FindClip("a")!.Value.Clip.TimelineStartUs);
+        t.EqualLong("group preserves relative offset", 7_000_000, moved.FindClip("b")!.Value.Clip.TimelineStartUs);
+        t.Equal("group preserves source tracks", "t1,t2", moved.FindClip("a")!.Value.Clip.TrackId + "," + moved.FindClip("b")!.Value.Clip.TrackId);
+
+        var shifted = Must(TimelineEditor.MoveClips(project, new[] { "a" }, 4_000_000, 1));
+        t.Equal("vertical group move changes target track", "t2", shifted.FindClip("a")!.Value.Clip.TrackId);
+        t.EqualLong("vertical group move preserves time delta", 5_000_000, shifted.FindClip("a")!.Value.Clip.TimelineStartUs);
+
+        var snapshot = ProjectStore.Serialize(project);
+        var collision = TimelineEditor.MoveClips(project, new[] { "a", "b" }, 3_000_000);
+        t.Assert("group collision is rejected", !collision.Ok && collision.Error?.Code == "overlapping_clips",
+            "overlapping_clips", collision.Error?.Code ?? "ok");
+        t.Equal("group collision leaves source untouched", snapshot, ProjectStore.Serialize(project));
+
+        var negative = TimelineEditor.MoveClips(project, new[] { "a", "b" }, -2_000_000);
+        t.Assert("group cannot cross timeline zero", !negative.Ok && negative.Error?.Code == "negative_timeline_start",
+            "negative_timeline_start", negative.Error?.Code ?? "ok");
+        var outside = TimelineEditor.MoveClips(project, new[] { "a" }, 0, -1);
+        t.Assert("group cannot leave available tracks", !outside.Ok && outside.Error?.Code == "track_out_of_range",
+            "track_out_of_range", outside.Error?.Code ?? "ok");
+    }
+
+    private static void MultiTrackSplit(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("a", "t1", "a1", 0, 100_000, 5_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("b", "t2", "a2", 1_000_000, 200_000, 5_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("outside", "t1", "a1", 8_000_000, 0, 1_000_000)));
+        var session = new TimelineSession(project);
+        var split = session.Apply("Split selected clips", p => TimelineEditor.SplitClipsAt(p, new[] { "a", "b", "outside" }, 3_000_000));
+        t.Assert("two intersecting selected clips split", split.Ok && split.CreatedClipIds.Count == 2,
+            "2 tails", split.CreatedClipIds.Count.ToString(CultureInfo.InvariantCulture));
+        t.Equal("one history entry records the group split", 1, session.History.UndoDepth);
+        t.Equal("each affected track gains one tail while outside clips remain", "3,2", session.Project.FindTrack("t1")!.Clips.Count + "," + session.Project.FindTrack("t2")!.Clips.Count);
+        t.EqualLong("first head ends at playhead", 3_000_000, session.Project.FindClip("a")!.Value.Clip.TimelineEndUs);
+        t.EqualLong("second tail starts at playhead", 3_000_000, session.Project.FindClip(split.CreatedClipIds[1])!.Value.Clip.TimelineStartUs);
+        t.Equal("unselected/outside clip remains whole", 1_000_000, session.Project.FindClip("outside")!.Value.Clip.SourceDurationUs);
+
+        var frameAligned = TimelineEditor.SplitClipsAt(project, new[] { "a" }, 3_012_000);
+        t.EqualLong("split rounds playhead to exact output frame", 3_000_000,
+            frameAligned.Project!.FindClip("a")!.Value.Clip.TimelineEndUs);
+
+        var undone = session.Undo(out _);
+        t.Assert("one undo reverses all splits", undone && session.Project.AllClips.Count() == 3,
+            "three original clips", session.Project.AllClips.Count().ToString(CultureInfo.InvariantCulture));
+        var allTracks = TimelineEditor.SplitClipsAt(project, Array.Empty<string>(), 3_000_000);
+        t.Assert("empty selection splits all intersecting tracks", allTracks.Ok && allTracks.CreatedClipIds.Count == 2,
+            "2 tails", allTracks.CreatedClipIds.Count.ToString(CultureInfo.InvariantCulture));
     }
 
     private static void CrossTrackMove(Ctx t)

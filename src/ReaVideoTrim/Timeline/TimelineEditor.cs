@@ -15,8 +15,18 @@ public sealed class EditResult
     /// <summary>Id of a clip the operation created (split), so a caller can select it.</summary>
     public string? CreatedClipId { get; private init; }
 
-    public static EditResult Success(ProjectFile project, string? createdClipId = null) =>
-        new() { Ok = true, Project = project, CreatedClipId = createdClipId };
+    /// <summary>Every tail created by an atomic multi-clip split, in stable source order.</summary>
+    public IReadOnlyList<string> CreatedClipIds { get; private init; } = Array.Empty<string>();
+
+    public static EditResult Success(ProjectFile project, string? createdClipId = null,
+        IReadOnlyList<string>? createdClipIds = null) =>
+        new()
+        {
+            Ok = true,
+            Project = project,
+            CreatedClipId = createdClipId,
+            CreatedClipIds = createdClipIds ?? (createdClipId is null ? Array.Empty<string>() : new[] { createdClipId }),
+        };
 
     public static EditResult Fail(string code, string message, string? clipId = null, string? trackId = null) =>
         new() { Ok = false, Error = new EditError(code, message, clipId, trackId) };
@@ -260,6 +270,96 @@ public static class TimelineEditor
         return Validate(next);
     }
 
+    /// <summary>
+    /// Atomically translates a group of clips. Every clip receives the same timeline delta and every
+    /// source track receives the same layer delta, preserving all relative timing and track offsets.
+    /// The candidate is validated only after the whole group is placed, so selected clips never
+    /// collide with one another merely because they are processed in a particular order.
+    /// </summary>
+    public static EditResult MoveClips(ProjectFile project, IEnumerable<string> clipIds, long timelineDeltaUs,
+        int trackIndexDelta = 0)
+    {
+        var ids = clipIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToArray();
+        if (ids.Length == 0)
+        {
+            return EditResult.Fail("empty_selection", "select at least one clip to move");
+        }
+
+        var originals = new List<(Track Track, TimelineClip Clip)>();
+        foreach (var id in ids)
+        {
+            var found = project.FindClip(id);
+            if (found is null)
+            {
+                return EditResult.Fail("clip_not_found", $"no clip with id '{id}'", clipId: id);
+            }
+
+            if (found.Value.Track.Locked)
+            {
+                return EditResult.Fail("track_locked", $"track '{found.Value.Track.Name}' is locked", clipId: id,
+                    trackId: found.Value.Track.Id);
+            }
+
+            if (found.Value.Clip.TimelineStartUs + timelineDeltaUs < 0)
+            {
+                return EditResult.Fail("negative_timeline_start", $"moving '{id}' would place it before timeline zero", clipId: id);
+            }
+
+            originals.Add(found.Value);
+        }
+
+        var orderedTracks = project.Tracks.OrderBy(track => track.Index).ToArray();
+        var targetBySource = new Dictionary<string, Track>(StringComparer.Ordinal);
+        foreach (var source in originals.Select(item => item.Track).DistinctBy(track => track.Id))
+        {
+            var targetIndex = source.Index + trackIndexDelta;
+            if (targetIndex < 0 || targetIndex >= orderedTracks.Length)
+            {
+                return EditResult.Fail("track_out_of_range", $"moving '{source.Name}' by {trackIndexDelta} track(s) leaves the timeline",
+                    trackId: source.Id);
+            }
+
+            var target = orderedTracks[targetIndex];
+            if (target.KindValue != source.KindValue)
+            {
+                return EditResult.Fail("incompatible_track_kind", $"cannot move {source.KindValue.ToString().ToLowerInvariant()} clips onto '{target.Name}'",
+                    trackId: target.Id);
+            }
+
+            if (target.Locked)
+            {
+                return EditResult.Fail("track_locked", $"track '{target.Name}' is locked", trackId: target.Id);
+            }
+
+            targetBySource[source.Id] = target;
+        }
+
+        var next = project.Clone();
+        foreach (var id in ids)
+        {
+            var found = next.FindClip(id)!.Value;
+            found.Track.Clips.Remove(found.Clip);
+        }
+
+        foreach (var original in originals)
+        {
+            var targetId = targetBySource[original.Track.Id].Id;
+            var target = next.FindTrack(targetId)!;
+            target.Clips.Add(original.Clip with
+            {
+                TrackId = targetId,
+                TimelineStartUs = original.Clip.TimelineStartUs + timelineDeltaUs,
+            });
+        }
+
+        foreach (var track in next.Tracks)
+        {
+            track.Clips.Sort(ByStartThenId);
+        }
+
+        return Validate(next);
+    }
+
     public static EditResult MoveClipToTrack(ProjectFile project, string clipId, string targetTrackId)
     {
         var next = project.Clone();
@@ -451,6 +551,84 @@ public static class TimelineEditor
         return Validate(next, tailId);
     }
 
+    /// <summary>
+    /// Splits every requested clip that strictly contains <paramref name="atTimelineUs"/> as one
+    /// transaction. When <paramref name="selectedClipIds"/> is empty, all tracks intersecting the
+    /// playhead participate. This is intentionally not a loop over <see cref="SplitClip"/>: one
+    /// session apply produces one undo entry and no partial split can survive a later refusal.
+    /// </summary>
+    public static EditResult SplitClipsAt(ProjectFile project, IEnumerable<string>? selectedClipIds, long atTimelineUs)
+    {
+        atTimelineUs = TimelineMath.SnapToFrameBoundary(atTimelineUs, project.Canvas.FpsNum, project.Canvas.FpsDen);
+        var selected = (selectedClipIds ?? Array.Empty<string>())
+            .Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToArray();
+        (Track Track, TimelineClip Clip)[] requested;
+        if (selected.Length > 0)
+        {
+            var selectedFound = new List<(Track Track, TimelineClip Clip)>();
+            foreach (var id in selected)
+            {
+                var found = project.FindClip(id);
+                if (found is null)
+                {
+                    return EditResult.Fail("clip_not_found", $"no clip with id '{id}'", clipId: id);
+                }
+
+                selectedFound.Add(found.Value);
+            }
+
+            requested = selectedFound.ToArray();
+        }
+        else
+        {
+            requested = project.Tracks.OrderBy(track => track.Index)
+                .SelectMany(track => track.Clips.Select(clip => (track, clip))).ToArray();
+        }
+
+        var intersecting = requested
+            .Where(item => atTimelineUs > item.Clip.TimelineStartUs && atTimelineUs < item.Clip.TimelineEndUs)
+            .OrderBy(item => item.Track.Index).ThenBy(item => item.Clip.TimelineStartUs).ThenBy(item => item.Clip.Id, StringComparer.Ordinal)
+            .ToArray();
+        if (intersecting.Length == 0)
+        {
+            return EditResult.Fail("split_outside_clip", $"no requested clip contains {atTimelineUs} us");
+        }
+
+        if (intersecting.Any(item => item.Track.Locked))
+        {
+            var locked = intersecting.First(item => item.Track.Locked);
+            return EditResult.Fail("track_locked", $"track '{locked.Track.Name}' is locked", clipId: locked.Clip.Id, trackId: locked.Track.Id);
+        }
+
+        var next = project.Clone();
+        var created = new List<string>();
+        foreach (var original in intersecting)
+        {
+            var found = next.FindClip(original.Clip.Id)!.Value;
+            var offset = atTimelineUs - found.Clip.TimelineStartUs;
+            var tailId = NextSplitId(next, found.Clip.Id);
+            var head = found.Clip with { SourceDurationUs = offset };
+            var tail = found.Clip with
+            {
+                Id = tailId,
+                TimelineStartUs = atTimelineUs,
+                SourceInUs = found.Clip.SourceInUs + offset,
+                SourceDurationUs = found.Clip.SourceDurationUs - offset,
+            };
+            var index = found.Track.Clips.IndexOf(found.Clip);
+            found.Track.Clips[index] = head;
+            found.Track.Clips.Add(tail);
+            created.Add(tailId);
+        }
+
+        foreach (var track in next.Tracks)
+        {
+            track.Clips.Sort(ByStartThenId);
+        }
+
+        return Validate(next, created[0], created);
+    }
+
     public static EditResult DeleteClip(ProjectFile project, string clipId)
     {
         var next = project.Clone();
@@ -511,13 +689,26 @@ public static class TimelineEditor
     /// Runs the full validator. A single failure refuses the edit and reports every reason, which is
     /// what makes "invalid edits fail with actionable errors" true rather than aspirational.
     /// </summary>
-    private static EditResult Validate(ProjectFile candidate, string? createdClipId = null)
+    private static string NextSplitId(ProjectFile project, string clipId)
+    {
+        var number = 1;
+        string candidate;
+        do
+        {
+            candidate = $"{clipId}-split-{number++}";
+        }
+        while (project.FindClip(candidate) is not null);
+        return candidate;
+    }
+
+    private static EditResult Validate(ProjectFile candidate, string? createdClipId = null,
+        IReadOnlyList<string>? createdClipIds = null)
     {
         var issues = ProjectValidator.Validate(candidate);
         var errors = issues.Where(i => i.Severity == ValidationSeverity.Error).ToList();
         if (errors.Count == 0)
         {
-            return EditResult.Success(candidate, createdClipId);
+            return EditResult.Success(candidate, createdClipId, createdClipIds);
         }
 
         var first = errors[0];
