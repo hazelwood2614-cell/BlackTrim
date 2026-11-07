@@ -94,6 +94,7 @@ internal static class TimelineSelfTest
             new("A33", "multi-track split is atomic and has one undo entry", MultiTrackSplit),
             new("A34", "clip speed persists, remaps timeline time, and feeds FFmpeg", ClipSpeedRemapping),
             new("A35", "clip audio gain, pan, and fades persist and feed FFmpeg", ClipAudioControls),
+            new("A36", "production export profiles, hardware fallback, and cancellation are deterministic", ProductionExportEngine),
         };
 
         var checks = new List<Check>();
@@ -1480,6 +1481,50 @@ internal static class TimelineSelfTest
             && plan.FilterComplex.Contains("afade=t=in:st=0:d=1", StringComparison.Ordinal)
             && plan.FilterComplex.Contains("afade=t=out:st=1:d=2", StringComparison.Ordinal),
             "gain, pan and fade filters", plan.FilterComplex);
+    }
+
+    private static void ProductionExportEngine(Ctx t)
+    {
+        var hardware = HardwareProbe.ParseEncoders(" V..... h264_nvenc\n V..... h264_qsv\n V..... h264_amf");
+        t.Assert("hardware parser finds all supported encoders", hardware.Supports(HardwareEncoder.Nvenc)
+            && hardware.Supports(HardwareEncoder.QuickSync) && hardware.Supports(HardwareEncoder.AmdAmf),
+            "NVENC, QSV and AMF", string.Join(',', hardware.Available));
+        t.Equal("hardware preference is deterministic", HardwareEncoder.Nvenc, hardware.Preferred);
+
+        var software = ExportEngine.ResolveOptions(ExportProfile.Custom,
+            HardwareProbe.ParseEncoders(string.Empty), useHardware: true);
+        t.Equal("missing hardware falls back to software", HardwareEncoder.Software, software.Encoder);
+        t.Equal("software encoder name", "libx264", HardwareProbe.EncoderName(software.Encoder));
+
+        var profiled = ExportEngine.ApplyProfile(BaseProject(), ExportProfile.UltraHd30);
+        t.Equal("4K profile width", 3840, profiled.Canvas.Width);
+        t.Equal("4K profile height", 2160, profiled.Canvas.Height);
+        t.Equal("4K profile frame rate", 30, profiled.Canvas.FpsNum);
+        var request = ExportEngine.CreateRequest(new ExportOptions(ExportProfile.YouTube1080, HardwareEncoder.Nvenc));
+        t.Assert("profile generates capped hardware request", request.VideoEncoder == "h264_nvenc"
+            && request.VideoBitrateKbps == 8_000 && request.MaxVideoBitrateKbps == 12_000 && request.Preset == "p5",
+            "nvenc 8/12 Mbps request", $"{request.VideoEncoder} {request.VideoBitrateKbps}/{request.MaxVideoBitrateKbps} {request.Preset}");
+
+        var mediaPath = t.Path("cancel-export-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var project = BaseProject();
+        project.Assets.Clear();
+        project.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1, HasAudio = true,
+        });
+        project = Must(TimelineEditor.AddTrack(project, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        project = Must(TimelineEditor.AddClip(project, Clip("cancel", "t1", "a1", 0, 0, 3_000_000)));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var output = t.Path("cancelled.mp4");
+        var cancelled = new ExportEngine().ExportAsync(project, output,
+            new ExportOptions(ExportProfile.Custom, HardwareEncoder.Software, ValidateOutput: false), null, cancellation.Token)
+            .GetAwaiter().GetResult();
+        t.Assert("cancelled export reports cancellation without output", !cancelled.Success && cancelled.Error == "cancelled" && !File.Exists(output),
+            "cancelled with no output", $"success={cancelled.Success}, error={cancelled.Error}");
     }
 
     private static void SampleProject(Ctx t)

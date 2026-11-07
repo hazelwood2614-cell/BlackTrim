@@ -666,11 +666,29 @@ public static class RenderPlanBuilder
         args.Add("-map");
         args.Add("[aout]");
         args.Add("-c:v");
-        args.Add("libx264");
-        args.Add("-preset");
-        args.Add(request.Preset);
-        args.Add("-crf");
-        args.Add(request.Crf.ToString(ci));
+        args.Add(request.VideoEncoder);
+        if (!string.IsNullOrWhiteSpace(request.Preset))
+        {
+            args.Add("-preset");
+            args.Add(request.Preset);
+        }
+        if (request.VideoBitrateKbps > 0)
+        {
+            args.Add("-b:v");
+            args.Add(request.VideoBitrateKbps.ToString(ci) + "k");
+            if (request.MaxVideoBitrateKbps > 0)
+            {
+                args.Add("-maxrate");
+                args.Add(request.MaxVideoBitrateKbps.ToString(ci) + "k");
+                args.Add("-bufsize");
+                args.Add((request.MaxVideoBitrateKbps * 2).ToString(ci) + "k");
+            }
+        }
+        else
+        {
+            args.Add("-crf");
+            args.Add(request.Crf.ToString(ci));
+        }
         args.Add("-pix_fmt");
         args.Add("yuv420p");
         args.Add("-r");
@@ -754,6 +772,15 @@ public sealed class ExportRequest
     public string Preset { get; init; } = "medium";
 
     public int AudioBitrateKbps { get; init; } = 192;
+
+    /// <summary>Software or hardware H.264 encoder selected by the production export engine.</summary>
+    public string VideoEncoder { get; init; } = "libx264";
+
+    /// <summary>Optional average target. Zero preserves CRF quality-mode exports.</summary>
+    public int VideoBitrateKbps { get; init; }
+
+    /// <summary>Optional peak target used with bitrate mode.</summary>
+    public int MaxVideoBitrateKbps { get; init; }
 
     public bool ValidateOutput { get; init; } = true;
 }

@@ -84,6 +84,15 @@ public sealed class SequenceExporter
 
     public event Action<string>? LogLine;
 
+    /// <summary>Runs the established transactional exporter off the UI thread.</summary>
+    public Task<SequenceExportResult> ExportAsync(
+        ProjectFile project,
+        string outputPath,
+        ExportRequest request,
+        string? logPath,
+        CancellationToken cancellation) =>
+        Task.Run(() => Export(project, outputPath, request, logPath, cancellation));
+
     /// <summary>Renders the whole timeline. The last argument of the plan is replaced by the output path.</summary>
     public SequenceExportResult Export(
         ProjectFile project,
@@ -102,6 +111,11 @@ public sealed class SequenceExporter
         catch (RenderPlanException ex)
         {
             return new SequenceExportResult { Success = false, Error = $"{ex.Code}: {ex.Message}" };
+        }
+
+        if (cancellation.IsCancellationRequested)
+        {
+            return Cancelled(plan, outputPath);
         }
 
         var full = Path.GetFullPath(outputPath);
@@ -244,6 +258,22 @@ public sealed class SequenceExporter
         try
         {
             using var process = Process.Start(psi) ?? throw new InvalidOperationException("Could not start ffmpeg.");
+            using var cancellationRegistration = cancellation.Register(() =>
+            {
+                // Progress lines are emitted by ffmpeg, not by our clock. Registering directly with
+                // the token keeps Cancel responsive even while an encoder is between progress writes.
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // The process can exit or be disposed at the same moment cancellation arrives.
+                }
+            });
 
             var stderrTask = Task.Run(() =>
             {
@@ -367,6 +397,16 @@ public sealed class SequenceExporter
             Warnings = warnings,
         };
     }
+
+    private static SequenceExportResult Cancelled(RenderPlan plan, string outputPath) => new()
+    {
+        Success = false,
+        OutputPath = Path.GetFullPath(outputPath),
+        SegmentCount = plan.Segments.Count,
+        TotalFrames = plan.TotalFrames,
+        ExpectedDurationSeconds = plan.DurationUs / 1_000_000.0,
+        Error = "cancelled",
+    };
 
     /// <summary>
     /// Reads the render back: duration within 1.5 frames of the plan, both streams present, and a full

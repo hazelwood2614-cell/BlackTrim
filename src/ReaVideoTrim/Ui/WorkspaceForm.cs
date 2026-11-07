@@ -2703,6 +2703,15 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
+        var probe = HardwareProbe.Probe();
+        using var settings = new ExportOptionsDialog(probe);
+        if (settings.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var options = settings.Options;
+
         using var dialog = new SaveFileDialog
         {
             Title = "Export the complete sequence",
@@ -2716,15 +2725,18 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        await ExportTo(dialog.FileName);
+        await ExportTo(dialog.FileName, options);
     }
 
-    private async Task ExportTo(string outputPath)
+    private async Task ExportTo(string outputPath, ExportOptions options)
     {
         StopPlayback();
         SetBusy(true);
         var cts = new CancellationTokenSource();
         _exportCts = cts;
+        using var progress = new ExportProgressDialog();
+        progress.CancelRequested += cts.Cancel;
+        progress.Show(this);
 
         var logDirectory = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.CreateDirectory(logDirectory);
@@ -2733,11 +2745,15 @@ public sealed class WorkspaceForm : Form
         var lines = new List<string>();
         var linesGate = new object();
 
-        var exporter = new SequenceExporter();
+        var exporter = new ExportEngine();
         exporter.ProgressChanged += fraction =>
         {
             var percent = (int)Math.Round(Math.Clamp(fraction, 0, 1) * 100);
-            OnUi(() => SetStatus($"exporting {percent}%…", StatusKind.Info));
+            OnUi(() =>
+            {
+                SetStatus($"exporting {percent}%…", StatusKind.Info);
+                progress.Report(fraction, $"Exporting {percent}%…");
+            });
         };
         exporter.LogLine += line =>
         {
@@ -2752,7 +2768,7 @@ public sealed class WorkspaceForm : Form
         SequenceExportResult result;
         try
         {
-            result = await Task.Run(() => exporter.Export(project, outputPath, new ExportRequest(), logPath, cts.Token));
+            result = await exporter.ExportAsync(project, outputPath, options, logPath, cts.Token);
         }
         catch (Exception ex)
         {
@@ -2792,10 +2808,12 @@ public sealed class WorkspaceForm : Form
                 "exported {0} frames, {1:0.000} s, {2}x{3}, {4:0.00} MiB -> {5}",
                 result.TotalFrames, result.ActualDurationSeconds, result.Width, result.Height,
                 result.OutputBytes / 1024.0 / 1024.0, result.OutputPath), StatusKind.Ok);
+            progress.Complete("Export complete.");
         }
         else
         {
             SetStatus("export failed: " + result.Error, StatusKind.Error);
+            progress.Complete(result.Error == "cancelled" ? "Export cancelled." : "Export failed.");
         }
 
         RefreshHeader();
