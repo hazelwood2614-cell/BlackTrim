@@ -93,6 +93,7 @@ internal static class TimelineSelfTest
             new("A32", "group moves preserve offsets and reject invalid placement atomically", GroupMove),
             new("A33", "multi-track split is atomic and has one undo entry", MultiTrackSplit),
             new("A34", "clip speed persists, remaps timeline time, and feeds FFmpeg", ClipSpeedRemapping),
+            new("A35", "clip audio gain, pan, and fades persist and feed FFmpeg", ClipAudioControls),
         };
 
         var checks = new List<Check>();
@@ -1420,6 +1421,65 @@ internal static class TimelineSelfTest
         t.Equal("slow speed splits source at timeline boundary", 1_000_000,
             Must(TimelineEditor.SplitClip(Must(TimelineEditor.SetClipSpeed(project, "speed", 0.5)), "speed", 3_000_000))
                 .FindClip("speed")!.Value.Clip.SourceDurationUs);
+    }
+
+    private static void ClipAudioControls(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("audio", "t1", "a1", 0, 0, 3_000_000)));
+        project = Must(TimelineEditor.SetClipAudio(project, "audio", 2.0, 0.25, 1_000_000, 2_000_000));
+        var clip = project.FindClip("audio")!.Value.Clip;
+        t.Equal("volume stored", 2.0, clip.Volume);
+        t.Equal("pan stored", 0.25, clip.Pan);
+        t.EqualLong("fade in stored", 1_000_000, clip.FadeInDurationUs);
+        t.EqualLong("fade out stored", 2_000_000, clip.FadeOutDurationUs);
+
+        var reloaded = ProjectStore.Deserialize(ProjectStore.Serialize(project));
+        var persisted = reloaded.FindClip("audio")!.Value.Clip;
+        t.Assert("audio values survive save/load", persisted.Volume == 2.0 && persisted.Pan == 0.25
+            && persisted.FadeInDurationUs == 1_000_000 && persisted.FadeOutDurationUs == 2_000_000,
+            "all controls persisted", ProjectStore.Serialize(reloaded));
+
+        var composition = SequenceEvaluator.Evaluate(project, 500_000);
+        t.Assert("audio values reach composition", composition.AudioLayers.Single().Volume == 2.0
+            && composition.AudioLayers.Single().Pan == 0.25, "volume and pan", "missing");
+
+        var clamped = Must(TimelineEditor.SetClipAudio(project, "audio", 1, 0, 99_000_000, -1));
+        var clampedClip = clamped.FindClip("audio")!.Value.Clip;
+        t.EqualLong("fade in clamps to clip duration", 3_000_000, clampedClip.FadeInDurationUs);
+        t.EqualLong("negative fade out clamps to zero", 0, clampedClip.FadeOutDurationUs);
+
+        var invalid = TimelineEditor.SetClipAudio(project, "audio", 4.1, 0, 0, 0);
+        t.Assert("invalid volume is refused without mutation", !invalid.Ok && project.FindClip("audio")!.Value.Clip.Volume == 2.0,
+            "refused and unchanged", invalid.Error?.Code ?? "accepted");
+
+        var session = new TimelineSession(project);
+        t.Assert("audio edit enters undo history", session.Apply("Set clip audio", p => TimelineEditor.SetClipAudio(p, "audio", 0.5, -1, 0, 0)).Ok,
+            "accepted", "refused");
+        t.Equal("audio undo", true, session.Undo(out _));
+        t.Equal("undo restores gain", 2.0, session.Project.FindClip("audio")!.Value.Clip.Volume);
+        t.Equal("audio redo", true, session.Redo(out _));
+        t.Equal("redo restores pan", -1.0, session.Project.FindClip("audio")!.Value.Clip.Pan);
+
+        var mediaPath = t.Path("audio-effects-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var renderProject = BaseProject();
+        renderProject.Assets.Clear();
+        renderProject.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1, HasAudio = true,
+        });
+        renderProject = Must(TimelineEditor.AddTrack(renderProject, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        renderProject = Must(TimelineEditor.AddClip(renderProject, Clip("render-audio", "t1", "a1", 0, 0, 3_000_000)));
+        renderProject = Must(TimelineEditor.SetClipAudio(renderProject, "render-audio", 2, 0.25, 1_000_000, 2_000_000));
+        var plan = RenderPlanBuilder.Build(renderProject, new ExportRequest());
+        t.Assert("render plan carries gain, pan and fades", plan.FilterComplex.Contains("volume=2", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("pan=stereo|c0=1*c0|c1=0.75*c1", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("afade=t=in:st=0:d=1", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("afade=t=out:st=1:d=2", StringComparison.Ordinal),
+            "gain, pan and fade filters", plan.FilterComplex);
     }
 
     private static void SampleProject(Ctx t)

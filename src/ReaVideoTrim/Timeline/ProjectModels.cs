@@ -259,6 +259,18 @@ public sealed record TimelineClip
     /// </summary>
     [JsonPropertyName("speed_ratio")] public double SpeedRatio { get; init; } = 1.0;
 
+    /// <summary>Linear audio gain. One is unity (0 dB); four is the +12 dB maximum.</summary>
+    [JsonPropertyName("volume")] public double Volume { get; init; } = 1.0;
+
+    /// <summary>Stereo balance from -1 (left) through zero (centre) to +1 (right).</summary>
+    [JsonPropertyName("pan")] public double Pan { get; init; }
+
+    /// <summary>Timeline-time audio fade at the head of the clip.</summary>
+    [JsonPropertyName("fade_in_duration_us")] public long FadeInDurationUs { get; init; }
+
+    /// <summary>Timeline-time audio fade at the tail of the clip.</summary>
+    [JsonPropertyName("fade_out_duration_us")] public long FadeOutDurationUs { get; init; }
+
     /// <summary>Uniform visual zoom. One is the fitted source size; values are bounded by validation.</summary>
     [JsonPropertyName("scale")] public double Scale { get; init; } = 1.0;
 
@@ -610,6 +622,28 @@ public static class ProjectValidator
                 {
                     issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_speed",
                         $"clip '{clip.Id}' has speed {clip.SpeedRatio:0.###}; use a value from {TimelineMath.MinSpeedRatio:0.##} to {TimelineMath.MaxSpeedRatio:0.##}",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.Volume) || clip.Volume < 0 || clip.Volume > 4)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_volume",
+                        $"clip '{clip.Id}' has volume {clip.Volume:0.###}; use a value from 0 to 4",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.Pan) || clip.Pan < -1 || clip.Pan > 1)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_pan",
+                        $"clip '{clip.Id}' has pan {clip.Pan:0.###}; use a value from -1 to 1",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (clip.FadeInDurationUs < 0 || clip.FadeInDurationUs > clip.TimelineDurationUs
+                    || clip.FadeOutDurationUs < 0 || clip.FadeOutDurationUs > clip.TimelineDurationUs)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_fade",
+                        $"clip '{clip.Id}' has fades outside 0..{clip.TimelineDurationUs} us",
                         TrackId: track.Id, ClipId: clip.Id));
                 }
 

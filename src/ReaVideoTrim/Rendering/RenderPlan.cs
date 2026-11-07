@@ -19,7 +19,13 @@ public sealed record LaneInput(
     double Scale = 1.0,
     double Opacity = 1.0,
     double RotationDegrees = 0.0,
-    double SpeedRatio = 1.0);
+    double SpeedRatio = 1.0,
+    double Volume = 1.0,
+    double Pan = 0.0,
+    long FadeInDurationUs = 0,
+    long FadeOutDurationUs = 0,
+    long ClipTimelineDurationUs = 0,
+    long ClipTimelineOffsetUs = 0);
 
 /// <summary>One rendered run: exactly <see cref="FrameCount"/> video frames and one audio stream.</summary>
 public sealed record RenderSegment(
@@ -383,7 +389,10 @@ public static class RenderPlanBuilder
                 var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
                     offset, readUs, IsVideo: true, IsAudio: false, HasAudio: asset.HasAudio, Placement: placement,
                     Scale: layer.Scale, Opacity: layer.Opacity, RotationDegrees: layer.RotationDegrees,
-                    SpeedRatio: layer.Clip.SpeedRatio);
+                    SpeedRatio: layer.Clip.SpeedRatio, Volume: layer.Clip.Volume, Pan: layer.Clip.Pan,
+                    FadeInDurationUs: layer.Clip.FadeInDurationUs, FadeOutDurationUs: layer.Clip.FadeOutDurationUs,
+                    ClipTimelineDurationUs: layer.Clip.TimelineDurationUs,
+                    ClipTimelineOffsetUs: sourceSegment.StartUs - layer.Clip.TimelineStartUs);
                 videoLanes.Add(lane);
                 plan.Inputs.Add(lane);
                 AddInput(plan, offset, readUs, asset.Path);
@@ -419,7 +428,10 @@ public static class RenderPlanBuilder
                 var readUs = SourceReadUs(segmentDurationUs, layer.Clip.SpeedRatio, asset.DurationUs - offset, canvas);
                 var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
                     offset, readUs, IsVideo: false, IsAudio: true, HasAudio: asset.HasAudio,
-                    SpeedRatio: layer.Clip.SpeedRatio);
+                    SpeedRatio: layer.Clip.SpeedRatio, Volume: layer.Clip.Volume, Pan: layer.Clip.Pan,
+                    FadeInDurationUs: layer.Clip.FadeInDurationUs, FadeOutDurationUs: layer.Clip.FadeOutDurationUs,
+                    ClipTimelineDurationUs: layer.Clip.TimelineDurationUs,
+                    ClipTimelineOffsetUs: sourceSegment.StartUs - layer.Clip.TimelineStartUs);
                 audioLanes.Add(lane);
                 plan.Inputs.Add(lane);
                 AddInput(plan, offset, readUs, asset.Path);
@@ -532,18 +544,18 @@ public static class RenderPlanBuilder
                 foreach (var lane in audioLanes)
                 {
                     var label = $"a{segmentIndex}_{ai}";
-                    var fadeIn = segmentSeconds > 4 * AudioFadeSeconds ? AudioFadeSeconds : 0;
-                    var fadeOutStart = Math.Max(0, segmentSeconds - AudioFadeSeconds);
-                    var fades = fadeIn > 0
-                        ? string.Format(ci, ",afade=t=in:st=0:d={0},afade=t=out:st={1}:d={0}",
-                            fadeIn.ToString("0.000000", ci), fadeOutStart.ToString("0.000000", ci))
+                    var fades = AudioEffects.FadeChain(lane.FadeInDurationUs, lane.FadeOutDurationUs, lane.ClipTimelineDurationUs);
+                    var shiftedClipClock = lane.ClipTimelineOffsetUs > 0
+                        ? string.Format(ci, ",asetpts=PTS+{0}/TB", TimelineMath.ToSeconds(lane.ClipTimelineOffsetUs).ToString("0.000000", ci))
                         : string.Empty;
+                    var fadeFilters = string.IsNullOrEmpty(fades) ? string.Empty : "," + fades;
 
                     filters.Add(string.Format(ci,
-                        "[{0}:a]atrim=start=0:end={1},asetpts=PTS-STARTPTS,{2},aresample={3}," +
-                        "aformat=sample_fmts=fltp:channel_layouts=stereo{4},atrim=end={5},asetpts=PTS-STARTPTS[{6}]",
+                        "[{0}:a]atrim=start=0:end={1},asetpts=PTS-STARTPTS,{2}{3},{4},{5}{6},asetpts=PTS-STARTPTS,aresample={7}," +
+                        "aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=end={8},asetpts=PTS-STARTPTS[{9}]",
                         lane.InputIndex, TimelineMath.ToSeconds(lane.ReadUs).ToString("0.000000", ci),
-                        SpeedRemapping.AudioTempoChain(lane.SpeedRatio), DefaultAudioSampleRate, fades,
+                        SpeedRemapping.AudioTempoChain(lane.SpeedRatio), shiftedClipClock, AudioEffects.Volume(lane.Volume),
+                        AudioEffects.StereoPan(lane.Pan), fadeFilters, DefaultAudioSampleRate,
                         segmentSeconds.ToString("0.000000", ci), label));
                     laneLabels.Add(label);
                     ai++;

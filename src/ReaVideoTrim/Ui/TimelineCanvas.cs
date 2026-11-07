@@ -43,6 +43,8 @@ public sealed class TimelineCanvas : Control
     private long _dragInUs;
     private long _dragDurationUs;
     private long _dragSourceInUs;
+    private long _dragFadeInUs;
+    private long _dragFadeOutUs;
     private readonly HashSet<string> _dragClipIds = new(StringComparer.Ordinal);
     private long _dragGroupDeltaUs;
     private int _dragOriginTrackIndex;
@@ -512,6 +514,11 @@ public sealed class TimelineCanvas : Control
                     DrawAudioWaveform(g, rect, visibleRect, clip);
                 }
 
+                if (Project.FindAsset(clip.AssetId)?.HasAudio == true)
+                {
+                    DrawFadeOverlays(g, rect, visibleRect, clip);
+                }
+
                 // Name and duration, clipped to the clip body so short clips do not bleed.
                 var textArea = Rectangle.Inflate(rect, -8, 0);
                 textArea.Height = rect.Height;
@@ -640,6 +647,44 @@ public sealed class TimelineCanvas : Control
         }
 
         g.ResetClip();
+    }
+
+    private void DrawFadeOverlays(Graphics g, Rectangle rect, Rectangle visibleRect, TimelineClip clip)
+    {
+        var fadeIn = _mode == DragMode.FadeIn && string.Equals(_dragClipId, clip.Id, StringComparison.Ordinal)
+            ? _dragFadeInUs : clip.FadeInDurationUs;
+        var fadeOut = _mode == DragMode.FadeOut && string.Equals(_dragClipId, clip.Id, StringComparison.Ordinal)
+            ? _dragFadeOutUs : clip.FadeOutDurationUs;
+        var duration = Math.Max(1L, clip.TimelineDurationUs);
+        var inWidth = (int)Math.Round(rect.Width * (fadeIn / (double)duration));
+        var outWidth = (int)Math.Round(rect.Width * (fadeOut / (double)duration));
+        using var shade = new SolidBrush(Color.FromArgb(52, 240, 246, 255));
+        using var line = new Pen(Color.FromArgb(205, 138, 230, 255), 1.2f);
+        g.SetClip(visibleRect);
+        if (inWidth > 0)
+        {
+            g.FillPolygon(shade, new[] { new Point(rect.Left, rect.Bottom), new Point(rect.Left + inWidth, rect.Bottom), new Point(rect.Left + inWidth, rect.Top) });
+            g.DrawLine(line, rect.Left, rect.Bottom - 1, rect.Left + inWidth, rect.Top + 1);
+        }
+
+        if (outWidth > 0)
+        {
+            g.FillPolygon(shade, new[] { new Point(rect.Right, rect.Bottom), new Point(rect.Right - outWidth, rect.Bottom), new Point(rect.Right - outWidth, rect.Top) });
+            g.DrawLine(line, rect.Right - 1, rect.Bottom - 1, rect.Right - outWidth, rect.Top + 1);
+        }
+
+        using var handle = new SolidBrush(Color.FromArgb(235, 182, 238, 255));
+        g.FillRectangle(handle, rect.Left + Math.Max(2, inWidth) - 2, rect.Bottom - 6, 4, 5);
+        g.FillRectangle(handle, rect.Right - Math.Max(2, outWidth) - 2, rect.Bottom - 6, 4, 5);
+        g.ResetClip();
+    }
+
+    private (Rectangle FadeIn, Rectangle FadeOut) FadeHandleRects(Rectangle clipRect)
+    {
+        var handleWidth = LogicalToDeviceUnits(12);
+        var handleHeight = LogicalToDeviceUnits(12);
+        return (new Rectangle(clipRect.Left, clipRect.Bottom - handleHeight, handleWidth, handleHeight),
+            new Rectangle(clipRect.Right - handleWidth, clipRect.Bottom - handleHeight, handleWidth, handleHeight));
     }
 
     private void OnThumbnailReady()
@@ -997,6 +1042,8 @@ public sealed class TimelineCanvas : Control
             _dragSourceInUs = clip.SourceInUs;
             _dragInUs = clip.SourceInUs;
             _dragDurationUs = clip.SourceDurationUs;
+            _dragFadeInUs = clip.FadeInDurationUs;
+            _dragFadeOutUs = clip.FadeOutDurationUs;
             SelectTrack(track.Id);
 
             _dragClipIds.Clear();
@@ -1005,7 +1052,16 @@ public sealed class TimelineCanvas : Control
             _dragOriginTrackIndex = track.Index;
             _dragTrackIndexDelta = 0;
 
-            if (_dragClipIds.Count == 1 && e.X - rect.Left <= EdgeGrabPixels)
+            var fadeHandles = FadeHandleRects(rect);
+            if (_dragClipIds.Count == 1 && Project.FindAsset(clip.AssetId)?.HasAudio == true && fadeHandles.FadeIn.Contains(e.Location))
+            {
+                _mode = DragMode.FadeIn;
+            }
+            else if (_dragClipIds.Count == 1 && Project.FindAsset(clip.AssetId)?.HasAudio == true && fadeHandles.FadeOut.Contains(e.Location))
+            {
+                _mode = DragMode.FadeOut;
+            }
+            else if (_dragClipIds.Count == 1 && e.X - rect.Left <= EdgeGrabPixels)
             {
                 _mode = DragMode.TrimIn;
             }
@@ -1114,6 +1170,25 @@ public sealed class TimelineCanvas : Control
                 Invalidate();
                 break;
             }
+
+            case DragMode.FadeIn when _dragClipId is not null:
+            case DragMode.FadeOut when _dragClipId is not null:
+            {
+                var clip = Project.FindClip(_dragClipId)?.Clip;
+                if (clip is null) break;
+                var pointerUs = Math.Clamp(TimeAtX(e.X), clip.TimelineStartUs, clip.TimelineEndUs);
+                if (_mode == DragMode.FadeIn)
+                {
+                    _dragFadeInUs = Math.Clamp(pointerUs - clip.TimelineStartUs, 0, clip.TimelineDurationUs);
+                }
+                else
+                {
+                    _dragFadeOutUs = Math.Clamp(clip.TimelineEndUs - pointerUs, 0, clip.TimelineDurationUs);
+                }
+
+                Invalidate();
+                break;
+            }
         }
     }
 
@@ -1181,6 +1256,17 @@ public sealed class TimelineCanvas : Control
             case DragMode.TrimOut when _dragInUs + _dragDurationUs != Project.FindClip(clipId)?.Clip.SourceOutUs:
                 ApplyEdit("Trim clip out", p => TimelineEditor.TrimClipEnd(p, clipId, _dragInUs + _dragDurationUs));
                 break;
+
+            case DragMode.FadeIn or DragMode.FadeOut:
+            {
+                var clip = Project.FindClip(clipId)?.Clip;
+                if (clip is not null && (clip.FadeInDurationUs != _dragFadeInUs || clip.FadeOutDurationUs != _dragFadeOutUs))
+                {
+                    ApplyEdit("Set clip fades", p => TimelineEditor.SetClipAudio(p, clipId, clip.Volume, clip.Pan, _dragFadeInUs, _dragFadeOutUs));
+                }
+
+                break;
+            }
         }
 
         Invalidate();
@@ -1548,6 +1634,8 @@ public sealed class TimelineCanvas : Control
         Move,
         TrimIn,
         TrimOut,
+        FadeIn,
+        FadeOut,
         Pan,
         Marquee,
     }

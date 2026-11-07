@@ -454,8 +454,45 @@ public static class TimelineEditor
 
         var (track, clip) = found.Value;
         var index = track.Clips.IndexOf(clip);
-        track.Clips[index] = clip with { SpeedRatio = speedRatio };
+        track.Clips[index] = ClampFades(clip with { SpeedRatio = speedRatio });
         track.Clips.Sort(ByStartThenId);
+        return Validate(next);
+    }
+
+    /// <summary>
+    /// Applies the audio controls for a clip. Fades are timeline-time values and clamp to the
+    /// clip's current visible duration, which makes a drag beyond either edge stop gracefully.
+    /// </summary>
+    public static EditResult SetClipAudio(ProjectFile project, string clipId, double volume, double pan,
+        long fadeInDurationUs, long fadeOutDurationUs)
+    {
+        if (!double.IsFinite(volume) || volume < 0 || volume > 4)
+        {
+            return EditResult.Fail("invalid_clip_volume", "volume must be between 0 and 4", clipId);
+        }
+
+        if (!double.IsFinite(pan) || pan < -1 || pan > 1)
+        {
+            return EditResult.Fail("invalid_clip_pan", "pan must be between -1 (left) and 1 (right)", clipId);
+        }
+
+        var next = project.Clone();
+        var found = next.FindClip(clipId);
+        if (found is null)
+        {
+            return EditResult.Fail("clip_not_found", $"no clip with id '{clipId}'", clipId: clipId);
+        }
+
+        var (track, clip) = found.Value;
+        var duration = clip.TimelineDurationUs;
+        var index = track.Clips.IndexOf(clip);
+        track.Clips[index] = clip with
+        {
+            Volume = volume,
+            Pan = pan,
+            FadeInDurationUs = Math.Clamp(fadeInDurationUs, 0, duration),
+            FadeOutDurationUs = Math.Clamp(fadeOutDurationUs, 0, duration),
+        };
         return Validate(next);
     }
 
@@ -489,12 +526,12 @@ public static class TimelineEditor
         var clamped = Math.Clamp(newSourceInUs, minimum, maximum);
         var delta = clamped - clip.SourceInUs;
         var newSourceDuration = clip.SourceDurationUs - delta;
-        var updated = clip with
+        var updated = ClampFades(clip with
         {
             SourceInUs = clamped,
             SourceDurationUs = newSourceDuration,
             TimelineStartUs = clip.TimelineEndUs - TimelineMath.TimelineDurationUs(newSourceDuration, clip.SpeedRatio),
-        };
+        });
 
         var index = track.Clips.IndexOf(clip);
         track.Clips[index] = updated;
@@ -529,7 +566,7 @@ public static class TimelineEditor
 
         var clamped = Math.Clamp(newSourceOutUs, minimum, maximum);
         var index = track.Clips.IndexOf(clip);
-        track.Clips[index] = clip with { SourceDurationUs = clamped - clip.SourceInUs };
+        track.Clips[index] = ClampFades(clip with { SourceDurationUs = clamped - clip.SourceInUs });
         return Validate(next);
     }
 
@@ -566,14 +603,14 @@ public static class TimelineEditor
             return EditResult.Fail("duplicate_clip_id", $"a clip with id '{tailId}' already exists", clipId: tailId);
         }
 
-        var head = clip with { SourceDurationUs = sourceOffset };
-        var tail = clip with
+        var head = ClampFades(clip with { SourceDurationUs = sourceOffset });
+        var tail = ClampFades(clip with
         {
             Id = tailId,
             TimelineStartUs = atTimelineUs,
             SourceInUs = clip.SourceInUs + sourceOffset,
             SourceDurationUs = clip.SourceDurationUs - sourceOffset,
-        };
+        });
 
         var index = track.Clips.IndexOf(clip);
         track.Clips[index] = head;
@@ -638,14 +675,14 @@ public static class TimelineEditor
             var found = next.FindClip(original.Clip.Id)!.Value;
             var sourceOffset = found.Clip.TimelineOffsetToSourceUs(atTimelineUs - found.Clip.TimelineStartUs);
             var tailId = NextSplitId(next, found.Clip.Id);
-            var head = found.Clip with { SourceDurationUs = sourceOffset };
-            var tail = found.Clip with
+            var head = ClampFades(found.Clip with { SourceDurationUs = sourceOffset });
+            var tail = ClampFades(found.Clip with
             {
                 Id = tailId,
                 TimelineStartUs = atTimelineUs,
                 SourceInUs = found.Clip.SourceInUs + sourceOffset,
                 SourceDurationUs = found.Clip.SourceDurationUs - sourceOffset,
-            };
+            });
             var index = found.Track.Clips.IndexOf(found.Clip);
             found.Track.Clips[index] = head;
             found.Track.Clips.Add(tail);
@@ -736,6 +773,16 @@ public static class TimelineEditor
         }
 
         return earliest;
+    }
+
+    private static TimelineClip ClampFades(TimelineClip clip)
+    {
+        var duration = clip.TimelineDurationUs;
+        return clip with
+        {
+            FadeInDurationUs = Math.Clamp(clip.FadeInDurationUs, 0, duration),
+            FadeOutDurationUs = Math.Clamp(clip.FadeOutDurationUs, 0, duration),
+        };
     }
 
     /// <summary>
