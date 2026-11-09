@@ -143,10 +143,22 @@ public sealed class SequenceExporter
             result = validation with { OutputPath = full };
         }
 
+        // A preview cache has no user-selected destination to preserve.  Its validated temporary
+        // file is already a complete, decodable result, and keeping it avoids a replace operation
+        // against an application-container cache directory.
+        if (request.KeepValidatedTemporaryOutput)
+        {
+            var cachedBytes = new FileInfo(temp).Exists ? new FileInfo(temp).Length : 0;
+            return result with { OutputPath = temp, OutputBytes = cachedBytes };
+        }
+
         try
         {
             // The destination is replaced only now, after the file has been read back and decoded.
-            File.Move(temp, full, overwrite: true);
+            // A preview cache entry can have just been released by its previous decoder.  Windows may
+            // keep that handle pending briefly, so make a small, bounded retry before reporting a
+            // real replacement failure.  The temporary file remains the transaction boundary.
+            MoveIntoPlace(temp, full);
         }
         catch (Exception ex)
         {
@@ -200,7 +212,7 @@ public sealed class SequenceExporter
 
         try
         {
-            File.Move(temp, full, overwrite: true);
+            MoveIntoPlace(temp, full);
         }
         catch (Exception ex)
         {
@@ -504,6 +516,37 @@ public sealed class SequenceExporter
         var name = Path.GetFileNameWithoutExtension(outputPath);
         var extension = Path.GetExtension(outputPath);
         return Path.Combine(directory ?? ".", $".{name}.partial-{Guid.NewGuid().ToString("N")[..8]}{extension}");
+    }
+
+    private static void MoveIntoPlace(string temporaryPath, string destinationPath)
+    {
+        const int attempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                // The non-overwrite overload maps to the normal same-directory rename path when
+                // this is a new file.  In an application-container cache directory the overwrite
+                // variant can be denied even though the newly rendered destination is absent.
+                if (File.Exists(destinationPath))
+                {
+                    File.Move(temporaryPath, destinationPath, overwrite: true);
+                }
+                else
+                {
+                    File.Move(temporaryPath, destinationPath);
+                }
+                return;
+            }
+            catch (IOException) when (attempt < attempts)
+            {
+                Thread.Sleep(100);
+            }
+            catch (UnauthorizedAccessException) when (attempt < attempts)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 
     private static void TryDelete(string path)

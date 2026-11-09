@@ -783,4 +783,10 @@ public sealed class ExportRequest
     public int MaxVideoBitrateKbps { get; init; }
 
     public bool ValidateOutput { get; init; } = true;
+
+    /// <summary>
+    /// Keeps the fully validated sibling temporary file as the result.  This is for disposable,
+    /// process-local preview caches only; user-facing exports always replace their requested path.
+    /// </summary>
+    public bool KeepValidatedTemporaryOutput { get; init; }
 }
