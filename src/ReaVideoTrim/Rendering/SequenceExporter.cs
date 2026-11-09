@@ -84,6 +84,15 @@ public sealed class SequenceExporter
 
     public event Action<string>? LogLine;
 
+    /// <summary>Runs the established transactional exporter off the UI thread.</summary>
+    public Task<SequenceExportResult> ExportAsync(
+        ProjectFile project,
+        string outputPath,
+        ExportRequest request,
+        string? logPath,
+        CancellationToken cancellation) =>
+        Task.Run(() => Export(project, outputPath, request, logPath, cancellation));
+
     /// <summary>Renders the whole timeline. The last argument of the plan is replaced by the output path.</summary>
     public SequenceExportResult Export(
         ProjectFile project,
@@ -102,6 +111,11 @@ public sealed class SequenceExporter
         catch (RenderPlanException ex)
         {
             return new SequenceExportResult { Success = false, Error = $"{ex.Code}: {ex.Message}" };
+        }
+
+        if (cancellation.IsCancellationRequested)
+        {
+            return Cancelled(plan, outputPath);
         }
 
         var full = Path.GetFullPath(outputPath);
@@ -129,10 +143,22 @@ public sealed class SequenceExporter
             result = validation with { OutputPath = full };
         }
 
+        // A preview cache has no user-selected destination to preserve.  Its validated temporary
+        // file is already a complete, decodable result, and keeping it avoids a replace operation
+        // against an application-container cache directory.
+        if (request.KeepValidatedTemporaryOutput)
+        {
+            var cachedBytes = new FileInfo(temp).Exists ? new FileInfo(temp).Length : 0;
+            return result with { OutputPath = temp, OutputBytes = cachedBytes };
+        }
+
         try
         {
             // The destination is replaced only now, after the file has been read back and decoded.
-            File.Move(temp, full, overwrite: true);
+            // A preview cache entry can have just been released by its previous decoder.  Windows may
+            // keep that handle pending briefly, so make a small, bounded retry before reporting a
+            // real replacement failure.  The temporary file remains the transaction boundary.
+            MoveIntoPlace(temp, full);
         }
         catch (Exception ex)
         {
@@ -186,7 +212,7 @@ public sealed class SequenceExporter
 
         try
         {
-            File.Move(temp, full, overwrite: true);
+            MoveIntoPlace(temp, full);
         }
         catch (Exception ex)
         {
@@ -244,6 +270,22 @@ public sealed class SequenceExporter
         try
         {
             using var process = Process.Start(psi) ?? throw new InvalidOperationException("Could not start ffmpeg.");
+            using var cancellationRegistration = cancellation.Register(() =>
+            {
+                // Progress lines are emitted by ffmpeg, not by our clock. Registering directly with
+                // the token keeps Cancel responsive even while an encoder is between progress writes.
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // The process can exit or be disposed at the same moment cancellation arrives.
+                }
+            });
 
             var stderrTask = Task.Run(() =>
             {
@@ -368,6 +410,16 @@ public sealed class SequenceExporter
         };
     }
 
+    private static SequenceExportResult Cancelled(RenderPlan plan, string outputPath) => new()
+    {
+        Success = false,
+        OutputPath = Path.GetFullPath(outputPath),
+        SegmentCount = plan.Segments.Count,
+        TotalFrames = plan.TotalFrames,
+        ExpectedDurationSeconds = plan.DurationUs / 1_000_000.0,
+        Error = "cancelled",
+    };
+
     /// <summary>
     /// Reads the render back: duration within 1.5 frames of the plan, both streams present, and a full
     /// decode with no errors. This is the difference between "ffmpeg said 0" and "the file is a video".
@@ -464,6 +516,37 @@ public sealed class SequenceExporter
         var name = Path.GetFileNameWithoutExtension(outputPath);
         var extension = Path.GetExtension(outputPath);
         return Path.Combine(directory ?? ".", $".{name}.partial-{Guid.NewGuid().ToString("N")[..8]}{extension}");
+    }
+
+    private static void MoveIntoPlace(string temporaryPath, string destinationPath)
+    {
+        const int attempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                // The non-overwrite overload maps to the normal same-directory rename path when
+                // this is a new file.  In an application-container cache directory the overwrite
+                // variant can be denied even though the newly rendered destination is absent.
+                if (File.Exists(destinationPath))
+                {
+                    File.Move(temporaryPath, destinationPath, overwrite: true);
+                }
+                else
+                {
+                    File.Move(temporaryPath, destinationPath);
+                }
+                return;
+            }
+            catch (IOException) when (attempt < attempts)
+            {
+                Thread.Sleep(100);
+            }
+            catch (UnauthorizedAccessException) when (attempt < attempts)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 
     private static void TryDelete(string path)

@@ -89,6 +89,12 @@ internal static class TimelineSelfTest
             new("A28", "the sample project is valid and exports its metadata", SampleProject),
             new("A29", "normalization cannot mutate live state or undo history", NormalizationPurity),
             new("A30", "clip transforms persist and feed composition", ClipTransforms),
+            new("A31", "multi-clip selection has stable toggle and range semantics", MultiClipSelection),
+            new("A32", "group moves preserve offsets and reject invalid placement atomically", GroupMove),
+            new("A33", "multi-track split is atomic and has one undo entry", MultiTrackSplit),
+            new("A34", "clip speed persists, remaps timeline time, and feeds FFmpeg", ClipSpeedRemapping),
+            new("A35", "clip audio gain, pan, and fades persist and feed FFmpeg", ClipAudioControls),
+            new("A36", "production export profiles, hardware fallback, and cancellation are deterministic", ProductionExportEngine),
         };
 
         var checks = new List<Check>();
@@ -464,6 +470,81 @@ internal static class TimelineSelfTest
         var negative = TimelineEditor.MoveClip(project, "c1", -1);
         t.Assert("negative start rejected", !negative.Ok && negative.Error?.Code == "negative_timeline_start",
             "negative_timeline_start", negative.Error?.Code ?? "ok");
+    }
+
+    private static void MultiClipSelection(Ctx t)
+    {
+        var selection = new TimelineSelection();
+        t.Assert("single selection establishes primary", selection.SelectSingle("c2") && selection.PrimaryId == "c2",
+            "primary c2", selection.PrimaryId ?? "none");
+        t.Assert("ctrl toggle adds a second clip", selection.Toggle("c4") && selection.ClipIds.ToHashSet().SetEquals(new[] { "c2", "c4" }),
+            "c2,c4", string.Join(",", selection.ClipIds.OrderBy(id => id)));
+        t.Assert("ctrl toggle removes the primary", selection.Toggle("c4") && selection.ClipIds.ToHashSet().SetEquals(new[] { "c2" }) && selection.PrimaryId == "c2",
+            "c2 remains primary", (selection.PrimaryId ?? "none") + ":" + string.Join(",", selection.ClipIds));
+        t.Assert("shift range selects display order", selection.SelectRange(new[] { "c1", "c2", "c3", "c4" }, "c4") &&
+            selection.ClipIds.ToHashSet().SetEquals(new[] { "c2", "c3", "c4" }), "c2,c3,c4", string.Join(",", selection.ClipIds.OrderBy(id => id)));
+
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("c2", "t1", "a1", 0, 0, 1_000_000)));
+        t.Assert("selection prunes deleted clips", selection.Prune(project) && selection.ClipIds.ToHashSet().SetEquals(new[] { "c2" }),
+            "c2", string.Join(",", selection.ClipIds));
+    }
+
+    private static void GroupMove(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("a", "t1", "a1", 1_000_000, 0, 1_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("b", "t2", "a2", 3_000_000, 0, 2_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("blocker", "t1", "a1", 4_000_000, 0, 1_000_000)));
+        var moved = Must(TimelineEditor.MoveClips(project, new[] { "a", "b" }, 4_000_000));
+        t.EqualLong("group applies one timeline delta to first clip", 5_000_000, moved.FindClip("a")!.Value.Clip.TimelineStartUs);
+        t.EqualLong("group preserves relative offset", 7_000_000, moved.FindClip("b")!.Value.Clip.TimelineStartUs);
+        t.Equal("group preserves source tracks", "t1,t2", moved.FindClip("a")!.Value.Clip.TrackId + "," + moved.FindClip("b")!.Value.Clip.TrackId);
+
+        var shifted = Must(TimelineEditor.MoveClips(project, new[] { "a" }, 4_000_000, 1));
+        t.Equal("vertical group move changes target track", "t2", shifted.FindClip("a")!.Value.Clip.TrackId);
+        t.EqualLong("vertical group move preserves time delta", 5_000_000, shifted.FindClip("a")!.Value.Clip.TimelineStartUs);
+
+        var snapshot = ProjectStore.Serialize(project);
+        var collision = TimelineEditor.MoveClips(project, new[] { "a", "b" }, 3_000_000);
+        t.Assert("group collision is rejected", !collision.Ok && collision.Error?.Code == "overlapping_clips",
+            "overlapping_clips", collision.Error?.Code ?? "ok");
+        t.Equal("group collision leaves source untouched", snapshot, ProjectStore.Serialize(project));
+
+        var negative = TimelineEditor.MoveClips(project, new[] { "a", "b" }, -2_000_000);
+        t.Assert("group cannot cross timeline zero", !negative.Ok && negative.Error?.Code == "negative_timeline_start",
+            "negative_timeline_start", negative.Error?.Code ?? "ok");
+        var outside = TimelineEditor.MoveClips(project, new[] { "a" }, 0, -1);
+        t.Assert("group cannot leave available tracks", !outside.Ok && outside.Error?.Code == "track_out_of_range",
+            "track_out_of_range", outside.Error?.Code ?? "ok");
+    }
+
+    private static void MultiTrackSplit(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("a", "t1", "a1", 0, 100_000, 5_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("b", "t2", "a2", 1_000_000, 200_000, 5_000_000)));
+        project = Must(TimelineEditor.AddClip(project, Clip("outside", "t1", "a1", 8_000_000, 0, 1_000_000)));
+        var session = new TimelineSession(project);
+        var split = session.Apply("Split selected clips", p => TimelineEditor.SplitClipsAt(p, new[] { "a", "b", "outside" }, 3_000_000));
+        t.Assert("two intersecting selected clips split", split.Ok && split.CreatedClipIds.Count == 2,
+            "2 tails", split.CreatedClipIds.Count.ToString(CultureInfo.InvariantCulture));
+        t.Equal("one history entry records the group split", 1, session.History.UndoDepth);
+        t.Equal("each affected track gains one tail while outside clips remain", "3,2", session.Project.FindTrack("t1")!.Clips.Count + "," + session.Project.FindTrack("t2")!.Clips.Count);
+        t.EqualLong("first head ends at playhead", 3_000_000, session.Project.FindClip("a")!.Value.Clip.TimelineEndUs);
+        t.EqualLong("second tail starts at playhead", 3_000_000, session.Project.FindClip(split.CreatedClipIds[1])!.Value.Clip.TimelineStartUs);
+        t.Equal("unselected/outside clip remains whole", 1_000_000, session.Project.FindClip("outside")!.Value.Clip.SourceDurationUs);
+
+        var frameAligned = TimelineEditor.SplitClipsAt(project, new[] { "a" }, 3_012_000);
+        t.EqualLong("split rounds playhead to exact output frame", 3_000_000,
+            frameAligned.Project!.FindClip("a")!.Value.Clip.TimelineEndUs);
+
+        var undone = session.Undo(out _);
+        t.Assert("one undo reverses all splits", undone && session.Project.AllClips.Count() == 3,
+            "three original clips", session.Project.AllClips.Count().ToString(CultureInfo.InvariantCulture));
+        var allTracks = TimelineEditor.SplitClipsAt(project, Array.Empty<string>(), 3_000_000);
+        t.Assert("empty selection splits all intersecting tracks", allTracks.Ok && allTracks.CreatedClipIds.Count == 2,
+            "2 tails", allTracks.CreatedClipIds.Count.ToString(CultureInfo.InvariantCulture));
     }
 
     private static void CrossTrackMove(Ctx t)
@@ -1289,6 +1370,161 @@ internal static class TimelineSelfTest
             && plan.FilterComplex.Contains("rotate=-0.78539816", StringComparison.Ordinal)
             && plan.FilterComplex.Contains("scale=2400:1350", StringComparison.Ordinal),
             "zoom, alpha and rotation filters", plan.FilterComplex);
+    }
+
+    private static void ClipSpeedRemapping(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("speed", "t1", "a1", 1_000_000, 0, 3_000_000)));
+        project = Must(TimelineEditor.SetClipSpeed(project, "speed", 2.0));
+
+        var clip = project.FindClip("speed")!.Value.Clip;
+        t.Equal("speed ratio stored", 2.0, clip.SpeedRatio);
+        t.EqualLong("2x halves timeline duration", 1_500_000, clip.TimelineDurationUs);
+        t.EqualLong("clip end follows remapped duration", 2_500_000, clip.TimelineEndUs);
+        t.EqualLong("project duration follows remapped clip", 2_500_000, project.DurationUs);
+        t.EqualLong("timeline position maps to source at speed", 1_000_000,
+            SequenceEvaluator.Evaluate(project, 1_500_000).VideoLayers.Single().SourceTimeUs);
+
+        var reloaded = ProjectStore.Deserialize(ProjectStore.Serialize(project));
+        t.Equal("speed survives save/load", 2.0, reloaded.FindClip("speed")!.Value.Clip.SpeedRatio);
+
+        var invalid = TimelineEditor.SetClipSpeed(project, "speed", 4.1);
+        t.Assert("out-of-range speed is refused without mutation", !invalid.Ok && project.FindClip("speed")!.Value.Clip.SpeedRatio == 2.0,
+            "refused and unchanged", invalid.Error?.Code ?? "accepted");
+
+        var session = new TimelineSession(project);
+        t.Assert("speed edit enters undo history", session.Apply("Set clip speed", p => TimelineEditor.SetClipSpeed(p, "speed", 0.5)).Ok,
+            "accepted", "refused");
+        t.Equal("undo sees original speed", true, session.Undo(out _));
+        t.Equal("undo restores speed", 2.0, session.Project.FindClip("speed")!.Value.Clip.SpeedRatio);
+        t.Equal("redo sees speed edit", true, session.Redo(out _));
+        t.Equal("redo restores changed speed", 0.5, session.Project.FindClip("speed")!.Value.Clip.SpeedRatio);
+
+        var mediaPath = t.Path("speed-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var renderProject = BaseProject();
+        renderProject.Assets.Clear();
+        renderProject.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1, HasAudio = true,
+        });
+        renderProject = Must(TimelineEditor.AddTrack(renderProject, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        renderProject = Must(TimelineEditor.AddClip(renderProject, Clip("render-speed", "t1", "a1", 0, 0, 3_000_000)));
+        renderProject = Must(TimelineEditor.SetClipSpeed(renderProject, "render-speed", 4.0));
+        var plan = RenderPlanBuilder.Build(renderProject, new ExportRequest());
+        t.Assert("render plan uses setpts and chained pitch-correct tempo", plan.FilterComplex.Contains("setpts=PTS/4", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("atempo=2,atempo=2", StringComparison.Ordinal),
+            "4x video and audio remapping filters", plan.FilterComplex);
+
+        t.Equal("slow speed splits source at timeline boundary", 1_000_000,
+            Must(TimelineEditor.SplitClip(Must(TimelineEditor.SetClipSpeed(project, "speed", 0.5)), "speed", 3_000_000))
+                .FindClip("speed")!.Value.Clip.SourceDurationUs);
+    }
+
+    private static void ClipAudioControls(Ctx t)
+    {
+        var project = TwoTrackProject();
+        project = Must(TimelineEditor.AddClip(project, Clip("audio", "t1", "a1", 0, 0, 3_000_000)));
+        project = Must(TimelineEditor.SetClipAudio(project, "audio", 2.0, 0.25, 1_000_000, 2_000_000));
+        var clip = project.FindClip("audio")!.Value.Clip;
+        t.Equal("volume stored", 2.0, clip.Volume);
+        t.Equal("pan stored", 0.25, clip.Pan);
+        t.EqualLong("fade in stored", 1_000_000, clip.FadeInDurationUs);
+        t.EqualLong("fade out stored", 2_000_000, clip.FadeOutDurationUs);
+
+        var reloaded = ProjectStore.Deserialize(ProjectStore.Serialize(project));
+        var persisted = reloaded.FindClip("audio")!.Value.Clip;
+        t.Assert("audio values survive save/load", persisted.Volume == 2.0 && persisted.Pan == 0.25
+            && persisted.FadeInDurationUs == 1_000_000 && persisted.FadeOutDurationUs == 2_000_000,
+            "all controls persisted", ProjectStore.Serialize(reloaded));
+
+        var composition = SequenceEvaluator.Evaluate(project, 500_000);
+        t.Assert("audio values reach composition", composition.AudioLayers.Single().Volume == 2.0
+            && composition.AudioLayers.Single().Pan == 0.25, "volume and pan", "missing");
+
+        var clamped = Must(TimelineEditor.SetClipAudio(project, "audio", 1, 0, 99_000_000, -1));
+        var clampedClip = clamped.FindClip("audio")!.Value.Clip;
+        t.EqualLong("fade in clamps to clip duration", 3_000_000, clampedClip.FadeInDurationUs);
+        t.EqualLong("negative fade out clamps to zero", 0, clampedClip.FadeOutDurationUs);
+
+        var invalid = TimelineEditor.SetClipAudio(project, "audio", 4.1, 0, 0, 0);
+        t.Assert("invalid volume is refused without mutation", !invalid.Ok && project.FindClip("audio")!.Value.Clip.Volume == 2.0,
+            "refused and unchanged", invalid.Error?.Code ?? "accepted");
+
+        var session = new TimelineSession(project);
+        t.Assert("audio edit enters undo history", session.Apply("Set clip audio", p => TimelineEditor.SetClipAudio(p, "audio", 0.5, -1, 0, 0)).Ok,
+            "accepted", "refused");
+        t.Equal("audio undo", true, session.Undo(out _));
+        t.Equal("undo restores gain", 2.0, session.Project.FindClip("audio")!.Value.Clip.Volume);
+        t.Equal("audio redo", true, session.Redo(out _));
+        t.Equal("redo restores pan", -1.0, session.Project.FindClip("audio")!.Value.Clip.Pan);
+
+        var mediaPath = t.Path("audio-effects-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var renderProject = BaseProject();
+        renderProject.Assets.Clear();
+        renderProject.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1, HasAudio = true,
+        });
+        renderProject = Must(TimelineEditor.AddTrack(renderProject, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        renderProject = Must(TimelineEditor.AddClip(renderProject, Clip("render-audio", "t1", "a1", 0, 0, 3_000_000)));
+        renderProject = Must(TimelineEditor.SetClipAudio(renderProject, "render-audio", 2, 0.25, 1_000_000, 2_000_000));
+        var plan = RenderPlanBuilder.Build(renderProject, new ExportRequest());
+        t.Assert("render plan carries gain, pan and fades", plan.FilterComplex.Contains("volume=2", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("pan=stereo|c0=1*c0|c1=0.75*c1", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("afade=t=in:st=0:d=1", StringComparison.Ordinal)
+            && plan.FilterComplex.Contains("afade=t=out:st=1:d=2", StringComparison.Ordinal),
+            "gain, pan and fade filters", plan.FilterComplex);
+    }
+
+    private static void ProductionExportEngine(Ctx t)
+    {
+        var hardware = HardwareProbe.ParseEncoders(" V..... h264_nvenc\n V..... h264_qsv\n V..... h264_amf");
+        t.Assert("hardware parser finds all supported encoders", hardware.Supports(HardwareEncoder.Nvenc)
+            && hardware.Supports(HardwareEncoder.QuickSync) && hardware.Supports(HardwareEncoder.AmdAmf),
+            "NVENC, QSV and AMF", string.Join(',', hardware.Available));
+        t.Equal("hardware preference is deterministic", HardwareEncoder.Nvenc, hardware.Preferred);
+
+        var software = ExportEngine.ResolveOptions(ExportProfile.Custom,
+            HardwareProbe.ParseEncoders(string.Empty), useHardware: true);
+        t.Equal("missing hardware falls back to software", HardwareEncoder.Software, software.Encoder);
+        t.Equal("software encoder name", "libx264", HardwareProbe.EncoderName(software.Encoder));
+
+        var profiled = ExportEngine.ApplyProfile(BaseProject(), ExportProfile.UltraHd30);
+        t.Equal("4K profile width", 3840, profiled.Canvas.Width);
+        t.Equal("4K profile height", 2160, profiled.Canvas.Height);
+        t.Equal("4K profile frame rate", 30, profiled.Canvas.FpsNum);
+        var request = ExportEngine.CreateRequest(new ExportOptions(ExportProfile.YouTube1080, HardwareEncoder.Nvenc));
+        t.Assert("profile generates capped hardware request", request.VideoEncoder == "h264_nvenc"
+            && request.VideoBitrateKbps == 8_000 && request.MaxVideoBitrateKbps == 12_000 && request.Preset == "p5",
+            "nvenc 8/12 Mbps request", $"{request.VideoEncoder} {request.VideoBitrateKbps}/{request.MaxVideoBitrateKbps} {request.Preset}");
+
+        var mediaPath = t.Path("cancel-export-source.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 0 });
+        var info = new FileInfo(mediaPath);
+        var project = BaseProject();
+        project.Assets.Clear();
+        project.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = info.Length, MtimeTicks = info.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1, HasAudio = true,
+        });
+        project = Must(TimelineEditor.AddTrack(project, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        project = Must(TimelineEditor.AddClip(project, Clip("cancel", "t1", "a1", 0, 0, 3_000_000)));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var output = t.Path("cancelled.mp4");
+        var cancelled = new ExportEngine().ExportAsync(project, output,
+            new ExportOptions(ExportProfile.Custom, HardwareEncoder.Software, ValidateOutput: false), null, cancellation.Token)
+            .GetAwaiter().GetResult();
+        t.Assert("cancelled export reports cancellation without output", !cancelled.Success && cancelled.Error == "cancelled" && !File.Exists(output),
+            "cancelled with no output", $"success={cancelled.Success}, error={cancelled.Error}");
     }
 
     private static void SampleProject(Ctx t)

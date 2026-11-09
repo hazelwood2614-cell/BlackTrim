@@ -253,6 +253,24 @@ public sealed record TimelineClip
 
     [JsonPropertyName("source_duration_us")] public long SourceDurationUs { get; init; }
 
+    /// <summary>
+    /// Playback rate relative to the source. Source in/out always describe the unmodified media;
+    /// this value changes only how much timeline time that source span occupies.
+    /// </summary>
+    [JsonPropertyName("speed_ratio")] public double SpeedRatio { get; init; } = 1.0;
+
+    /// <summary>Linear audio gain. One is unity (0 dB); four is the +12 dB maximum.</summary>
+    [JsonPropertyName("volume")] public double Volume { get; init; } = 1.0;
+
+    /// <summary>Stereo balance from -1 (left) through zero (centre) to +1 (right).</summary>
+    [JsonPropertyName("pan")] public double Pan { get; init; }
+
+    /// <summary>Timeline-time audio fade at the head of the clip.</summary>
+    [JsonPropertyName("fade_in_duration_us")] public long FadeInDurationUs { get; init; }
+
+    /// <summary>Timeline-time audio fade at the tail of the clip.</summary>
+    [JsonPropertyName("fade_out_duration_us")] public long FadeOutDurationUs { get; init; }
+
     /// <summary>Uniform visual zoom. One is the fitted source size; values are bounded by validation.</summary>
     [JsonPropertyName("scale")] public double Scale { get; init; } = 1.0;
 
@@ -262,9 +280,16 @@ public sealed record TimelineClip
     /// <summary>Clockwise visual rotation around the output canvas centre, in degrees.</summary>
     [JsonPropertyName("rotation_degrees")] public double RotationDegrees { get; init; }
 
-    [JsonIgnore] public long TimelineEndUs => TimelineStartUs + SourceDurationUs;
+    /// <summary>Duration occupied on the timeline after speed remapping, rounded deterministically.</summary>
+    [JsonIgnore] public long TimelineDurationUs => TimelineMath.TimelineDurationUs(SourceDurationUs, SpeedRatio);
+
+    [JsonIgnore] public long TimelineEndUs => TimelineStartUs + TimelineDurationUs;
 
     [JsonIgnore] public long SourceOutUs => SourceInUs + SourceDurationUs;
+
+    /// <summary>Maps a relative timeline offset to its source-media offset for this clip.</summary>
+    public long TimelineOffsetToSourceUs(long timelineOffsetUs) =>
+        TimelineMath.TimelineOffsetToSourceUs(timelineOffsetUs, SpeedRatio, SourceDurationUs);
 
     public TimelineClip Copy() => this with { };
 }
@@ -590,6 +615,35 @@ public static class ProjectValidator
                 {
                     issues.Add(new ValidationIssue(ValidationSeverity.Error, "zero_duration",
                         $"clip '{clip.Id}' has a source duration of {clip.SourceDurationUs} us; it must be positive",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.SpeedRatio) || clip.SpeedRatio < TimelineMath.MinSpeedRatio || clip.SpeedRatio > TimelineMath.MaxSpeedRatio)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_speed",
+                        $"clip '{clip.Id}' has speed {clip.SpeedRatio:0.###}; use a value from {TimelineMath.MinSpeedRatio:0.##} to {TimelineMath.MaxSpeedRatio:0.##}",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.Volume) || clip.Volume < 0 || clip.Volume > 4)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_volume",
+                        $"clip '{clip.Id}' has volume {clip.Volume:0.###}; use a value from 0 to 4",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (!double.IsFinite(clip.Pan) || clip.Pan < -1 || clip.Pan > 1)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_pan",
+                        $"clip '{clip.Id}' has pan {clip.Pan:0.###}; use a value from -1 to 1",
+                        TrackId: track.Id, ClipId: clip.Id));
+                }
+
+                if (clip.FadeInDurationUs < 0 || clip.FadeInDurationUs > clip.TimelineDurationUs
+                    || clip.FadeOutDurationUs < 0 || clip.FadeOutDurationUs > clip.TimelineDurationUs)
+                {
+                    issues.Add(new ValidationIssue(ValidationSeverity.Error, "invalid_clip_fade",
+                        $"clip '{clip.Id}' has fades outside 0..{clip.TimelineDurationUs} us",
                         TrackId: track.Id, ClipId: clip.Id));
                 }
 

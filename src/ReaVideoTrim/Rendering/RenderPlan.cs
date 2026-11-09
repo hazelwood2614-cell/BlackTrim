@@ -18,7 +18,14 @@ public sealed record LaneInput(
     LayerPlacement? Placement = null,
     double Scale = 1.0,
     double Opacity = 1.0,
-    double RotationDegrees = 0.0);
+    double RotationDegrees = 0.0,
+    double SpeedRatio = 1.0,
+    double Volume = 1.0,
+    double Pan = 0.0,
+    long FadeInDurationUs = 0,
+    long FadeOutDurationUs = 0,
+    long ClipTimelineDurationUs = 0,
+    long ClipTimelineOffsetUs = 0);
 
 /// <summary>One rendered run: exactly <see cref="FrameCount"/> video frames and one audio stream.</summary>
 public sealed record RenderSegment(
@@ -375,13 +382,17 @@ public static class RenderPlanBuilder
                 }
 
                 var offset = layer.SourceTimeUs;
-                var readUs = Math.Min(segmentDurationUs + 2 * FrameUs(canvas), Math.Max(0, asset.DurationUs - offset));
+                var readUs = SourceReadUs(segmentDurationUs, layer.Clip.SpeedRatio, asset.DurationUs - offset, canvas);
                 var placement = asset.Width > 0 && asset.Height > 0
                     ? CompositionLayout.Fit(asset.Width, asset.Height, canvas.Width, canvas.Height)
                     : (LayerPlacement?)null;
                 var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
                     offset, readUs, IsVideo: true, IsAudio: false, HasAudio: asset.HasAudio, Placement: placement,
-                    Scale: layer.Scale, Opacity: layer.Opacity, RotationDegrees: layer.RotationDegrees);
+                    Scale: layer.Scale, Opacity: layer.Opacity, RotationDegrees: layer.RotationDegrees,
+                    SpeedRatio: layer.Clip.SpeedRatio, Volume: layer.Clip.Volume, Pan: layer.Clip.Pan,
+                    FadeInDurationUs: layer.Clip.FadeInDurationUs, FadeOutDurationUs: layer.Clip.FadeOutDurationUs,
+                    ClipTimelineDurationUs: layer.Clip.TimelineDurationUs,
+                    ClipTimelineOffsetUs: sourceSegment.StartUs - layer.Clip.TimelineStartUs);
                 videoLanes.Add(lane);
                 plan.Inputs.Add(lane);
                 AddInput(plan, offset, readUs, asset.Path);
@@ -414,9 +425,13 @@ public static class RenderPlanBuilder
 
 
                 var offset = layer.SourceTimeUs;
-                var readUs = Math.Min(segmentDurationUs + 2 * FrameUs(canvas), Math.Max(0, asset.DurationUs - offset));
+                var readUs = SourceReadUs(segmentDurationUs, layer.Clip.SpeedRatio, asset.DurationUs - offset, canvas);
                 var lane = new LaneInput(inputIndex, layer.Clip.Id, asset.Id, asset.Path, layer.Track.Index,
-                    offset, readUs, IsVideo: false, IsAudio: true, HasAudio: asset.HasAudio);
+                    offset, readUs, IsVideo: false, IsAudio: true, HasAudio: asset.HasAudio,
+                    SpeedRatio: layer.Clip.SpeedRatio, Volume: layer.Clip.Volume, Pan: layer.Clip.Pan,
+                    FadeInDurationUs: layer.Clip.FadeInDurationUs, FadeOutDurationUs: layer.Clip.FadeOutDurationUs,
+                    ClipTimelineDurationUs: layer.Clip.TimelineDurationUs,
+                    ClipTimelineOffsetUs: sourceSegment.StartUs - layer.Clip.TimelineStartUs);
                 audioLanes.Add(lane);
                 plan.Inputs.Add(lane);
                 AddInput(plan, offset, readUs, asset.Path);
@@ -488,9 +503,9 @@ public static class RenderPlanBuilder
                 // format=rgba must precede pad: padding with a transparent colour into a yuv frame
                 // would silently become opaque black and hide the layer underneath.
                 filters.Add(string.Format(ci,
-                    "[{0}:v]fps={1}/{2},{3},{4},setpts=PTS-STARTPTS," +
-                    "tpad=stop_mode=clone:stop_duration={5},trim=end_frame={6},setpts=PTS-STARTPTS[{7}]",
-                    lane.InputIndex, plan.FpsNum, plan.FpsDen, geometry, laneFrameTrim,
+                    "[{0}:v]setpts=PTS-STARTPTS,{3},{4},fps={1}/{2},{5}," +
+                    "tpad=stop_mode=clone:stop_duration={6},trim=end_frame={7},setpts=PTS-STARTPTS[{8}]",
+                    lane.InputIndex, plan.FpsNum, plan.FpsDen, geometry, SpeedRemapping.VideoSetPts(lane.SpeedRatio), laneFrameTrim,
                     (frameCount / plan.Fps).ToString("0.000000", ci), frameCount, label));
 
                 var next = $"o{segmentIndex}_{laneIndex}";
@@ -529,17 +544,19 @@ public static class RenderPlanBuilder
                 foreach (var lane in audioLanes)
                 {
                     var label = $"a{segmentIndex}_{ai}";
-                    var fadeIn = segmentSeconds > 4 * AudioFadeSeconds ? AudioFadeSeconds : 0;
-                    var fadeOutStart = Math.Max(0, segmentSeconds - AudioFadeSeconds);
-                    var fades = fadeIn > 0
-                        ? string.Format(ci, ",afade=t=in:st=0:d={0},afade=t=out:st={1}:d={0}",
-                            fadeIn.ToString("0.000000", ci), fadeOutStart.ToString("0.000000", ci))
+                    var fades = AudioEffects.FadeChain(lane.FadeInDurationUs, lane.FadeOutDurationUs, lane.ClipTimelineDurationUs);
+                    var shiftedClipClock = lane.ClipTimelineOffsetUs > 0
+                        ? string.Format(ci, ",asetpts=PTS+{0}/TB", TimelineMath.ToSeconds(lane.ClipTimelineOffsetUs).ToString("0.000000", ci))
                         : string.Empty;
+                    var fadeFilters = string.IsNullOrEmpty(fades) ? string.Empty : "," + fades;
 
                     filters.Add(string.Format(ci,
-                        "[{0}:a]atrim=start=0:end={1},asetpts=PTS-STARTPTS,aresample={2}," +
-                        "aformat=sample_fmts=fltp:channel_layouts=stereo{3},atrim=end={1},asetpts=PTS-STARTPTS[{4}]",
-                        lane.InputIndex, segmentSeconds.ToString("0.000000", ci), DefaultAudioSampleRate, fades, label));
+                        "[{0}:a]atrim=start=0:end={1},asetpts=PTS-STARTPTS,{2}{3},{4},{5}{6},asetpts=PTS-STARTPTS,aresample={7}," +
+                        "aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=end={8},asetpts=PTS-STARTPTS[{9}]",
+                        lane.InputIndex, TimelineMath.ToSeconds(lane.ReadUs).ToString("0.000000", ci),
+                        SpeedRemapping.AudioTempoChain(lane.SpeedRatio), shiftedClipClock, AudioEffects.Volume(lane.Volume),
+                        AudioEffects.StereoPan(lane.Pan), fadeFilters, DefaultAudioSampleRate,
+                        segmentSeconds.ToString("0.000000", ci), label));
                     laneLabels.Add(label);
                     ai++;
                 }
@@ -649,11 +666,29 @@ public static class RenderPlanBuilder
         args.Add("-map");
         args.Add("[aout]");
         args.Add("-c:v");
-        args.Add("libx264");
-        args.Add("-preset");
-        args.Add(request.Preset);
-        args.Add("-crf");
-        args.Add(request.Crf.ToString(ci));
+        args.Add(request.VideoEncoder);
+        if (!string.IsNullOrWhiteSpace(request.Preset))
+        {
+            args.Add("-preset");
+            args.Add(request.Preset);
+        }
+        if (request.VideoBitrateKbps > 0)
+        {
+            args.Add("-b:v");
+            args.Add(request.VideoBitrateKbps.ToString(ci) + "k");
+            if (request.MaxVideoBitrateKbps > 0)
+            {
+                args.Add("-maxrate");
+                args.Add(request.MaxVideoBitrateKbps.ToString(ci) + "k");
+                args.Add("-bufsize");
+                args.Add((request.MaxVideoBitrateKbps * 2).ToString(ci) + "k");
+            }
+        }
+        else
+        {
+            args.Add("-crf");
+            args.Add(request.Crf.ToString(ci));
+        }
         args.Add("-pix_fmt");
         args.Add("yuv420p");
         args.Add("-r");
@@ -694,6 +729,17 @@ public static class RenderPlanBuilder
         plan.Arguments.Add(path);
     }
 
+    /// <summary>
+    /// ffmpeg reads source-time, while segments are expressed in timeline-time. Read enough source
+    /// material for the mapped interval plus a small frame cushion for decoder boundaries.
+    /// </summary>
+    private static long SourceReadUs(long timelineDurationUs, double speedRatio, long sourceAvailableUs, CanvasSpec canvas)
+    {
+        var mapped = TimelineMath.TimelineOffsetToSourceUs(timelineDurationUs, speedRatio, long.MaxValue);
+        var cushion = 2 * FrameUs(canvas);
+        return Math.Min(Math.Max(0, sourceAvailableUs), Math.Max(1, mapped + cushion));
+    }
+
     private static void AddColorInput(RenderPlan plan, CanvasSpec canvas, long durationUs)
     {
         var ci = CultureInfo.InvariantCulture;
@@ -727,5 +773,20 @@ public sealed class ExportRequest
 
     public int AudioBitrateKbps { get; init; } = 192;
 
+    /// <summary>Software or hardware H.264 encoder selected by the production export engine.</summary>
+    public string VideoEncoder { get; init; } = "libx264";
+
+    /// <summary>Optional average target. Zero preserves CRF quality-mode exports.</summary>
+    public int VideoBitrateKbps { get; init; }
+
+    /// <summary>Optional peak target used with bitrate mode.</summary>
+    public int MaxVideoBitrateKbps { get; init; }
+
     public bool ValidateOutput { get; init; } = true;
+
+    /// <summary>
+    /// Keeps the fully validated sibling temporary file as the result.  This is for disposable,
+    /// process-local preview caches only; user-facing exports always replace their requested path.
+    /// </summary>
+    public bool KeepValidatedTemporaryOutput { get; init; }
 }

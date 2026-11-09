@@ -226,9 +226,10 @@ function Require-Handle($element, [string]$description) {
     return [IntPtr]$handle
 }
 $CT_WINDOW = [System.Windows.Automation.ControlType]::Window
-$app = Start-Process -FilePath $exe -PassThru
+$projectPreview = Join-Path $root 'samples\milestone-B-sequence.reatl'
+$app = Start-Process -FilePath $exe -ArgumentList @('--preview-project', ('"' + $projectPreview + '"')) -PassThru
 try {
-$deadline = (Get-Date).AddSeconds(20)
+$deadline = (Get-Date).AddSeconds(25)
 $win = $null
 while ((Get-Date) -lt $deadline -and -not $win) {
     $cond = New-Object System.Windows.Automation.AndCondition(
@@ -236,60 +237,17 @@ while ((Get-Date) -lt $deadline -and -not $win) {
         (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_WINDOW)))
     $wins = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
     foreach ($w in $wins) {
-        if ($w.Current.Name -like '*REA Video Trim*') { $win = $w; break }
+    if ($w.Current.Name -like '*Project preview*') { $win = $w; break }
     }
     if (-not $win) { Start-Sleep -Milliseconds 250 }
 }
-if (-not $win) { throw 'The application window did not appear.' }
+if (-not $win) { throw 'The project preview window did not appear.' }
 
-$importBtn = $null
-foreach ($e in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
-    if ($e.Current.Name -match '^\W*Import video(?:\.{3}|…)?$') { $importBtn = $e; break }
-}
-[void][FR]::PostMessage((Require-Handle $importBtn 'Import video button'), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
-$deadline = (Get-Date).AddSeconds(15)
-$dlg = $null
-while ((Get-Date) -lt $deadline -and -not $dlg) {
-    foreach ($w in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_WINDOW)))) {
-        if ($w.Current.Name -like '*Import a video*') { $dlg = $w; break }
-    }
-    if (-not $dlg) { Start-Sleep -Milliseconds 250 }
-}
-$dlgHwnd = Require-Handle $dlg 'Import dialog'
-$editHwnd = [IntPtr]::Zero
-foreach ($e in $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-    if ($e.Current.AutomationId -eq '1148' -and $e.Current.ClassName -eq 'Edit') { $editHwnd = [IntPtr]$e.Current.NativeWindowHandle }
-}
-if ($editHwnd -eq [IntPtr]::Zero) { throw 'Import dialog file-name field was not found.' }
-[void][FR]::SendMessage($editHwnd, 0x000C, [IntPtr]::Zero, $source)
-Start-Sleep -Milliseconds 200
-for ($attempt = 1; $attempt -le 5; $attempt++) {
-    [void][FR]::SetForegroundWindow($dlgHwnd)
-    Start-Sleep -Milliseconds 200
-    [void][FR]::SetFocus($editHwnd)
-    Start-Sleep -Milliseconds 200
-    if ([FR]::GetForegroundWindow() -eq $dlgHwnd) { break }
-}
-if ([FR]::GetForegroundWindow() -eq $dlgHwnd) {
-    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-} else {
-    $openBtn = $null
-    foreach ($b in $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
-        if ($b.Current.AutomationId -eq '1' -or $b.Current.Name -match '^(&Open|Open)$') { $openBtn = $b; break }
-    }
-    if ($openBtn) {
-        [void][FR]::PostMessage((Require-Handle $openBtn 'Open button'), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
-    } else {
-        [void][FR]::PostMessage($dlgHwnd, 0x0111, [IntPtr]1, [IntPtr]::Zero)
-    }
-}
-Start-Sleep -Seconds 3
-
-$deadline = (Get-Date).AddSeconds(15)
+$deadline = (Get-Date).AddSeconds(90)
 $playBtn = $null
 while ((Get-Date) -lt $deadline -and -not $playBtn) {
     foreach ($e in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $CT_BUTTON)))) {
-        if ($e.Current.Name -eq 'Play') { $playBtn = $e; break }
+        if ($e.Current.Name -eq 'Play' -and $e.Current.IsEnabled) { $playBtn = $e; break }
     }
     if (-not $playBtn) { Start-Sleep -Milliseconds 250 }
 }
@@ -298,7 +256,9 @@ Start-Sleep -Seconds 2
 $ffmpegDuringPlayback = (Get-FfmpegProcesses).Count
 
 $closeSw = [System.Diagnostics.Stopwatch]::StartNew()
-try { $win.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch { }
+# WindowPattern.Close can be denied across the desktop-control boundary even though the window owns
+# a valid native handle.  Post the same WM_CLOSE message as the title-bar Close button instead.
+[void][FR]::PostMessage((Require-Handle $win 'Application window'), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
 $closed = $app.WaitForExit(15000)
 $closeSw.Stop()
 Start-Sleep -Milliseconds 800

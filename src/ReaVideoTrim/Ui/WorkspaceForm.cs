@@ -45,10 +45,18 @@ public sealed class WorkspaceForm : Form
     private readonly TextBox _txtStart = ValueBox();
     private readonly TextBox _txtIn = ValueBox();
     private readonly TextBox _txtDuration = ValueBox();
+    private readonly TextBox _txtSpeed = ValueBox();
+    private readonly TextBox _txtFadeIn = ValueBox();
+    private readonly TextBox _txtFadeOut = ValueBox();
     private readonly TextBox _txtScale = ValueBox();
     private readonly TextBox _txtOpacity = ValueBox();
     private readonly TextBox _txtRotation = ValueBox();
     private readonly System.Windows.Forms.Timer _transformDebounce = new() { Interval = 300 };
+    private readonly System.Windows.Forms.Timer _audioDebounce = new() { Interval = 300 };
+    private readonly TrackBar _volumeSlider = new() { Minimum = 0, Maximum = 400, TickFrequency = 100, SmallChange = 1, LargeChange = 25 };
+    private readonly TrackBar _panSlider = new() { Minimum = -100, Maximum = 100, TickFrequency = 50, SmallChange = 1, LargeChange = 10 };
+    private readonly Label _volumeValue = new();
+    private readonly Label _panValue = new();
     private readonly Label _clipName = new();
     private readonly Label _clipMeta = new();
     private readonly Label _projectInfo = new();
@@ -62,7 +70,7 @@ public sealed class WorkspaceForm : Form
     private readonly Button _btnUndo = UiTheme.ToolButton("↶  Undo", "Undo (Ctrl+Z)", 76);
     private readonly Button _btnRedo = UiTheme.ToolButton("↷  Redo", "Redo (Ctrl+Y)", 76);
     private readonly Button _btnAddClip = UiTheme.ToolButton("Add to timeline", "Place the selected media at the playhead", 128);
-    private readonly Button _btnSplit = UiTheme.ToolButton("Split", "Split the selected clip at the playhead (S)");
+    private readonly Button _btnSplit = UiTheme.ToolButton("Split", "Split selected clips, or all clips at the playhead (S)");
     private readonly Button _btnDelete = UiTheme.ToolButton("Delete", "Delete the selected clip (Del)");
     private readonly Button _btnExport = UiTheme.ToolButton("Export…", "Export the complete sequence to MP4");
     private readonly Button _btnApply = UiTheme.ToolButton("Apply clip changes", "Apply start, in-point and duration");
@@ -685,6 +693,12 @@ public sealed class WorkspaceForm : Form
         AddRow("Start (s)",  _txtStart);
         AddRow("In (s)",     _txtIn);
         AddRow("Length (s)", _txtDuration);
+        AddRow("Speed (x)",  _txtSpeed);
+        AddRow("AUDIO",      null,         heading: true);
+        AddRow("Volume",     BuildAudioSlider(_volumeSlider, _volumeValue));
+        AddRow("Pan",        BuildAudioSlider(_panSlider, _panValue));
+        AddRow("Fade in (s)", _txtFadeIn);
+        AddRow("Fade out (s)", _txtFadeOut);
         AddRow("TRANSFORM",  null,         heading: true);
         AddRow("Zoom (%)",   _txtScale);
         AddRow("Opacity (%)", _txtOpacity);
@@ -701,6 +715,23 @@ public sealed class WorkspaceForm : Form
         pane.Controls.Add(inspectorScroll);
         pane.Controls.Add(header);
         return pane;
+    }
+
+    private static Control BuildAudioSlider(TrackBar slider, Label value)
+    {
+        slider.Dock = DockStyle.Fill;
+        slider.Height = 30;
+        slider.Margin = new Padding(0);
+        value.AutoSize = false;
+        value.Width = 48;
+        value.Dock = DockStyle.Right;
+        value.TextAlign = ContentAlignment.MiddleRight;
+        value.ForeColor = UiTheme.TextDim;
+        value.Font = UiTheme.Mono(8.5f);
+        var host = new Panel { Height = 32, Width = 190, BackColor = UiTheme.Panel };
+        host.Controls.Add(slider);
+        host.Controls.Add(value);
+        return host;
     }
 
     private void AddRow(string label, Control? control, bool heading = false)
@@ -956,7 +987,7 @@ public sealed class WorkspaceForm : Form
         _btnExport.Click += async (_, _) => await ExportWithDialog();
         _chkMuted.CheckedChanged += (_, _) => ApplyTrackFlags();
         _chkHidden.CheckedChanged += (_, _) => ApplyTrackFlags();
-        foreach (var box in new[] { _txtScale, _txtOpacity, _txtRotation })
+        foreach (var box in new[] { _txtSpeed, _txtScale, _txtOpacity, _txtRotation })
         {
             box.TextChanged += (_, _) => QueueTransformApply();
             box.KeyDown += (_, e) =>
@@ -964,7 +995,7 @@ public sealed class WorkspaceForm : Form
                 if (e.KeyCode == Keys.Enter)
                 {
                     _transformDebounce.Stop();
-                    ApplyTransformFromInspector();
+                    ApplyInspectorPropertiesFromInspector();
                     e.SuppressKeyPress = true;
                 }
             };
@@ -972,7 +1003,27 @@ public sealed class WorkspaceForm : Form
         _transformDebounce.Tick += (_, _) =>
         {
             _transformDebounce.Stop();
-            ApplyTransformFromInspector();
+            ApplyInspectorPropertiesFromInspector();
+        };
+        foreach (var box in new[] { _txtFadeIn, _txtFadeOut })
+        {
+            box.TextChanged += (_, _) => QueueAudioApply();
+            box.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    _audioDebounce.Stop();
+                    ApplyAudioFromInspector();
+                    e.SuppressKeyPress = true;
+                }
+            };
+        }
+        _volumeSlider.Scroll += (_, _) => QueueAudioApply();
+        _panSlider.Scroll += (_, _) => QueueAudioApply();
+        _audioDebounce.Tick += (_, _) =>
+        {
+            _audioDebounce.Stop();
+            ApplyAudioFromInspector();
         };
 
         _clock.Tick += (_, _) => PlaybackTick();
@@ -1370,22 +1421,17 @@ public sealed class WorkspaceForm : Form
 
     private void SplitAtPlayhead()
     {
-        var clipId = SelectedClipId ?? ClipUnderPlayhead();
-        if (clipId is null)
-        {
-            SetStatus("move the playhead inside a clip, or select one, to split it", StatusKind.Warn);
-            return;
-        }
-
-        var result = _session.Apply("Split clip", project => TimelineEditor.SplitClip(project, clipId, _playheadUs));
+        var selected = _timeline.SelectedClipIds.ToArray();
+        var result = _session.Apply(selected.Length > 1 ? "Split selected clips" : "Split at playhead",
+            project => TimelineEditor.SplitClipsAt(project, selected, _playheadUs));
         if (!result.Ok)
         {
-            SetStatus("split refused: " + (result.Error?.Message ?? "unknown"), StatusKind.Warn);
+            SetStatus("split refused: " + (result.Error?.Message ?? "no clip intersects the playhead"), StatusKind.Warn);
             return;
         }
 
         MarkDirty();
-        _timeline.SelectClip(result.CreatedClipId ?? clipId);
+        _timeline.SelectClips(result.CreatedClipIds, result.CreatedClipId);
         _timeline.RefreshState();
         _timeline.FitIfFollowing();
         RefreshInspector();
@@ -1393,7 +1439,7 @@ public sealed class WorkspaceForm : Form
         UpdateZoomLabel();
         UpdateTimecode();
         RequestFrame();
-        SetStatus("split at " + TimelineMath.FormatTimecode(_playheadUs), StatusKind.Ok);
+        SetStatus($"split {result.CreatedClipIds.Count} clip(s) at {TimelineMath.FormatTimecode(_playheadUs)}", StatusKind.Ok);
     }
 
     private string? ClipUnderPlayhead()
@@ -1477,16 +1523,39 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        var clip = Project.FindClip(clipId)?.Clip;
-        if (clip is null)
+        var foundClip = Project.FindClip(clipId);
+        var clip = foundClip?.Clip;
+        if (clip is null || foundClip is null)
         {
             return;
         }
 
+        var hasAudio = Project.FindAsset(clip.AssetId)?.HasAudio == true;
+        var videoClip = foundClip.Value.Track.KindValue == TrackKind.Video;
+
         if (!TrySeconds(_txtIn, out var targetIn, out var error) ||
             !TrySeconds(_txtStart, out var targetStart, out error) ||
             !TrySeconds(_txtDuration, out var targetDuration, out error) ||
-            !TryTransform(out var scale, out var opacity, out var rotation, out error))
+            !TrySpeed(out var speed, out error))
+        {
+            SetStatus("cannot apply: " + error, StatusKind.Error);
+            return;
+        }
+
+        var scale = 1d;
+        var opacity = 1d;
+        var rotation = 0d;
+        if (videoClip && !TryTransform(out scale, out opacity, out rotation, out error))
+        {
+            SetStatus("cannot apply: " + error, StatusKind.Error);
+            return;
+        }
+
+        var volume = 1d;
+        var pan = 0d;
+        var fadeIn = 0L;
+        var fadeOut = 0L;
+        if (hasAudio && !TryAudioControls(out volume, out pan, out fadeIn, out fadeOut, out error))
         {
             SetStatus("cannot apply: " + error, StatusKind.Error);
             return;
@@ -1530,7 +1599,20 @@ public sealed class WorkspaceForm : Form
             }
         }
 
-        ApplyTransform(clipId, scale, opacity, rotation, showStatus: false);
+        if (speed != clip.SpeedRatio && !ApplySpeed(clipId, speed, showStatus: false))
+        {
+            return;
+        }
+
+        if (hasAudio && !ApplyAudio(clipId, volume, pan, fadeIn, fadeOut, showStatus: false))
+        {
+            return;
+        }
+
+        if (videoClip)
+        {
+            ApplyTransform(clipId, scale, opacity, rotation, showStatus: false);
+        }
 
         MarkDirty();
         _timeline.SelectClip(clipId);
@@ -1555,15 +1637,109 @@ public sealed class WorkspaceForm : Form
         _transformDebounce.Start();
     }
 
-    private void ApplyTransformFromInspector()
+    private void QueueAudioApply()
     {
-        if (_bindingInspector || SelectedClipId is not { } clipId ||
-            !TryTransform(out var scale, out var opacity, out var rotation, out _))
+        if (_bindingInspector || SelectedClipId is null)
         {
             return;
         }
 
-        ApplyTransform(clipId, scale, opacity, rotation, showStatus: true);
+        _audioDebounce.Stop();
+        _audioDebounce.Start();
+    }
+
+    private void ApplyInspectorPropertiesFromInspector()
+    {
+        if (_bindingInspector || SelectedClipId is not { } clipId)
+        {
+            return;
+        }
+
+        if (TrySpeed(out var speed, out _))
+        {
+            ApplySpeed(clipId, speed, showStatus: true);
+        }
+
+        var found = Project.FindClip(clipId);
+        if (found?.Track.KindValue == TrackKind.Video && TryTransform(out var scale, out var opacity, out var rotation, out _))
+        {
+            ApplyTransform(clipId, scale, opacity, rotation, showStatus: true);
+        }
+    }
+
+    private bool ApplySpeed(string clipId, double speed, bool showStatus)
+    {
+        var clip = Project.FindClip(clipId)?.Clip;
+        if (clip is null || Math.Abs(clip.SpeedRatio - speed) < 1e-9)
+        {
+            return true;
+        }
+
+        var result = _session.Apply("Set clip speed", project => TimelineEditor.SetClipSpeed(project, clipId, speed));
+        if (!result.Ok)
+        {
+            if (showStatus)
+            {
+                SetStatus("speed refused: " + (result.Error?.Message ?? "unknown"), StatusKind.Warn);
+            }
+
+            return false;
+        }
+
+        MarkDirty();
+        _timeline.RefreshState();
+        RefreshInspector();
+        RefreshHeader();
+        UpdateTimecode();
+        RequestFrame();
+        if (showStatus)
+        {
+            SetStatus("speed updated", StatusKind.Ok);
+        }
+
+        return true;
+    }
+
+    private void ApplyAudioFromInspector()
+    {
+        if (_bindingInspector || SelectedClipId is not { } clipId || !TryAudioControls(out var volume, out var pan, out var fadeIn, out var fadeOut, out _))
+        {
+            return;
+        }
+
+        ApplyAudio(clipId, volume, pan, fadeIn, fadeOut, showStatus: true);
+    }
+
+    private bool ApplyAudio(string clipId, double volume, double pan, long fadeIn, long fadeOut, bool showStatus)
+    {
+        var clip = Project.FindClip(clipId)?.Clip;
+        if (clip is null || (Math.Abs(clip.Volume - volume) < 1e-9 && Math.Abs(clip.Pan - pan) < 1e-9
+            && clip.FadeInDurationUs == fadeIn && clip.FadeOutDurationUs == fadeOut))
+        {
+            return true;
+        }
+
+        var result = _session.Apply("Set clip audio", project => TimelineEditor.SetClipAudio(project, clipId, volume, pan, fadeIn, fadeOut));
+        if (!result.Ok)
+        {
+            if (showStatus)
+            {
+                SetStatus("audio change refused: " + (result.Error?.Message ?? "unknown"), StatusKind.Warn);
+            }
+
+            return false;
+        }
+
+        MarkDirty();
+        _timeline.RefreshState();
+        RefreshInspector();
+        RequestFrame();
+        if (showStatus)
+        {
+            SetStatus("audio controls updated", StatusKind.Ok);
+        }
+
+        return true;
     }
 
     private bool ApplyTransform(string clipId, double scale, double opacity, double rotation, bool showStatus)
@@ -2228,6 +2404,35 @@ public sealed class WorkspaceForm : Form
         return true;
     }
 
+    private bool TrySpeed(out double speed, out string error)
+    {
+        speed = 1;
+        error = string.Empty;
+        if (!double.TryParse(_txtSpeed.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out speed)
+            || !double.IsFinite(speed) || speed < TimelineMath.MinSpeedRatio || speed > TimelineMath.MaxSpeedRatio)
+        {
+            error = $"speed must be between {TimelineMath.MinSpeedRatio:0.##}x and {TimelineMath.MaxSpeedRatio:0.##}x";
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TryAudioControls(out double volume, out double pan, out long fadeInUs, out long fadeOutUs, out string error)
+    {
+        volume = _volumeSlider.Value / 100.0;
+        pan = _panSlider.Value / 100.0;
+        fadeInUs = 0;
+        fadeOutUs = 0;
+        error = string.Empty;
+        if (!TrySeconds(_txtFadeIn, out fadeInUs, out error) || !TrySeconds(_txtFadeOut, out fadeOutUs, out error))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     private void UpdateZoomLabel() =>
         _zoomLabel.Text = string.Format(CultureInfo.InvariantCulture, "zoom {0:0} px/s · {1} clip(s)",
             _timeline.PixelsPerSecond, Project.AllClips.Count());
@@ -2407,12 +2612,22 @@ public sealed class WorkspaceForm : Form
                 _txtStart.Text = "-";
                 _txtIn.Text = "-";
                 _txtDuration.Text = "-";
+                _txtSpeed.Text = "-";
+                _txtFadeIn.Text = "-";
+                _txtFadeOut.Text = "-";
                 _txtScale.Text = "-";
                 _txtOpacity.Text = "-";
                 _txtRotation.Text = "-";
                 _txtStart.Enabled = false;
                 _txtIn.Enabled = false;
                 _txtDuration.Enabled = false;
+                _txtSpeed.Enabled = false;
+                _txtFadeIn.Enabled = false;
+                _txtFadeOut.Enabled = false;
+                _volumeSlider.Enabled = false;
+                _panSlider.Enabled = false;
+                _volumeValue.Text = "–";
+                _panValue.Text = "–";
                 _txtScale.Enabled = false;
                 _txtOpacity.Enabled = false;
                 _txtRotation.Enabled = false;
@@ -2439,9 +2654,22 @@ public sealed class WorkspaceForm : Form
             _txtStart.Enabled = true;
             _txtIn.Enabled = true;
             _txtDuration.Enabled = true;
+            _txtSpeed.Enabled = true;
             _txtStart.Text = Seconds(clip.TimelineStartUs);
             _txtIn.Text = Seconds(clip.SourceInUs);
             _txtDuration.Text = Seconds(clip.SourceDurationUs);
+            _txtSpeed.Text = clip.SpeedRatio.ToString("0.##", CultureInfo.InvariantCulture);
+            var hasAudio = asset?.HasAudio == true;
+            _txtFadeIn.Enabled = hasAudio;
+            _txtFadeOut.Enabled = hasAudio;
+            _volumeSlider.Enabled = hasAudio;
+            _panSlider.Enabled = hasAudio;
+            _volumeSlider.Value = Math.Clamp((int)Math.Round(clip.Volume * 100), _volumeSlider.Minimum, _volumeSlider.Maximum);
+            _panSlider.Value = Math.Clamp((int)Math.Round(clip.Pan * 100), _panSlider.Minimum, _panSlider.Maximum);
+            _volumeValue.Text = $"{clip.Volume:0.##}x";
+            _panValue.Text = clip.Pan == 0 ? "Center" : clip.Pan < 0 ? $"{Math.Abs(clip.Pan):0.##} L" : $"{clip.Pan:0.##} R";
+            _txtFadeIn.Text = Seconds(clip.FadeInDurationUs);
+            _txtFadeOut.Text = Seconds(clip.FadeOutDurationUs);
             var videoClip = track.KindValue == TrackKind.Video;
             _txtScale.Enabled = videoClip;
             _txtOpacity.Enabled = videoClip;
@@ -2475,6 +2703,15 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
+        var probe = HardwareProbe.Probe();
+        using var settings = new ExportOptionsDialog(probe);
+        if (settings.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var options = settings.Options;
+
         using var dialog = new SaveFileDialog
         {
             Title = "Export the complete sequence",
@@ -2488,15 +2725,18 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        await ExportTo(dialog.FileName);
+        await ExportTo(dialog.FileName, options);
     }
 
-    private async Task ExportTo(string outputPath)
+    private async Task ExportTo(string outputPath, ExportOptions options)
     {
         StopPlayback();
         SetBusy(true);
         var cts = new CancellationTokenSource();
         _exportCts = cts;
+        using var progress = new ExportProgressDialog();
+        progress.CancelRequested += cts.Cancel;
+        progress.Show(this);
 
         var logDirectory = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.CreateDirectory(logDirectory);
@@ -2505,11 +2745,15 @@ public sealed class WorkspaceForm : Form
         var lines = new List<string>();
         var linesGate = new object();
 
-        var exporter = new SequenceExporter();
+        var exporter = new ExportEngine();
         exporter.ProgressChanged += fraction =>
         {
             var percent = (int)Math.Round(Math.Clamp(fraction, 0, 1) * 100);
-            OnUi(() => SetStatus($"exporting {percent}%…", StatusKind.Info));
+            OnUi(() =>
+            {
+                SetStatus($"exporting {percent}%…", StatusKind.Info);
+                progress.Report(fraction, $"Exporting {percent}%…");
+            });
         };
         exporter.LogLine += line =>
         {
@@ -2524,7 +2768,7 @@ public sealed class WorkspaceForm : Form
         SequenceExportResult result;
         try
         {
-            result = await Task.Run(() => exporter.Export(project, outputPath, new ExportRequest(), logPath, cts.Token));
+            result = await exporter.ExportAsync(project, outputPath, options, logPath, cts.Token);
         }
         catch (Exception ex)
         {
@@ -2564,10 +2808,12 @@ public sealed class WorkspaceForm : Form
                 "exported {0} frames, {1:0.000} s, {2}x{3}, {4:0.00} MiB -> {5}",
                 result.TotalFrames, result.ActualDurationSeconds, result.Width, result.Height,
                 result.OutputBytes / 1024.0 / 1024.0, result.OutputPath), StatusKind.Ok);
+            progress.Complete("Export complete.");
         }
         else
         {
             SetStatus("export failed: " + result.Error, StatusKind.Error);
+            progress.Complete(result.Error == "cancelled" ? "Export cancelled." : "Export failed.");
         }
 
         RefreshHeader();
@@ -2636,6 +2882,7 @@ public sealed class WorkspaceForm : Form
         StopPlayback();
         _clock.Stop();
         _transformDebounce.Stop();
+        _audioDebounce.Stop();
         _exportCts?.Cancel();
         _audioCts.Cancel();
         _audio.Dispose();

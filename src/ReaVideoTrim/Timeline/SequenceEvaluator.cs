@@ -7,7 +7,11 @@ public sealed record ActiveLayer(
     long SourceTimeUs,
     double Opacity = 1.0,
     double Scale = 1.0,
-    double RotationDegrees = 0.0)
+    double RotationDegrees = 0.0,
+    double Volume = 1.0,
+    double Pan = 0.0,
+    long FadeInDurationUs = 0,
+    long FadeOutDurationUs = 0)
 {
     public bool ContributesAudio =>
         Clip.Enabled
@@ -142,17 +146,19 @@ public static class SequenceEvaluator
                     continue;
                 }
 
-                var sourceUs = clip.SourceInUs + (atUs - clip.TimelineStartUs);
+                var sourceUs = clip.SourceInUs + clip.TimelineOffsetToSourceUs(atUs - clip.TimelineStartUs);
                 assets.TryGetValue(clip.AssetId, out var asset);
 
                 if (IsVisible(track, clip))
                 {
-                    video.Add(new ActiveLayer(track, clip, sourceUs, clip.Opacity, clip.Scale, clip.RotationDegrees));
+                    video.Add(new ActiveLayer(track, clip, sourceUs, clip.Opacity, clip.Scale, clip.RotationDegrees,
+                        clip.Volume, clip.Pan, clip.FadeInDurationUs, clip.FadeOutDurationUs));
                 }
 
                 if (IsAudible(track, clip, asset))
                 {
-                    audio.Add(new ActiveLayer(track, clip, sourceUs));
+                    audio.Add(new ActiveLayer(track, clip, sourceUs, Volume: clip.Volume, Pan: clip.Pan,
+                        FadeInDurationUs: clip.FadeInDurationUs, FadeOutDurationUs: clip.FadeOutDurationUs));
                 }
             }
         }

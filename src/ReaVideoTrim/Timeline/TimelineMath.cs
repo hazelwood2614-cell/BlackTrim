@@ -19,6 +19,44 @@ public static class TimelineMath
 
     public const long MicrosecondsPerSecond = 1_000_000;
 
+    public const double MinSpeedRatio = 0.25;
+
+    public const double MaxSpeedRatio = 4.0;
+
+    /// <summary>Returns the visible duration after remapping a source range at a validated speed.</summary>
+    public static long TimelineDurationUs(long sourceDurationUs, double speedRatio)
+    {
+        if (sourceDurationUs <= 0 || !double.IsFinite(speedRatio) || speedRatio <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(1, (long)Math.Round(sourceDurationUs / speedRatio, MidpointRounding.AwayFromZero));
+    }
+
+    /// <summary>Maps a timeline-relative offset into source media, retaining integer timeline storage.</summary>
+    public static long TimelineOffsetToSourceUs(long timelineOffsetUs, double speedRatio, long sourceDurationUs)
+    {
+        if (timelineOffsetUs <= 0 || !double.IsFinite(speedRatio) || speedRatio <= 0)
+        {
+            return 0;
+        }
+
+        var mapped = (long)Math.Round(timelineOffsetUs * speedRatio, MidpointRounding.AwayFromZero);
+        return Math.Clamp(mapped, 0, Math.Max(0, sourceDurationUs));
+    }
+
+    /// <summary>Returns the source length needed to fill a requested timeline length at this speed.</summary>
+    public static long SourceDurationForTimelineUs(long timelineDurationUs, double speedRatio)
+    {
+        if (timelineDurationUs <= 0 || !double.IsFinite(speedRatio) || speedRatio <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(1, (long)Math.Round(timelineDurationUs * speedRatio, MidpointRounding.AwayFromZero));
+    }
+
     public static double ClampPixelsPerSecond(double pixelsPerSecond)
     {
         if (double.IsNaN(pixelsPerSecond) || double.IsInfinity(pixelsPerSecond))
@@ -115,5 +153,15 @@ public static class TimelineMath
         }
 
         return (long)Math.Round(MicrosecondsPerSecond * (double)fpsDen / fpsNum, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>Rounds a timeline position to the nearest output-frame boundary using rational fps.</summary>
+    public static long SnapToFrameBoundary(long microseconds, int fpsNum, int fpsDen)
+    {
+        if (microseconds <= 0 || fpsNum <= 0 || fpsDen <= 0) return Math.Max(0, microseconds);
+        var frame = (long)Math.Round(microseconds * (double)fpsNum / (MicrosecondsPerSecond * fpsDen),
+            MidpointRounding.AwayFromZero);
+        return (long)Math.Round(frame * (double)MicrosecondsPerSecond * fpsDen / fpsNum,
+            MidpointRounding.AwayFromZero);
     }
 }
