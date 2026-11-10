@@ -114,6 +114,16 @@ public sealed class TimelineCanvas : Control
 
     public long ScrollUs => _scrollUs;
 
+    /// <summary>Restores persisted view state after the canvas has been sized and loaded.</summary>
+    public void RestoreView(double pixelsPerSecond, long scrollUs)
+    {
+        _pixelsPerSecond = TimelineMath.ClampPixelsPerSecond(pixelsPerSecond);
+        AutoFit = false;
+        _scrollUs = Math.Clamp(scrollUs, 0, MaxScrollUs);
+        Invalidate();
+        ViewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public bool SnapEnabled { get; set; } = true;
 
     public TimelineSession Session => _session;

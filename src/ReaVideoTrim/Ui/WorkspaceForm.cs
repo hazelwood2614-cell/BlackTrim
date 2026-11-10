@@ -30,6 +30,7 @@ public sealed class WorkspaceForm : Form
     // frames in 7 s of playback. Asking twice per frame costs a lock and a timestamp comparison when
     // there is nothing new, and lets a frame be shown as soon as it is due instead of at the next tick.
     private readonly System.Windows.Forms.Timer _clock = new() { Interval = 16 };
+    private readonly System.Windows.Forms.Timer _autosaveClock = new() { Interval = 120_000 };
     private readonly Stopwatch _playWatch = new();
 
     private readonly ListBox _media = new();
@@ -94,6 +95,7 @@ public sealed class WorkspaceForm : Form
     private TableLayoutPanel _inspectorGrid = new();
 
     private string? _projectPath;
+    private WorkspaceState? _loadedWorkspaceState;
     private bool _dirty;
     private long _playheadUs;
     private bool _bindingInspector;
@@ -128,7 +130,7 @@ public sealed class WorkspaceForm : Form
 
     public WorkspaceForm(string? projectPath, IReadOnlyList<string> mediaToImport)
     {
-        _session = new TimelineSession(LoadOrCreate(projectPath, out var loadedPath));
+        _session = new TimelineSession(LoadOrCreate(projectPath, out var loadedPath, out _loadedWorkspaceState));
         _projectPath = loadedPath;
         _timeline = new TimelineCanvas(_session);
 
@@ -154,11 +156,27 @@ public sealed class WorkspaceForm : Form
     }
 
     /// <summary>Builds an empty two-video-track project, or opens the file if it exists.</summary>
-    private static ProjectFile LoadOrCreate(string? path, out string? loadedPath)
+    private static ProjectFile LoadOrCreate(string? path, out string? loadedPath, out WorkspaceState? workspaceState)
     {
         loadedPath = null;
+        workspaceState = null;
         if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
         {
+            if (Path.GetExtension(path).Equals(ProjectSerialization.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                var portable = ProjectSerialization.Load(path);
+                if (portable.Ok && portable.Project is not null)
+                {
+                    loadedPath = portable.Path;
+                    workspaceState = portable.Workspace;
+                    return portable.Project;
+                }
+
+                MessageBox.Show(portable.Message ?? "The project could not be opened; starting a new one.",
+                    "REA Video Trim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return NewProject("Untitled");
+            }
+
             var load = ProjectStore.Load(path);
             if (load.Ok && load.Project is not null)
             {
@@ -222,6 +240,7 @@ public sealed class WorkspaceForm : Form
         DoubleBuffered = true;
 
         var toolbar = BuildToolbar();
+        var menu = BuildMenu();
         var statusBar = BuildStatusBar();
 
         var body = new SplitContainer
@@ -259,6 +278,7 @@ public sealed class WorkspaceForm : Form
 
         Controls.Add(body);
         Controls.Add(toolbar);
+        Controls.Add(menu);
         Controls.Add(statusBar);
 
         Shown += (_, _) =>
@@ -277,6 +297,13 @@ public sealed class WorkspaceForm : Form
             // and each row's two lines spilled into its neighbour.
             _media.ItemHeight = LogicalToDeviceUnits(46);
             _timeline.FitToView();
+            if (_loadedWorkspaceState is not null)
+            {
+                _timeline.RestoreView(_loadedWorkspaceState.PixelsPerSecond, _loadedWorkspaceState.ScrollUs);
+                SetPlayhead(_loadedWorkspaceState.PlayheadUs);
+                _loadedWorkspaceState = null;
+            }
+            CheckForRecoverySnapshot();
             UpdateZoomLabel();
             RequestFrame();
         };
@@ -296,7 +323,7 @@ public sealed class WorkspaceForm : Form
 
         // File group
         var btnNew  = UiTheme.ToolButton("New",    "New project (Ctrl+N)");
-        var btnOpen = UiTheme.ToolButton("Open…",  "Open a .reatl project (Ctrl+O)");
+        var btnOpen = UiTheme.ToolButton("Open…",  "Open a .reaproj or .reatl project (Ctrl+O)");
         flow.Controls.Add(btnNew);
         flow.Controls.Add(btnOpen);
         flow.Controls.Add(_btnSave);
@@ -336,6 +363,19 @@ public sealed class WorkspaceForm : Form
         btnImport.Click += (_, _) => ImportMediaCommand();
 
         return bar;
+    }
+
+    private MenuStrip BuildMenu()
+    {
+        var menu = new MenuStrip { Dock = DockStyle.Top, BackColor = UiTheme.Background, ForeColor = UiTheme.Text };
+        var file = new ToolStripMenuItem("File");
+        var create = new ToolStripMenuItem("New", null, (_, _) => NewProjectCommand()) { ShortcutKeys = Keys.Control | Keys.N };
+        var open = new ToolStripMenuItem("Open…", null, (_, _) => OpenProjectCommand()) { ShortcutKeys = Keys.Control | Keys.O };
+        var save = new ToolStripMenuItem("Save", null, (_, _) => SaveProject(saveAs: false)) { ShortcutKeys = Keys.Control | Keys.S };
+        var saveAs = new ToolStripMenuItem("Save As…", null, (_, _) => SaveProject(saveAs: true)) { ShortcutKeys = Keys.Control | Keys.Shift | Keys.S };
+        file.DropDownItems.AddRange(new ToolStripItem[] { create, open, new ToolStripSeparator(), save, saveAs });
+        menu.Items.Add(file);
+        return menu;
     }
 
     /// <summary>
@@ -1027,6 +1067,8 @@ public sealed class WorkspaceForm : Form
         };
 
         _clock.Tick += (_, _) => PlaybackTick();
+        _autosaveClock.Tick += async (_, _) => await AutosaveAsync();
+        _autosaveClock.Start();
         FormClosing += (_, _) => Shutdown();
 
         // While the view follows the sequence, a narrower window must re-fit instead of leaving the
@@ -1144,7 +1186,7 @@ public sealed class WorkspaceForm : Form
         using var dialog = new OpenFileDialog
         {
             Title = "Open a timeline project",
-            Filter = "Timeline project (*.reatl)|*.reatl|All files (*.*)|*.*",
+            Filter = "REA project (*.reaproj)|*.reaproj|Timeline project (*.reatl)|*.reatl|All files (*.*)|*.*",
         };
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
@@ -1152,31 +1194,40 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        var load = ProjectStore.Load(dialog.FileName);
-        if (!load.Ok || load.Project is null)
+        var portable = Path.GetExtension(dialog.FileName).Equals(ProjectSerialization.Extension, StringComparison.OrdinalIgnoreCase)
+            ? ProjectSerialization.Load(dialog.FileName) : null;
+        var load = portable is null ? ProjectStore.Load(dialog.FileName) : null;
+        var project = portable?.Project ?? load?.Project;
+        if (project is null)
         {
-            SetStatus("open failed: " + (load.Message ?? "unknown error"), StatusKind.Error);
+            SetStatus("open failed: " + (portable?.Message ?? load?.Message ?? "unknown error"), StatusKind.Error);
             return;
         }
 
         StopPlayback();
-        _session.Reset(load.Project);
+        _session.Reset(project);
         _audioDirty = true;
         _audioNote = string.Empty;
-        _projectPath = load.Path;
+        _projectPath = portable?.Path ?? load!.Path;
         _dirty = false;
         _playheadUs = 0;
         _timeline.PlayheadUs = 0;
         _timeline.SelectClip(null);
         _timeline.FitToView();
+        if (portable?.Workspace is not null)
+        {
+            _timeline.RestoreView(portable.Workspace.PixelsPerSecond, portable.Workspace.ScrollUs);
+            SetPlayhead(portable.Workspace.PlayheadUs);
+        }
         RefreshMedia();
         RefreshInspector();
         RefreshHeader();
         UpdateTimecode();
         RequestFrame();
 
-        var warnings = load.Warnings.Count == 0 ? string.Empty : $" ({load.Warnings.Count} warning(s): {load.Warnings[0].Message})";
-        SetStatus("opened " + Path.GetFileName(load.Path) + warnings, warnings.Length == 0 ? StatusKind.Ok : StatusKind.Warn);
+        var warnings = portable?.Warnings ?? load!.Warnings;
+        var warningText = warnings.Count == 0 ? string.Empty : $" ({warnings.Count} warning(s): {warnings[0].Message})";
+        SetStatus("opened " + Path.GetFileName(_projectPath) + warningText, warningText.Length == 0 ? StatusKind.Ok : StatusKind.Warn);
     }
 
     private void SaveProject(bool saveAs)
@@ -1187,8 +1238,8 @@ public sealed class WorkspaceForm : Form
             using var dialog = new SaveFileDialog
             {
                 Title = "Save the timeline project",
-                Filter = "Timeline project (*.reatl)|*.reatl",
-                FileName = (Project.Name.Length == 0 ? "Untitled" : Project.Name) + ProjectStore.Extension,
+                Filter = "REA project (*.reaproj)|*.reaproj|Timeline project (*.reatl)|*.reatl",
+                FileName = (Project.Name.Length == 0 ? "Untitled" : Project.Name) + ProjectSerialization.Extension,
                 OverwritePrompt = true,
             };
 
@@ -1202,7 +1253,14 @@ public sealed class WorkspaceForm : Form
 
         try
         {
-            ProjectStore.Save(Project, path);
+            if (Path.GetExtension(path).Equals(ProjectSerialization.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                ProjectSerialization.Save(Project, CurrentWorkspaceState(), path);
+            }
+            else
+            {
+                ProjectStore.Save(Project, path);
+            }
             _projectPath = Path.GetFullPath(path);
             _dirty = false;
             RefreshHeader();
@@ -2854,6 +2912,68 @@ public sealed class WorkspaceForm : Form
         RefreshHeader();
     }
 
+    private WorkspaceState CurrentWorkspaceState() => new()
+    {
+        PlayheadUs = _playheadUs,
+        PixelsPerSecond = _timeline.PixelsPerSecond,
+        ScrollUs = _timeline.ScrollUs,
+    };
+
+    private async Task AutosaveAsync()
+    {
+        if (!_dirty || _busy || IsDisposed)
+        {
+            return;
+        }
+
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "REA Video Trim", "recovery");
+        var path = Path.Combine(directory, Project.Id + ".reaproj");
+        var project = Project;
+        var state = CurrentWorkspaceState();
+        try
+        {
+            await Task.Run(() => ProjectSerialization.Save(project, state, path));
+            SetStatus("autosaved recovery snapshot", StatusKind.Info);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("autosave failed: " + ex.Message, StatusKind.Warn);
+        }
+    }
+
+    /// <summary>
+    /// Looks for the newest recovery snapshot on startup without changing the current project. A user
+    /// can deliberately open the snapshot from the normal File/Open workflow after seeing the warning;
+    /// automatic replacement would be surprising when the app is launched with an explicit project.
+    /// </summary>
+    private void CheckForRecoverySnapshot()
+    {
+        try
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "REA Video Trim", "recovery");
+            if (!Directory.Exists(directory)) return;
+
+            var newest = Directory.EnumerateFiles(directory, "*" + ProjectSerialization.Extension)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .FirstOrDefault();
+            if (newest is null) return;
+
+            var recovery = ProjectSerialization.Load(newest);
+            if (!recovery.Ok || recovery.Project is null) return;
+            if (_projectPath is not null && recovery.Project.ModifiedUtcUs <= Project.ModifiedUtcUs) return;
+
+            SetStatus("Recovery snapshot detected: " + Path.GetFileName(newest) + ". Open it from File > Open if needed.", StatusKind.Warn);
+        }
+        catch (IOException)
+        {
+            // A locked or deleted recovery file must not block startup.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // The recovery directory is optional and can be unavailable under a restricted profile.
+        }
+    }
+
     private void SetStatus(string message, StatusKind kind)
     {
         _status.Message = message;
@@ -2881,6 +3001,7 @@ public sealed class WorkspaceForm : Form
     {
         StopPlayback();
         _clock.Stop();
+        _autosaveClock.Stop();
         _transformDebounce.Stop();
         _audioDebounce.Stop();
         _exportCts?.Cancel();
@@ -2914,6 +3035,7 @@ public sealed class WorkspaceForm : Form
         {
             StopLivePreview();
             _clock.Dispose();
+            _autosaveClock.Dispose();
         }
 
         base.Dispose(disposing);

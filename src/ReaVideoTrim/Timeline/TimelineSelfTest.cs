@@ -95,6 +95,7 @@ internal static class TimelineSelfTest
             new("A34", "clip speed persists, remaps timeline time, and feeds FFmpeg", ClipSpeedRemapping),
             new("A35", "clip audio gain, pan, and fades persist and feed FFmpeg", ClipAudioControls),
             new("A36", "production export profiles, hardware fallback, and cancellation are deterministic", ProductionExportEngine),
+            new("A37", "portable .reaproj projects persist workspace state and reject bad files", PortableProjectSerialization),
         };
 
         var checks = new List<Check>();
@@ -1481,6 +1482,40 @@ internal static class TimelineSelfTest
             && plan.FilterComplex.Contains("afade=t=in:st=0:d=1", StringComparison.Ordinal)
             && plan.FilterComplex.Contains("afade=t=out:st=1:d=2", StringComparison.Ordinal),
             "gain, pan and fade filters", plan.FilterComplex);
+    }
+
+    private static void PortableProjectSerialization(Ctx t)
+    {
+        var mediaDirectory = System.IO.Path.Combine(t.WorkRoot, "media");
+        Directory.CreateDirectory(mediaDirectory);
+        var mediaPath = System.IO.Path.Combine(mediaDirectory, "clip.mp4");
+        File.WriteAllBytes(mediaPath, new byte[] { 1, 2, 3 });
+        var file = new FileInfo(mediaPath);
+        var project = BaseProject();
+        project.Assets.Clear();
+        project.Assets.Add(new MediaAsset
+        {
+            Id = "a1", Path = mediaPath, SizeBytes = file.Length, MtimeTicks = file.LastWriteTimeUtc.Ticks,
+            DurationUs = 20_000_000, Width = 1280, Height = 720, FpsNum = 30, FpsDen = 1,
+        });
+        project = Must(TimelineEditor.AddTrack(project, new Track { Id = "t1", Name = "V1", Kind = "video", Index = 0 }));
+        project = Must(TimelineEditor.AddClip(project, Clip("portable", "t1", "a1", 1_000_000, 2_000_000, 3_000_000)));
+        project = Must(TimelineEditor.SetClipSpeed(project, "portable", 2));
+        project = Must(TimelineEditor.SetClipAudio(project, "portable", 1.5, -0.25, 100_000, 200_000));
+        var path = t.Path("portable.reaproj");
+        ProjectSerialization.Save(project, new WorkspaceState { PlayheadUs = 1_500_000, PixelsPerSecond = 180, ScrollUs = 500_000 }, path);
+        var raw = File.ReadAllText(path);
+        var loaded = ProjectSerialization.Load(path);
+        var clip = loaded.Project!.FindClip("portable")!.Value.Clip;
+        t.Assert("reaproj stores relative asset links", raw.Contains("media", StringComparison.Ordinal) && !raw.Contains(mediaPath, StringComparison.OrdinalIgnoreCase), "relative media path", raw);
+        t.Assert("reaproj resolves asset links and workspace state", loaded.Ok && loaded.Project!.Assets.Single().Path == mediaPath
+            && clip.SpeedRatio == 2 && clip.Volume == 1.5 && clip.Pan == -0.25 && clip.FadeOutDurationUs == 200_000
+            && loaded.Workspace!.PlayheadUs == 1_500_000 && loaded.Workspace.PixelsPerSecond == 180,
+            "project and workspace round-trip", loaded.Message ?? "ok");
+        t.Equal("relative path helper", System.IO.Path.Combine("media", "clip.mp4"), ProjectSerialization.ToStoredAssetPath(t.WorkRoot, mediaPath));
+        t.Equal("missing reaproj reports not_found", "not_found", ProjectSerialization.Load(t.Path("missing.reaproj")).ErrorCode);
+        File.WriteAllText(t.Path("corrupt.reaproj"), "{");
+        t.Equal("corrupt reaproj reports corrupt_json", "corrupt_json", ProjectSerialization.Load(t.Path("corrupt.reaproj")).ErrorCode);
     }
 
     private static void ProductionExportEngine(Ctx t)

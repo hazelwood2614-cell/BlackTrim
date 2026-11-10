@@ -7,6 +7,29 @@ durable project persistence, predictable keyboard interaction, discoverable time
 repeatable Windows release package. Existing editing, preview, audio, and FFmpeg render behavior
 remain the product baseline; this mission must integrate with those systems rather than replace them.
 
+## Product-direction amendment — Audio-Driven Assembly
+
+The product now also targets documentary, lore-building, and narrative workflows where narration is
+the source of the first cut. The editor remains the local, human-reviewable destination; a new,
+provider-neutral automation layer will prepare scene blocks, markers, asset requests, and assembly
+plans from voiceover timing and script metadata. It is explicitly decoupled from WinForms and the
+render graph so the same plan can later drive a web client or an external-editor adapter. The detailed
+module contract and staged integration plan live in
+[audio-driven-zero-timeline-architecture.md](audio-driven-zero-timeline-architecture.md).
+
+This amendment does not replace the Phase 1 persistence work in progress. It establishes the
+architecture that future approved phases will use to persist and apply an assembly plan safely.
+
+### Web-first delivery amendment
+
+The primary delivery target is a client-side browser UI backed by a versioned Web API. The current
+WinForms product remains a preserved local-engine/reference host during transition, while new
+automation is designed as framework-independent application services behind API contracts. A future
+Tauri or Electron package must carry the browser client unchanged and use those same contracts,
+optionally against a local loopback API. This prevents desktop-container code from becoming a second
+implementation of project, timeline, render, or provider logic. The deployment topology, job/progress
+contract guidance, and adapter rules are specified in the audio-driven architecture document.
+
 ## Guiding constraints
 
 - Preserve existing `.reatl` loading support. A Mission 007 project must never make a previously
