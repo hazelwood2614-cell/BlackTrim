@@ -55,7 +55,7 @@ internal static class Program
             if (!load.Ok || load.Project is null)
             {
                 MessageBox.Show(load.Message ?? "The project could not be opened.",
-                    "REA Video Trim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "BlackTrim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return 1;
             }
 
@@ -80,7 +80,7 @@ internal static class Program
         {
             MessageBox.Show(
                 "The application failed to start.\n\n" + ex,
-                "REA Video Trim",
+                "BlackTrim",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             return 1;

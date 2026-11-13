@@ -40,7 +40,7 @@ function App() {
     } catch (error) { setNotice(`Could not submit: ${String(error)}`); }
   }
 
-  return <main><header><p className="eyebrow">REA STUDIO / ASSEMBLY</p><h1>Voiceover first-cut</h1><p>Server-side narration analysis creates scene markers and visual prompts for review.</p></header>
+  return <main><header><p className="eyebrow">BLACKTRIM / ASSEMBLY</p><h1>Voiceover first-cut</h1><p>Server-side narration analysis creates scene markers and visual prompts for review.</p></header>
   <section className="card"><form onSubmit={submit}><label>Narration audio<input type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" onChange={(event) => setAudioFile(event.target.files?.[0] ?? null)} /></label>
     <label>Script narration<textarea required value={scriptText} onChange={(event) => setScriptText(event.target.value)} placeholder="Paste the full narration script…" /></label>
     <label className="toggle"><input type="checkbox" checked={keywords} onChange={(event) => setKeywords(event.target.checked)} /> Extract local keywords</label>

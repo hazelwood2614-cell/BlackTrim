@@ -60,7 +60,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "REA Video Trim — Mission 001 proof of concept";
+        Text = "BlackTrim — Mission 001 proof of concept";
         MinimumSize = new Size(940, 660);
         Size = new Size(1120, 760);
         StartPosition = FormStartPosition.CenterScreen;
@@ -92,7 +92,7 @@ public sealed class MainForm : Form
 
     private void BuildLayout()
     {
-        Text = "REA Video Trim — Home";
+        Text = "BlackTrim — Home";
         BackColor = UiTheme.Background;
         ForeColor = UiTheme.Text;
         Font = UiTheme.Body(9f);
@@ -126,7 +126,7 @@ public sealed class MainForm : Form
 
         var brand = new Label
         {
-            Text = "REA / STUDIO",
+            Text = "BLACKTRIM",
             AutoSize = false,
             Width = 190,
             Height = 32,

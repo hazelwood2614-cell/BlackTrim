@@ -32,7 +32,7 @@ async def lifespan(_: FastAPI):
     await queue.stop()
 
 
-app = FastAPI(title="REA Studio Assembly API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="BlackTrim API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=configured_origins(),
@@ -45,7 +45,7 @@ app.add_middleware(
 @app.get("/health")
 async def health() -> dict[str, str]:
     """Unauthenticated liveness endpoint for local development and deployment probes."""
-    return {"status": "healthy", "service": "rea-studio-assembly-api"}
+    return {"status": "healthy", "service": "blacktrim-backend"}
 
 
 async def _request_from_http(request: Request) -> VoiceoverParseRequest:

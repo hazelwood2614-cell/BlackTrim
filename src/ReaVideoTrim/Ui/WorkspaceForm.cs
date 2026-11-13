@@ -173,7 +173,7 @@ public sealed class WorkspaceForm : Form
                 }
 
                 MessageBox.Show(portable.Message ?? "The project could not be opened; starting a new one.",
-                    "REA Video Trim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "BlackTrim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return NewProject("Untitled");
             }
 
@@ -185,7 +185,7 @@ public sealed class WorkspaceForm : Form
             }
 
             MessageBox.Show(load.Message ?? "The project could not be opened; starting a new one.",
-                "REA Video Trim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "BlackTrim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         else if (!string.IsNullOrWhiteSpace(path))
         {
@@ -229,7 +229,7 @@ public sealed class WorkspaceForm : Form
 
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text = "REA Video Trim - Workspace";
+        Text = "BlackTrim - Workspace";
         BackColor = UiTheme.Background;
         ForeColor = UiTheme.Text;
         Font = UiTheme.Body(9f);
@@ -317,7 +317,7 @@ public sealed class WorkspaceForm : Form
         var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoScroll = true, AutoSize = false, BackColor = UiTheme.Background };
 
         // Brand mark
-        flow.Controls.Add(Accent("REA / STUDIO"));
+        flow.Controls.Add(Accent("BLACKTRIM"));
         flow.Controls.Add(_titleLabel);
         flow.Controls.Add(UiTheme.VSep());
 
@@ -2503,7 +2503,7 @@ public sealed class WorkspaceForm : Form
         _titleLabel.Text = (Path.GetFileName(_projectPath) ?? name) + (_dirty ? " *" : string.Empty);
         // The window title keeps a stable, ASCII prefix: UI Automation targets windows by name, so a
         // title that changed with the project name made automation miss the window it had just seen.
-        Text = $"REA Video Trim - Workspace - {name}{(_dirty ? " *" : string.Empty)}";
+        Text = $"BlackTrim - Workspace - {name}{(_dirty ? " *" : string.Empty)}";
         _projectInfo.Text = $"{Project.Canvas.Width}x{Project.Canvas.Height} @ {Project.Canvas.Fps:0.###}p\n" +
                             $"{TimelineMath.FormatTimecode(Project.DurationUs)}  ·  {Project.Tracks.Count} trk  ·  {Project.Assets.Count} media";
         _historyInfo.Text = $"undo {_session.History.UndoDepth}  ·  redo {_session.History.RedoDepth}";
@@ -2926,7 +2926,7 @@ public sealed class WorkspaceForm : Form
             return;
         }
 
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "REA Video Trim", "recovery");
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlackTrim", "recovery");
         var path = Path.Combine(directory, Project.Id + ".reaproj");
         var project = Project;
         var state = CurrentWorkspaceState();
@@ -2950,7 +2950,7 @@ public sealed class WorkspaceForm : Form
     {
         try
         {
-            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "REA Video Trim", "recovery");
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlackTrim", "recovery");
             if (!Directory.Exists(directory)) return;
 
             var newest = Directory.EnumerateFiles(directory, "*" + ProjectSerialization.Extension)

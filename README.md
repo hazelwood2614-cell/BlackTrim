@@ -1,4 +1,4 @@
-# REA Video Trim — Mission 001 proof of concept
+# BlackTrim — Mission 001 proof of concept
 
 A minimal Windows desktop video editor: **import → preview → trim → export**, implemented
 independently. It is not CapCut and shares no code, assets or branding with it; it reproduces one

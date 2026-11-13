@@ -31,6 +31,8 @@ def main() -> int:
         health = fetch("/health")
         if health.get("status") != "healthy":
             raise RuntimeError(f"/health returned unexpected payload: {health}")
+        if health.get("service") != "blacktrim-backend":
+            raise RuntimeError(f"/health returned unexpected service identity: {health}")
 
         schema = fetch("/openapi.json")
         paths = schema.get("paths", {})

@@ -1,4 +1,4 @@
-# REA Studio Assembly Web API
+# BlackTrim Web API
 
 This is the web-first boundary for the audio-driven assembly engine. It exposes durable voiceover
 parse jobs and keeps media/script processing on the server.

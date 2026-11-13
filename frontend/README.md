@@ -1,4 +1,4 @@
-# REA Studio browser client
+# BlackTrim browser client
 
 ```powershell
 npm install

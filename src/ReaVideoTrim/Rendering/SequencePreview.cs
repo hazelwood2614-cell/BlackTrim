@@ -82,7 +82,7 @@ public sealed class SequencePreview : IDisposable
         var canvas = PreviewCanvas(project, maxWidth);
         var directory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "REA Video Trim", "preview");
+            "BlackTrim", "preview");
         Directory.CreateDirectory(directory);
 
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(

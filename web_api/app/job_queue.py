@@ -17,7 +17,7 @@ def application_data_dir() -> Path:
     root = os.environ.get("REA_STUDIO_DATA_DIR")
     if root:
         return Path(root)
-    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "REA Studio" / "web-api"
+    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BlackTrim" / "web-api"
 
 
 class JobStore:

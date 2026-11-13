@@ -18,7 +18,7 @@ def main(argv: list[str]) -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "REA Studio Voiceover API Contracts",
+        "title": "BlackTrim Voiceover API Contracts",
         "schemas": {
             "VoiceoverParseRequest": VoiceoverParseRequest.model_json_schema(),
             "VoiceoverParseResult": VoiceoverParseResult.model_json_schema(),

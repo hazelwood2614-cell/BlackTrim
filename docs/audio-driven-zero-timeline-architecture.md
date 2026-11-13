@@ -2,7 +2,7 @@
 
 ## Product direction
 
-REA Studio remains a local Windows editor and keeps its existing timeline, preview, FFmpeg render,
+BlackTrim remains a local Windows editor and keeps its existing timeline, preview, FFmpeg render,
 and project model. The primary creation flow is extended: a creator can provide a narration file and
 its transcript timing, then receive a reviewable assembly plan containing scene blocks, markers,
 asset requests, and suggested layouts. The timeline is the editable result of that plan, not a
