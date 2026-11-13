@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: blacktrim-api
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r web_api/requirements.txt
+    startCommand: uvicorn web_api.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    disk:
+      name: blacktrim-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/jobs.db
+      # Current JobStore reads this directory for its database and uploaded audio.
+      - key: REA_STUDIO_DATA_DIR
+        value: /data
+      - key: ENVIRONMENT
+        value: production
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SENTRY_DSN_BACKEND
+        sync: false
