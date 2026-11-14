@@ -1,4 +1,10 @@
-export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1/jobs/voiceover";
+const configuredOrigin = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+const backendUrl = new URL(configuredOrigin);
+if (!['http:', 'https:'].includes(backendUrl.protocol) ||
+    backendUrl.origin !== configuredOrigin) {
+  throw new Error('VITE_API_BASE_URL must be an HTTP(S) origin without a path, trailing slash, or whitespace.');
+}
+export const API_BASE = `${backendUrl.origin}/api/v1/jobs/voiceover`;
 
 export type JobState = "queued" | "processing" | "completed" | "failed";
 
