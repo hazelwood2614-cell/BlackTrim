@@ -33,6 +33,8 @@ A celestial map projected starlight across the stone walls, pointing toward an u
 
 const SPEED_OPTIONS = [0.5, 1.0, 1.5, 2.0, 4.0];
 
+type WorkspaceView = "voiceover" | "editor";
+
 function createSilentWav(durationSeconds: number, sampleRate = 44100): File {
   const numChannels = 1;
   const bytesPerSample = 2; // 16-bit PCM
@@ -450,7 +452,42 @@ function SceneTimeline({
   );
 }
 
+function EditorPlaceholder() {
+  return (
+    <section className="card editor-placeholder" aria-labelledby="editor-placeholder-title">
+      <div className="editor-placeholder-header">
+        <div>
+          <p className="eyebrow">WEB EDITOR</p>
+          <h2 id="editor-placeholder-title">Video Editor</h2>
+          <p className="section-subtext">
+            The browser timeline editor is being built alongside the Windows desktop editor.
+          </p>
+        </div>
+        <TutorialDropdown label="Editor Help" tutorials={EDITOR_TUTORIALS} />
+      </div>
+
+      <div className="editor-placeholder-status">
+        <span className="editor-status-mark" aria-hidden="true">…</span>
+        <div>
+          <strong>Editor workspace is in progress</strong>
+          <p>
+            This entry view does not yet load a multitrack editing session. The current web workflow
+            can assemble narration scenes; the full browser editor will be added in follow-up steps.
+          </p>
+        </div>
+      </div>
+
+      <div className="editor-roadmap" aria-label="Planned web editor capabilities">
+        <div><span>01</span><strong>Video preview and media library</strong></div>
+        <div><span>02</span><strong>Multitrack timeline with clip editing</strong></div>
+        <div><span>03</span><strong>Audio controls and connected rendering</strong></div>
+      </div>
+    </section>
+  );
+}
+
 function App() {
+  const [activeView, setActiveView] = useState<WorkspaceView>("voiceover");
   const [projectId] = useState(initialProject);
   const [scriptText, setScriptText] = useState("");
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -618,9 +655,32 @@ function App() {
             Narration analysis parses script audio into scene markers. Fine-tune start/end trim offsets and speed coefficients, then trigger server-side video rendering.
           </p>
         </div>
-        <TutorialDropdown label="Tutorials" tutorials={MAIN_PAGE_TUTORIALS} />
       </header>
 
+      <nav className="workspace-nav" aria-label="Main views">
+        <button
+          type="button"
+          className={`workspace-nav-tab${activeView === "voiceover" ? " is-active" : ""}`}
+          aria-current={activeView === "voiceover" ? "page" : undefined}
+          onClick={() => setActiveView("voiceover")}
+        >
+          Voiceover First-Cut
+        </button>
+        <button
+          type="button"
+          className={`workspace-nav-tab${activeView === "editor" ? " is-active" : ""}`}
+          aria-current={activeView === "editor" ? "page" : undefined}
+          onClick={() => setActiveView("editor")}
+        >
+          Editor
+        </button>
+        <div className="workspace-nav-help">
+          <TutorialDropdown label="Tutorials" tutorials={MAIN_PAGE_TUTORIALS} />
+        </div>
+      </nav>
+
+      {activeView === "voiceover" ? (
+        <>
       <section className="card">
         <div className="card-top-bar">
           <div>
@@ -709,6 +769,10 @@ function App() {
           fps={exportFps}
           setFps={setExportFps}
         />
+      )}
+        </>
+      ) : (
+        <EditorPlaceholder />
       )}
     </main>
   );
