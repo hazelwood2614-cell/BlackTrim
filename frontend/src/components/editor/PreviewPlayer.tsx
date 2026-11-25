@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import {
   activeClipAtFrame,
+  clipFadeEnvelope,
   clipEndFrame,
   formatFrameTime,
   sourceFrameAtTimelineFrame,
+  timelineFrameAtSourceFrame,
 } from "./model";
 import type { TimelineClip } from "./model";
 
@@ -18,6 +20,11 @@ interface PreviewPlayerProps {
   onTogglePlayback: () => void;
   onPlaybackEnd: () => void;
   onPlaybackIssue: (message: string) => void;
+}
+
+interface MediaAudioGraph {
+  gain: GainNode;
+  panner: StereoPannerNode | null;
 }
 
 function seekToFrame(
@@ -51,10 +58,75 @@ export function PreviewPlayer({
 }: PreviewPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioGraphsRef = useRef(new WeakMap<HTMLMediaElement, MediaAudioGraph>());
+  const fallbackReportedRef = useRef(false);
+  const mountedRef = useRef(false);
   const visualClip = activeClipAtFrame(clips, "visual", playheadFrame);
   const audioClip = activeClipAtFrame(clips, "audio", playheadFrame);
   const videoClip = visualClip?.sourceType === "video" ? visualClip : null;
   const imageClip = visualClip?.sourceType === "image" ? visualClip : null;
+
+  function reportFallback(message: string) {
+    if (fallbackReportedRef.current) return;
+    fallbackReportedRef.current = true;
+    onPlaybackIssue(message);
+  }
+
+  function getMediaAudioGraph(media: HTMLMediaElement): MediaAudioGraph | null {
+    const cached = audioGraphsRef.current.get(media);
+    if (cached) return cached;
+    if (typeof window.AudioContext !== "function") return null;
+
+    try {
+      const context = audioContextRef.current ?? new window.AudioContext();
+      audioContextRef.current = context;
+      const source = context.createMediaElementSource(media);
+      const gain = context.createGain();
+      let panner: StereoPannerNode | null = null;
+      source.connect(gain);
+      if (typeof context.createStereoPanner === "function") {
+        try {
+          panner = context.createStereoPanner();
+          gain.connect(panner);
+          panner.connect(context.destination);
+        } catch {
+          panner = null;
+          gain.connect(context.destination);
+          reportFallback("Stereo panning is unavailable; gain and fades remain active.");
+        }
+      } else {
+        gain.connect(context.destination);
+        reportFallback("Stereo panning is unavailable; gain and fades remain active.");
+      }
+      const graph = { gain, panner };
+      audioGraphsRef.current.set(media, graph);
+      return graph;
+    } catch {
+      reportFallback("Web Audio controls are unavailable in this browser; preview is using native volume where possible.");
+      return null;
+    }
+  }
+
+  function applyMediaControls(media: HTMLMediaElement | null, clip: TimelineClip | null, frame: number) {
+    if (!media || !clip) return;
+    media.playbackRate = Math.max(0.5, Math.min(2, clip.speed || 1));
+    if ("preservesPitch" in media) media.preservesPitch = true;
+
+    const envelope = clipFadeEnvelope(clip, frame);
+    const effectiveGain = Math.max(0, Math.min(4, clip.gain)) * envelope;
+    const effectivePan = Math.max(-1, Math.min(1, clip.pan));
+    const graph = getMediaAudioGraph(media);
+    const context = audioContextRef.current;
+    if (graph && context) {
+      graph.gain.gain.setTargetAtTime(effectiveGain, context.currentTime, 0.015);
+      if (graph.panner) graph.panner.pan.setTargetAtTime(effectivePan, context.currentTime, 0.015);
+      else if (effectivePan !== 0) reportFallback("Stereo panning is not supported by this browser; gain and fades remain active.");
+    } else {
+      media.volume = Math.max(0, Math.min(1, effectiveGain));
+      if (effectivePan !== 0) reportFallback("Stereo panning and gain above 100% require Web Audio support; native volume is being used.");
+    }
+  }
 
   function playElement(media: HTMLMediaElement | null) {
     if (!media) return;
@@ -65,11 +137,13 @@ export function PreviewPlayer({
 
   function handleVideoReady() {
     seekToFrame(videoRef.current, videoClip, playheadFrame, fps);
+    applyMediaControls(videoRef.current, videoClip, playheadFrame);
     if (isPlaying) playElement(videoRef.current);
   }
 
   function handleAudioReady() {
     seekToFrame(audioRef.current, audioClip, playheadFrame, fps);
+    applyMediaControls(audioRef.current, audioClip, playheadFrame);
     if (isPlaying) playElement(audioRef.current);
   }
 
@@ -77,6 +151,11 @@ export function PreviewPlayer({
     if (isPlaying) {
       onPlaybackEnd();
       return;
+    }
+    applyMediaControls(videoRef.current, videoClip, playheadFrame);
+    applyMediaControls(audioRef.current, audioClip, playheadFrame);
+    if (audioContextRef.current?.state === "suspended") {
+      void audioContextRef.current.resume().catch(() => reportFallback("The browser blocked enhanced audio controls; native volume will be used."));
     }
     onTogglePlayback();
     playElement(videoRef.current);
@@ -88,6 +167,8 @@ export function PreviewPlayer({
     const audio = audioRef.current;
     seekToFrame(video, videoClip, playheadFrame, fps);
     seekToFrame(audio, audioClip, playheadFrame, fps);
+    applyMediaControls(video, videoClip, playheadFrame);
+    applyMediaControls(audio, audioClip, playheadFrame);
 
     if (isPlaying) {
       playElement(video);
@@ -105,6 +186,19 @@ export function PreviewPlayer({
   }, [playheadFrame, isPlaying, videoClip, audioClip, fps]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const context = audioContextRef.current;
+      window.setTimeout(() => {
+        if (mountedRef.current || audioContextRef.current !== context) return;
+        audioContextRef.current = null;
+        if (context && context.state !== "closed") void context.close().catch(() => undefined);
+      }, 0);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isPlaying) return;
 
     const startTime = performance.now();
@@ -119,11 +213,14 @@ export function PreviewPlayer({
 
       if (media && mediaClip && media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !media.paused && !media.ended) {
         const sourceFrame = Math.round(media.currentTime * fps);
-        nextFrame = mediaClip.timelineStartFrame + sourceFrame - mediaClip.sourceStartFrame - mediaClip.trimInFrames;
-        nextFrame = Math.max(mediaClip.timelineStartFrame, Math.min(clipEndFrame(mediaClip), nextFrame));
+        nextFrame = timelineFrameAtSourceFrame(mediaClip, sourceFrame);
+        nextFrame = Math.max(mediaClip.timelineStartFrame, Math.min(clipEndFrame(mediaClip) - 1, nextFrame));
       } else {
         nextFrame = startFrame + ((now - startTime) / 1000) * fps;
       }
+
+      applyMediaControls(videoRef.current, videoClip, nextFrame);
+      applyMediaControls(audioRef.current, audioClip, nextFrame);
 
       if (videoClip && audioClip) {
         const audio = audioRef.current;

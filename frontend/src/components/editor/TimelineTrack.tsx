@@ -1,6 +1,6 @@
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { clipEndFrame, formatFrameTime, visibleClipFrames } from "./model";
-import type { TimelineClip, TrackLane } from "./model";
+import type { ClipSelectionModifiers, TimelineClip, TrackLane } from "./model";
 
 interface TimelineRulerProps {
   widthPx: number;
@@ -62,8 +62,9 @@ interface TimelineTrackProps {
   widthPx: number;
   pixelsPerSecond: number;
   fps: number;
-  selectedClipId: string | null;
-  onSelectClip: (clipId: string) => void;
+  selectedClipIds: string[];
+  primaryClipId: string | null;
+  onSelectClip: (clipId: string, modifiers: ClipSelectionModifiers) => void;
   onMoveClip: (clipId: string, lane: TrackLane, startFrame: number) => void;
   onScrub: (frame: number) => void;
 }
@@ -74,12 +75,19 @@ export function TimelineTrack({
   widthPx,
   pixelsPerSecond,
   fps,
-  selectedClipId,
+  selectedClipIds,
+  primaryClipId,
   onSelectClip,
   onMoveClip,
   onScrub,
 }: TimelineTrackProps) {
-  const laneClips = clips.filter((clip) => clip.laneId === lane);
+  const laneClips = clips
+    .filter((clip) => clip.laneId === lane)
+    .sort((a, b) => a.timelineStartFrame - b.timelineStartFrame);
+
+  function select(clipId: string, toggle = false, extend = false) {
+    onSelectClip(clipId, { toggle, extend, laneClipIds: laneClips.map((clip) => clip.id) });
+  }
 
   function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -113,27 +121,30 @@ export function TimelineTrack({
       {laneClips.map((clip) => {
         const left = (clip.timelineStartFrame / fps) * pixelsPerSecond;
         const width = (visibleClipFrames(clip) / fps) * pixelsPerSecond;
-        const selected = clip.id === selectedClipId;
+        const selected = selectedClipIds.includes(clip.id);
+        const primary = clip.id === primaryClipId;
         const kindLabel = clip.sourceType === "video" ? "VIDEO" : clip.sourceType === "image" ? "IMAGE" : "AUDIO";
 
         return (
           <button
             key={clip.id}
             type="button"
-            className={`browser-timeline-clip ${lane === "audio" ? "is-audio" : "is-visual"}${selected ? " is-selected" : ""}`}
+            className={`browser-timeline-clip ${lane === "audio" ? "is-audio" : "is-visual"}${selected ? " is-selected" : ""}${primary ? " is-primary" : ""}`}
             style={{ left, width: Math.max(30, width) }}
             draggable
             aria-pressed={selected}
+            aria-label={`${selected ? "Selected" : "Select"} ${kindLabel.toLowerCase()} clip ${clip.name}${clip.speed !== 1 ? `, speed ${clip.speed} times` : ""}`}
             title={`${clip.name} · ${kindLabel} · ${formatFrameTime(clip.timelineStartFrame, fps)}–${formatFrameTime(clipEndFrame(clip), fps)}`}
-            onClick={() => onSelectClip(clip.id)}
+            onClick={(event) => select(clip.id, event.ctrlKey || event.metaKey, event.shiftKey)}
             onDragStart={(event) => {
               event.dataTransfer.effectAllowed = "move";
               event.dataTransfer.setData("application/x-blacktrim-clip-id", clip.id);
-              onSelectClip(clip.id);
+              if (!selected) select(clip.id);
             }}
           >
             <span className="browser-clip-kind">{kindLabel}</span>
             <span className="browser-clip-name">{clip.name}</span>
+            {clip.speed !== 1 && <span className="browser-clip-speed">{clip.speed.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}×</span>}
           </button>
         );
       })}

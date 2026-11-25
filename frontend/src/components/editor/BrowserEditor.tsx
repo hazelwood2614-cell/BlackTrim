@@ -6,13 +6,15 @@ import { ClipInspector } from "./ClipInspector";
 import { PreviewPlayer } from "./PreviewPlayer";
 import {
   canPlaceClip,
+  canPlaceGroup,
   clipEndFrame,
   EDITOR_FPS,
   EDITOR_TRACKS,
   formatFrameTime,
+  sourceFrameAtTimelineFrame,
   visibleClipFrames,
 } from "./model";
-import type { MediaAsset, MediaType, TimelineClip, TrackLane } from "./model";
+import type { ClipPlacement, ClipSelectionModifiers, ClipSelectionState, MediaAsset, MediaType, TimelineClip, TrackLane } from "./model";
 import { TimelineRuler, TimelineTrack } from "./TimelineTrack";
 
 interface BrowserEditorProps {
@@ -80,13 +82,22 @@ function makeClip(asset: MediaAsset, timelineStartFrame: number): TimelineClip {
     sourceDurationFrames: asset.durationFrames,
     trimInFrames: 0,
     trimOutFrames: 0,
+    gain: 1,
+    pan: 0,
+    fadeInFrames: 0,
+    fadeOutFrames: 0,
+    speed: 1,
   };
 }
 
 export function BrowserEditor({ isActive }: BrowserEditorProps) {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [clips, setClips] = useState<TimelineClip[]>([]);
-  const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<ClipSelectionState>({
+    selectedClipIds: [],
+    primaryClipId: null,
+    anchorClipId: null,
+  });
   const [playheadFrame, setPlayheadFrame] = useState(0);
   const [pixelsPerSecond, setPixelsPerSecond] = useState(84);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -115,9 +126,47 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
   const totalSeconds = Math.max(10, Math.ceil(totalFrames / EDITOR_FPS));
   const timelineWidthPx = Math.max(720, totalSeconds * pixelsPerSecond);
   const selectedClip = useMemo(
-    () => clips.find((clip) => clip.id === selectedClipId) ?? null,
-    [clips, selectedClipId]
+    () => clips.find((clip) => clip.id === selection.primaryClipId)
+      ?? clips.find((clip) => selection.selectedClipIds.includes(clip.id))
+      ?? null,
+    [clips, selection]
   );
+  const selectedClipIds = selection.selectedClipIds;
+
+  const handleSelectClip = useCallback((clipId: string, modifiers?: ClipSelectionModifiers) => {
+    setSelection((current) => {
+      if (modifiers?.extend) {
+        const anchorId = current.anchorClipId && modifiers.laneClipIds.includes(current.anchorClipId)
+          ? current.anchorClipId
+          : current.primaryClipId && modifiers.laneClipIds.includes(current.primaryClipId)
+            ? current.primaryClipId
+            : clipId;
+        const anchorIndex = modifiers.laneClipIds.indexOf(anchorId);
+        const clickedIndex = modifiers.laneClipIds.indexOf(clipId);
+        if (anchorIndex >= 0 && clickedIndex >= 0) {
+          const range = modifiers.laneClipIds.slice(Math.min(anchorIndex, clickedIndex), Math.max(anchorIndex, clickedIndex) + 1);
+          return { selectedClipIds: range, primaryClipId: clipId, anchorClipId: anchorId };
+        }
+      }
+
+      if (modifiers?.toggle) {
+        const selected = current.selectedClipIds.includes(clipId);
+        const nextIds = selected
+          ? current.selectedClipIds.filter((id) => id !== clipId)
+          : [...current.selectedClipIds, clipId];
+        const nextPrimary = selected
+          ? (current.primaryClipId === clipId ? nextIds[nextIds.length - 1] ?? null : current.primaryClipId)
+          : clipId;
+        return {
+          selectedClipIds: nextIds,
+          primaryClipId: nextPrimary,
+          anchorClipId: selected && current.anchorClipId === clipId ? nextPrimary : (current.anchorClipId ?? clipId),
+        };
+      }
+
+      return { selectedClipIds: [clipId], primaryClipId: clipId, anchorClipId: clipId };
+    });
+  }, []);
 
   useEffect(() => {
     setPlayheadFrame((frame) => Math.min(frame, totalFrames));
@@ -182,7 +231,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
       .reduce((end, clip) => Math.max(end, clipEndFrame(clip)), 0);
     const clip = makeClip(asset, laneEnd);
     setClips((current) => [...current, clip]);
-    setSelectedClipId(clip.id);
+    setSelection({ selectedClipIds: [clip.id], primaryClipId: clip.id, anchorClipId: clip.id });
     setNotice(`Added ${asset.name} to the ${lane === "visual" ? "Video / Visual" : "Audio / Voiceover"} track.`);
   }
 
@@ -191,7 +240,18 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     ownedUrlsRef.current.delete(asset.sourceUrl);
     setAssets((current) => current.filter((item) => item.id !== asset.id));
     setClips((current) => current.filter((clip) => clip.assetId !== asset.id));
-    if (clips.some((clip) => clip.assetId === asset.id && clip.id === selectedClipId)) setSelectedClipId(null);
+    const removedClipIds = new Set(clips.filter((clip) => clip.assetId === asset.id).map((clip) => clip.id));
+    setSelection((current) => {
+      const nextIds = current.selectedClipIds.filter((id) => !removedClipIds.has(id));
+      const nextPrimary = current.primaryClipId && nextIds.includes(current.primaryClipId)
+        ? current.primaryClipId
+        : nextIds[nextIds.length - 1] ?? null;
+      return {
+        selectedClipIds: nextIds,
+        primaryClipId: nextPrimary,
+        anchorClipId: current.anchorClipId && nextIds.includes(current.anchorClipId) ? current.anchorClipId : nextPrimary,
+      };
+    });
     setNotice(`Removed ${asset.name} from this browser session.`);
   }
 
@@ -203,15 +263,37 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
       return;
     }
 
+    const movingIds = selectedClipIds.includes(clipId) ? selectedClipIds : [clipId];
+    if (movingIds.length > 1 && targetLane !== clip.laneId) {
+      setNotice("Move a multi-clip selection along its current tracks to preserve relative track positions.");
+      return;
+    }
     const startFrame = Math.max(0, Math.floor(targetStartFrame));
-    if (!canPlaceClip(clips, clipId, targetLane, startFrame, visibleClipFrames(clip))) {
+    const deltaFrames = startFrame - clip.timelineStartFrame;
+    const placements: ClipPlacement[] = movingIds.flatMap((id) => {
+      const movingClip = clips.find((item) => item.id === id);
+      if (!movingClip) return [];
+      return [{
+        clipId: movingClip.id,
+        laneId: movingClip.id === clipId ? targetLane : movingClip.laneId,
+        timelineStartFrame: movingClip.timelineStartFrame + deltaFrames,
+      }];
+    });
+    if (placements.some((placement) => {
+      const movingClip = clips.find((item) => item.id === placement.clipId);
+      return !movingClip || laneForMedia(movingClip.sourceType) !== placement.laneId;
+    }) || !canPlaceGroup(clips, placements)) {
       setNotice("That position overlaps another clip on this track.");
       return;
     }
-    setClips((current) => current.map((item) => item.id === clipId
-      ? { ...item, laneId: targetLane, timelineStartFrame: startFrame }
-      : item));
-    setNotice(`Moved ${clip.name} to ${formatFrameTime(startFrame)}.`);
+    const placementById = new Map(placements.map((placement) => [placement.clipId, placement]));
+    setClips((current) => current.map((item) => {
+      const placement = placementById.get(item.id);
+      return placement ? { ...item, laneId: placement.laneId, timelineStartFrame: placement.timelineStartFrame } : item;
+    }));
+    setNotice(movingIds.length > 1
+      ? `Moved ${movingIds.length} clips together to ${formatFrameTime(startFrame)}.`
+      : `Moved ${clip.name} to ${formatFrameTime(startFrame)}.`);
   }
 
   function handleSetPosition(clipId: string, frame: number) {
@@ -228,7 +310,13 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     setClips((current) => current.map((clip) => {
       if (clip.id !== clipId) return clip;
       const maxTrim = Math.max(0, clip.sourceDurationFrames - clip.trimOutFrames - 1);
-      return { ...clip, trimInFrames: Math.max(0, Math.min(maxTrim, Math.floor(frames))) };
+      const updated = { ...clip, trimInFrames: Math.max(0, Math.min(maxTrim, Math.floor(frames))) };
+      const duration = visibleClipFrames(updated);
+      return {
+        ...updated,
+        fadeInFrames: Math.min(updated.fadeInFrames, duration),
+        fadeOutFrames: Math.min(updated.fadeOutFrames, duration),
+      };
     }));
   }
 
@@ -236,8 +324,45 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     setClips((current) => current.map((clip) => {
       if (clip.id !== clipId) return clip;
       const maxTrim = Math.max(0, clip.sourceDurationFrames - clip.trimInFrames - 1);
-      return { ...clip, trimOutFrames: Math.max(0, Math.min(maxTrim, Math.floor(frames))) };
+      const updated = { ...clip, trimOutFrames: Math.max(0, Math.min(maxTrim, Math.floor(frames))) };
+      const duration = visibleClipFrames(updated);
+      return {
+        ...updated,
+        fadeInFrames: Math.min(updated.fadeInFrames, duration),
+        fadeOutFrames: Math.min(updated.fadeOutFrames, duration),
+      };
     }));
+  }
+
+  function handleUpdateClip(
+    clipId: string,
+    property: "gain" | "pan" | "fadeInFrames" | "fadeOutFrames" | "speed",
+    value: number
+  ) {
+    const clip = clips.find((item) => item.id === clipId);
+    if (!clip) return;
+    let safeValue = value;
+    if (property === "gain") safeValue = Math.max(0, Math.min(4, value));
+    if (property === "pan") safeValue = Math.max(-1, Math.min(1, value));
+    if (property === "speed") safeValue = Math.max(0.5, Math.min(2, value));
+    if (property === "fadeInFrames" || property === "fadeOutFrames") {
+      safeValue = Math.max(0, Math.min(visibleClipFrames(clip), Math.round(value)));
+    }
+
+    if (property === "speed") {
+      const updated = { ...clip, speed: safeValue };
+      if (!canPlaceClip(clips, clip.id, clip.laneId, clip.timelineStartFrame, visibleClipFrames(updated))) {
+        setNotice("That speed would extend the clip into another clip on its track. Move the clip or adjust its trim first.");
+        return;
+      }
+      const duration = visibleClipFrames(updated);
+      updated.fadeInFrames = Math.min(updated.fadeInFrames, duration);
+      updated.fadeOutFrames = Math.min(updated.fadeOutFrames, duration);
+      setClips((current) => current.map((item) => item.id === clipId ? updated : item));
+      return;
+    }
+
+    setClips((current) => current.map((item) => item.id === clipId ? { ...item, [property]: safeValue } : item));
   }
 
   function handleSplit(clipId: string) {
@@ -247,37 +372,48 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     const visibleFrames = visibleClipFrames(clip);
     if (offsetFrames <= 0 || offsetFrames >= visibleFrames) return;
 
-    const sourceCutOffset = clip.trimInFrames + offsetFrames;
+    const sourceCutFrame = sourceFrameAtTimelineFrame(clip, playheadFrame);
+    const sourceEndFrame = clip.sourceStartFrame + clip.sourceDurationFrames - clip.trimOutFrames;
+    const headSourceDuration = sourceCutFrame - clip.sourceStartFrame;
+    const tailSourceDuration = sourceEndFrame - sourceCutFrame;
+    if (headSourceDuration <= clip.trimInFrames || tailSourceDuration <= 0) return;
     const head: TimelineClip = {
       ...clip,
-      sourceDurationFrames: sourceCutOffset,
+      sourceDurationFrames: headSourceDuration,
       trimOutFrames: 0,
+      fadeOutFrames: 0,
     };
     const tail: TimelineClip = {
       ...clip,
       id: crypto.randomUUID(),
       name: `${clip.name} (split)`,
       timelineStartFrame: playheadFrame,
-      sourceStartFrame: clip.sourceStartFrame + sourceCutOffset,
-      sourceDurationFrames: clip.sourceDurationFrames - sourceCutOffset,
+      sourceStartFrame: sourceCutFrame,
+      sourceDurationFrames: tailSourceDuration,
       trimInFrames: 0,
+      trimOutFrames: 0,
+      fadeInFrames: 0,
     };
 
     setClips((current) => current.flatMap((item) => item.id === clipId ? [head, tail] : [item]));
-    setSelectedClipId(tail.id);
+    setSelection({ selectedClipIds: [tail.id], primaryClipId: tail.id, anchorClipId: tail.id });
     setNotice(`Split ${clip.name} at ${formatFrameTime(playheadFrame)}.`);
   }
 
-  function handleDeleteClip(clipId: string) {
-    setClips((current) => current.filter((clip) => clip.id !== clipId));
-    setSelectedClipId((current) => current === clipId ? null : current);
+  function handleDeleteSelected() {
+    if (!selectedClipIds.length) return;
+    const removedCount = selectedClipIds.length;
+    const removedIds = new Set(selectedClipIds);
+    setClips((current) => current.filter((clip) => !removedIds.has(clip.id)));
+    setSelection({ selectedClipIds: [], primaryClipId: null, anchorClipId: null });
+    setNotice(`Deleted ${removedCount} selected clip${removedCount === 1 ? "" : "s"}.`);
   }
 
   return (
     <section className="browser-editor-shell" aria-labelledby="browser-editor-title">
       <div className="browser-editor-header">
         <div>
-          <p className="eyebrow">LOCAL BROWSER WORKSPACE · PHASE 1</p>
+          <p className="eyebrow">LOCAL BROWSER WORKSPACE · PHASE 2</p>
           <h2 id="browser-editor-title">Video Editor</h2>
           <p>Import media, arrange clips, trim source ranges, and preview against the timeline playhead.</p>
         </div>
@@ -342,6 +478,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
 
         <ClipInspector
           clip={selectedClip}
+          selectedCount={selectedClipIds.length}
           fps={EDITOR_FPS}
           playheadFrame={playheadFrame}
           onTrimIn={handleTrimIn}
@@ -349,7 +486,8 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
           onSetPosition={handleSetPosition}
           onNudge={handleNudge}
           onSplit={handleSplit}
-          onDelete={handleDeleteClip}
+          onUpdateClip={handleUpdateClip}
+          onDeleteSelected={handleDeleteSelected}
         />
       </div>
 
@@ -402,8 +540,9 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
                   widthPx={timelineWidthPx}
                   pixelsPerSecond={pixelsPerSecond}
                   fps={EDITOR_FPS}
-                  selectedClipId={selectedClipId}
-                  onSelectClip={setSelectedClipId}
+                  selectedClipIds={selectedClipIds}
+                  primaryClipId={selection.primaryClipId}
+                  onSelectClip={handleSelectClip}
                   onMoveClip={handleMoveClip}
                   onScrub={handleScrub}
                 />
@@ -414,7 +553,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
             </div>
           </div>
         </div>
-        <p className="browser-timeline-help">Drag a clip to move it. Click or drag the ruler to scrub. Clips cannot overlap on the same track in this phase.</p>
+        <p className="browser-timeline-help">Drag selected clips together. Ctrl/Cmd-click toggles clips; Shift-click selects a range on one track. Clips cannot overlap on the same track. Click or drag the ruler to scrub.</p>
       </section>
 
       <div className="browser-editor-footer">

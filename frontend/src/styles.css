@@ -1297,6 +1297,52 @@ input[type="range"] {
   font-family: ui-monospace, Consolas, monospace;
 }
 
+.inspector-selection-note,
+.inspector-audio-note {
+  margin: 0;
+  color: #8da0b7;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.inspector-range-field {
+  display: grid;
+  gap: 6px;
+  color: #aebdd0;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.inspector-range-field > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspector-range-field output {
+  color: #b9e9f8;
+  font: 0.68rem ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.inspector-range-field input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: #43c2e9;
+}
+
+.inspector-range-field small {
+  color: #7d8da2;
+  font-size: 0.64rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.inspector-range-field.is-disabled {
+  opacity: 0.48;
+}
+
 .inspector-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1486,6 +1532,16 @@ input[type="range"] {
   box-shadow: 0 0 0 2px rgba(76, 201, 237, 0.42), 0 3px 12px rgba(0, 0, 0, 0.32);
 }
 
+.browser-timeline-clip.is-selected:not(.is-primary) {
+  border-color: #66c8e9;
+  box-shadow: 0 0 0 2px rgba(76, 201, 237, 0.22);
+}
+
+.browser-timeline-clip.is-primary {
+  border-color: #f3fbff;
+  box-shadow: 0 0 0 2px rgba(76, 201, 237, 0.52), 0 0 0 4px rgba(9, 17, 27, 0.65);
+}
+
 .browser-clip-kind {
   color: #8ddcf4;
   font-size: 0.55rem;
@@ -1504,6 +1560,17 @@ input[type="range"] {
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.browser-clip-speed {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(4, 12, 19, 0.62);
+  color: #d8f6ff;
+  font: 0.57rem ui-monospace, Consolas, monospace;
 }
 
 .browser-playhead-line {

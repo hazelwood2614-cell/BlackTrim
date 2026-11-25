@@ -51,19 +51,19 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
   {
     id: "timeline-clip-basics",
     title: "Timeline & Clip Basics",
-    description: "Import local media, preview it, and make basic timeline edits.",
+    description: "Import media, select clips together, and adjust their timing and speed.",
     steps: [
       {
         heading: "Import and place media",
         body: "Use Import media to load local video, image, or audio files. Add an item from the media library to place it at the end of its matching timeline track.",
       },
       {
-        heading: "Preview, trim, and split",
-        body: "Select a clip to edit its source trim in/out and timeline position in the inspector. Scrub the ruler or transport bar, then split the selected clip at the playhead.",
+        heading: "Select and move clips together",
+        body: "Click a clip to select it, Ctrl/Cmd-click to toggle clips, or Shift-click to select a range on the same track. Drag a selected clip to move the selection while preserving the clips' relative timing and tracks.",
       },
       {
-        heading: "Move and remove clips",
-        body: "Drag a clip along its track or use the inspector's one-second nudge buttons. Delete removes the selected clip; overlapping clips and multi-clip selection are not supported in this phase.",
+        heading: "Trim, split, and change speed",
+        body: "The inspector edits source trim and timeline position for the primary clip. Split at the playhead to create two clips, or adjust speed from 0.5× to 2×; the visible timeline duration follows the remapped source frames.",
       },
     ],
   },
@@ -73,16 +73,16 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
     description: "Review available audio controls and render settings before exporting.",
     steps: [
       {
-        heading: "Per-clip audio controls",
-        body: "The browser editor can place and preview audio clips, but per-clip gain, stereo pan, and fade controls are not implemented yet.",
+        heading: "Mix each clip",
+        body: "Select an audio or video clip and use the inspector to set gain, stereo pan, and fade-in or fade-out duration. Video playback also follows the clip's speed setting, with browser pitch preservation when supported.",
       },
       {
-        heading: "Preview the edit",
-        body: "Use Play/Pause or scrub the time slider. The monitor and timeline share a frame-based playhead, and local files are not uploaded by this editor view.",
+        heading: "Preview your changes",
+        body: "Use Play/Pause or scrub the time slider. The monitor and timeline share a frame-based playhead, so speed and fade values update during playback and scrubbing. Image clips have no audio controls.",
       },
       {
         heading: "Export is a later integration step",
-        body: "The browser timeline does not export a rendered file yet. Its FFmpeg rendering and download flow will be connected in a later phase.",
+        body: "The browser timeline currently previews local files only and does not render an export. The files are not uploaded; FFmpeg export wiring is a later phase.",
       },
     ],
   },
