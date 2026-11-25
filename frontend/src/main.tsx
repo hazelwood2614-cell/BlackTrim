@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import * as Sentry from "@sentry/react";
 import { TutorialDropdown } from "./components/TutorialDropdown";
 import { EDITOR_TUTORIALS, MAIN_PAGE_TUTORIALS } from "./components/tutorialContent";
+import { BrowserEditor } from "./components/editor/BrowserEditor";
 import {
   API_HOST,
   ExportJobStatusResponse,
@@ -452,40 +453,6 @@ function SceneTimeline({
   );
 }
 
-function EditorPlaceholder() {
-  return (
-    <section className="card editor-placeholder" aria-labelledby="editor-placeholder-title">
-      <div className="editor-placeholder-header">
-        <div>
-          <p className="eyebrow">WEB EDITOR</p>
-          <h2 id="editor-placeholder-title">Video Editor</h2>
-          <p className="section-subtext">
-            The browser timeline editor is being built alongside the Windows desktop editor.
-          </p>
-        </div>
-        <TutorialDropdown label="Editor Help" tutorials={EDITOR_TUTORIALS} />
-      </div>
-
-      <div className="editor-placeholder-status">
-        <span className="editor-status-mark" aria-hidden="true">…</span>
-        <div>
-          <strong>Editor workspace is in progress</strong>
-          <p>
-            This entry view does not yet load a multitrack editing session. The current web workflow
-            can assemble narration scenes; the full browser editor will be added in follow-up steps.
-          </p>
-        </div>
-      </div>
-
-      <div className="editor-roadmap" aria-label="Planned web editor capabilities">
-        <div><span>01</span><strong>Video preview and media library</strong></div>
-        <div><span>02</span><strong>Multitrack timeline with clip editing</strong></div>
-        <div><span>03</span><strong>Audio controls and connected rendering</strong></div>
-      </div>
-    </section>
-  );
-}
-
 function App() {
   const [activeView, setActiveView] = useState<WorkspaceView>("voiceover");
   const [projectId] = useState(initialProject);
@@ -679,7 +646,7 @@ function App() {
         </div>
       </nav>
 
-      {activeView === "voiceover" ? (
+      {activeView === "voiceover" && (
         <>
       <section className="card">
         <div className="card-top-bar">
@@ -771,9 +738,10 @@ function App() {
         />
       )}
         </>
-      ) : (
-        <EditorPlaceholder />
       )}
+      <div hidden={activeView !== "editor"}>
+        <BrowserEditor isActive={activeView === "editor"} />
+      </div>
     </main>
   );
 }

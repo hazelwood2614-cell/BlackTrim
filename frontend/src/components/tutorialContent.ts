@@ -51,20 +51,19 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
   {
     id: "timeline-clip-basics",
     title: "Timeline & Clip Basics",
-    description: "Review scene order and refine the timing of each narration segment.",
+    description: "Import local media, preview it, and make basic timeline edits.",
     steps: [
       {
-        heading: "Read the scene timeline",
-        body: "The timeline presents generated scene markers in narration order. The scene cards underneath provide the detailed controls for each block.",
+        heading: "Import and place media",
+        body: "Use Import media to load local video, image, or audio files. Add an item from the media library to place it at the end of its matching timeline track.",
       },
       {
-        heading: "Trim a scene",
-        body: "On a scene card, use Trim In and Trim Out sliders or the 200 ms buttons to adjust the active source range. The timeline overlay reflects trimmed regions.",
-        details: ["Use Reset to clear an individual trim."],
+        heading: "Preview, trim, and split",
+        body: "Select a clip to edit its source trim in/out and timeline position in the inspector. Scrub the ruler or transport bar, then split the selected clip at the playhead.",
       },
       {
-        heading: "Know the current editing limits",
-        body: "This browser workspace currently keeps scenes in narration order and does not expose split, multi-clip selection, or drag-to-rearrange controls. Use the available trim and speed controls to refine each scene.",
+        heading: "Move and remove clips",
+        body: "Drag a clip along its track or use the inspector's one-second nudge buttons. Delete removes the selected clip; overlapping clips and multi-clip selection are not supported in this phase.",
       },
     ],
   },
@@ -75,16 +74,15 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
     steps: [
       {
         heading: "Per-clip audio controls",
-        body: "Per-clip gain, stereo pan, and fade handles are not currently exposed in this browser editor, so this view cannot adjust those values yet.",
+        body: "The browser editor can place and preview audio clips, but per-clip gain, stereo pan, and fade controls are not implemented yet.",
       },
       {
-        heading: "Choose output settings",
-        body: "In the export toolbar, select a resolution and frame rate that fit your intended delivery format.",
-        details: ["The current choices include 720p, 1080p, and 4K, with 24, 30, and 60 fps options."],
+        heading: "Preview the edit",
+        body: "Use Play/Pause or scrub the time slider. The monitor and timeline share a frame-based playhead, and local files are not uploaded by this editor view.",
       },
       {
-        heading: "Start and retrieve the render",
-        body: "Choose Export Video and follow the status panel while the server renders. When the job completes, use Download Rendered Video to retrieve the result.",
+        heading: "Export is a later integration step",
+        body: "The browser timeline does not export a rendered file yet. Its FFmpeg rendering and download flow will be connected in a later phase.",
       },
     ],
   },
