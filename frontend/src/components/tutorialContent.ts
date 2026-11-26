@@ -81,8 +81,12 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
         body: "Use Play/Pause or scrub the time slider. The monitor and timeline share a frame-based playhead, so speed and fade values update during playback and scrubbing. Image clips have no audio controls.",
       },
       {
-        heading: "Export is a later integration step",
-        body: "The browser timeline currently previews local files only and does not render an export. The files are not uploaded; FFmpeg export wiring is a later phase.",
+        heading: "Render and download an MP4",
+        body: "Select Export video, choose the output resolution and frame rate, then start the render. BlackTrim uploads the media used by your timeline to its temporary render workspace and shows upload and FFmpeg progress.",
+        details: [
+          "Cancel render stops the active FFmpeg job.",
+          "When the job completes, choose Download MP4. Local preview files are not sent until you start an export.",
+        ],
       },
     ],
   },

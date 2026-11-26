@@ -73,6 +73,71 @@ export interface ExportJobStatusResponse {
   result: ExportResult | null;
 }
 
+export type EditorMediaType = "video" | "image" | "audio";
+
+export interface EditorAssetUploadResponse {
+  asset_id: string;
+  file_name: string;
+  media_type: EditorMediaType;
+  size_bytes: number;
+}
+
+export interface EditorExportClipInput {
+  clip_id: string;
+  asset_id: string;
+  start_frame: number;
+  duration_frames: number;
+  source_start_frame: number;
+  source_duration_frames: number;
+  trim_in_frames: number;
+  trim_out_frames: number;
+  speed: number;
+  gain: number;
+  pan: number;
+  fade_in_frames: number;
+  fade_out_frames: number;
+}
+
+export interface EditorExportTrackInput {
+  track_id: string;
+  lane: "visual" | "audio";
+  clips: EditorExportClipInput[];
+}
+
+export interface EditorExportRequest {
+  project_id: string;
+  timeline_fps: number;
+  settings: {
+    resolution: "1280x720" | "1920x1080" | "3840x2160";
+    fps: number;
+    format: "mp4";
+    video_codec: "libx264";
+    audio_codec: "aac";
+    crf: number;
+  };
+  tracks: EditorExportTrackInput[];
+}
+
+export interface EditorExportResult {
+  project_id: string;
+  job_id: string;
+  file_name: string;
+  output_url: string;
+  total_duration_ms: number;
+  resolution: string;
+  fps: number;
+  clip_count: number;
+}
+
+export interface EditorExportJobStatusResponse {
+  job_id: string;
+  status: JobState | "cancelled";
+  progress_percentage: number;
+  current_step: string;
+  error_message: string | null;
+  result: EditorExportResult | null;
+}
+
 export async function submitVoiceoverParse(input: VoiceoverParseInput): Promise<{ job_id: string; status_url: string }> {
   const form = new FormData();
   form.append("metadata", JSON.stringify({
@@ -222,4 +287,67 @@ export function streamExportJob(
     source.close();
     if (pollTimer) clearInterval(pollTimer);
   };
+}
+
+export async function uploadEditorAsset(
+  file: Blob,
+  fileName: string,
+  onProgress?: (progressPercentage: number) => void
+): Promise<EditorAssetUploadResponse> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", file, fileName);
+    const request = new XMLHttpRequest();
+    request.open("POST", `${API_HOST}/api/v1/editor/assets`);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.min(100, (event.loaded / event.total) * 100));
+    };
+    request.onerror = () => reject(new Error("Could not connect to the media upload service."));
+    request.onabort = () => reject(new Error("Media upload was cancelled."));
+    request.onload = () => {
+      let payload: EditorAssetUploadResponse | { detail?: string };
+      try {
+        payload = JSON.parse(request.responseText) as EditorAssetUploadResponse | { detail?: string };
+      } catch {
+        reject(new Error(`Media upload returned an invalid response (HTTP ${request.status}).`));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        reject(new Error("detail" in payload && payload.detail ? payload.detail : `Media upload failed (HTTP ${request.status}).`));
+        return;
+      }
+      onProgress?.(100);
+      resolve(payload as EditorAssetUploadResponse);
+    };
+    request.send(form);
+  });
+}
+
+export async function submitEditorExport(input: EditorExportRequest): Promise<{ job_id: string; status_url: string }> {
+  const response = await fetch(`${API_HOST}/api/v1/editor/export`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(errorText || `HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function getEditorExportJob(jobId: string): Promise<EditorExportJobStatusResponse> {
+  const response = await fetch(`${API_HOST}/api/v1/jobs/${encodeURIComponent(jobId)}`);
+  if (!response.ok) throw new Error(`Could not read export progress (HTTP ${response.status}).`);
+  return response.json();
+}
+
+export async function cancelEditorExport(jobId: string): Promise<EditorExportJobStatusResponse> {
+  const response = await fetch(`${API_HOST}/api/v1/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
+  if (!response.ok) throw new Error(`Could not cancel the export (HTTP ${response.status}).`);
+  return response.json();
+}
+
+export function editorExportDownloadUrl(jobId: string): string {
+  return `${API_HOST}/api/v1/jobs/${encodeURIComponent(jobId)}/download`;
 }

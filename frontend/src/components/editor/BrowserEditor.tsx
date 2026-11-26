@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import {
+  cancelEditorExport,
+  editorExportDownloadUrl,
+  getEditorExportJob,
+  submitEditorExport,
+  uploadEditorAsset,
+} from "../../api";
+import type {
+  EditorExportJobStatusResponse,
+  EditorExportRequest,
+} from "../../api";
 import { TutorialDropdown } from "../TutorialDropdown";
 import { EDITOR_TUTORIALS } from "../tutorialContent";
 import { ClipInspector } from "./ClipInspector";
@@ -23,6 +34,8 @@ interface BrowserEditorProps {
 
 const FALLBACK_MEDIA_SECONDS = 10;
 const STILL_IMAGE_SECONDS = 5;
+const EXPORT_RESOLUTIONS = ["1280x720", "1920x1080", "3840x2160"] as const;
+const EXPORT_FRAME_RATES = [24, 25, 30, 50, 60] as const;
 
 function detectMediaType(file: File): MediaType | null {
   const mime = file.type.toLowerCase();
@@ -103,6 +116,17 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [notice, setNotice] = useState("Import local media, then add items to the timeline.");
   const [mediaError, setMediaError] = useState("");
+  const [projectId] = useState(() => crypto.randomUUID());
+  const [exportPanelOpen, setExportPanelOpen] = useState(false);
+  const [exportSubmitting, setExportSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState({ percent: 0, completed: 0, total: 0, fileName: "" });
+  const [editorExportJobId, setEditorExportJobId] = useState<string | null>(null);
+  const [editorExportStatus, setEditorExportStatus] = useState<EditorExportJobStatusResponse | null>(null);
+  const [editorExportError, setEditorExportError] = useState("");
+  const [isCancellingExport, setIsCancellingExport] = useState(false);
+  const [exportResolution, setExportResolution] = useState<(typeof EXPORT_RESOLUTIONS)[number]>("1920x1080");
+  const [exportFps, setExportFps] = useState<(typeof EXPORT_FRAME_RATES)[number]>(30);
+  const [uploadedAssetIds, setUploadedAssetIds] = useState<Record<string, string>>({});
   const ownedUrlsRef = useRef(new Set<string>());
   const mountedRef = useRef(false);
 
@@ -409,11 +433,132 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     setNotice(`Deleted ${removedCount} selected clip${removedCount === 1 ? "" : "s"}.`);
   }
 
+  async function handleStartExport() {
+    if (exportSubmitting) return;
+    if (!clips.length) {
+      setEditorExportError("Add at least one timeline clip before exporting.");
+      return;
+    }
+
+    setExportSubmitting(true);
+    setEditorExportError("");
+    setEditorExportStatus(null);
+    setEditorExportJobId(null);
+    try {
+      const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+      const requiredAssetIds = [...new Set(clips.map((clip) => clip.assetId))];
+      const idsForExport: Record<string, string> = { ...uploadedAssetIds };
+      setUploadProgress({ percent: 0, completed: 0, total: requiredAssetIds.length, fileName: "" });
+
+      for (let index = 0; index < requiredAssetIds.length; index += 1) {
+        const assetId = requiredAssetIds[index];
+        if (idsForExport[assetId]) {
+          setUploadProgress({
+            percent: ((index + 1) / requiredAssetIds.length) * 100,
+            completed: index + 1,
+            total: requiredAssetIds.length,
+            fileName: assetById.get(assetId)?.name ?? "",
+          });
+          continue;
+        }
+        const asset = assetById.get(assetId);
+        if (!asset) throw new Error("A timeline clip is missing its source media. Re-import the file and try again.");
+        setUploadProgress((current) => ({ ...current, fileName: asset.name }));
+        const blobResponse = await fetch(asset.sourceUrl);
+        if (!blobResponse.ok) throw new Error(`Could not read ${asset.name} for upload.`);
+        const blob = await blobResponse.blob();
+        const uploaded = await uploadEditorAsset(blob, asset.name, (filePercent) => {
+          setUploadProgress({
+            percent: ((index + filePercent / 100) / requiredAssetIds.length) * 100,
+            completed: index,
+            total: requiredAssetIds.length,
+            fileName: asset.name,
+          });
+        });
+        idsForExport[assetId] = uploaded.asset_id;
+        setUploadedAssetIds((current) => ({ ...current, [assetId]: uploaded.asset_id }));
+        setUploadProgress({
+          percent: ((index + 1) / requiredAssetIds.length) * 100,
+          completed: index + 1,
+          total: requiredAssetIds.length,
+          fileName: asset.name,
+        });
+      }
+
+      const payload: EditorExportRequest = {
+        project_id: projectId,
+        timeline_fps: EDITOR_FPS,
+        settings: {
+          resolution: exportResolution,
+          fps: exportFps,
+          format: "mp4",
+          video_codec: "libx264",
+          audio_codec: "aac",
+          crf: 23,
+        },
+        tracks: EDITOR_TRACKS.map((track) => ({
+          track_id: track.id,
+          lane: track.id,
+          clips: clips.filter((clip) => clip.laneId === track.id).map((clip) => ({
+            clip_id: clip.id,
+            asset_id: idsForExport[clip.assetId],
+            start_frame: clip.timelineStartFrame,
+            duration_frames: visibleClipFrames(clip),
+            source_start_frame: clip.sourceStartFrame,
+            source_duration_frames: clip.sourceDurationFrames,
+            trim_in_frames: clip.trimInFrames,
+            trim_out_frames: clip.trimOutFrames,
+            speed: clip.speed,
+            gain: clip.gain,
+            pan: clip.pan,
+            fade_in_frames: clip.fadeInFrames,
+            fade_out_frames: clip.fadeOutFrames,
+          })),
+        })),
+      };
+
+      const accepted = await submitEditorExport(payload);
+      setEditorExportJobId(accepted.job_id);
+      setEditorExportStatus({
+        job_id: accepted.job_id,
+        status: "queued",
+        progress_percentage: 0,
+        current_step: "Queued for FFmpeg rendering",
+        error_message: null,
+        result: null,
+      });
+
+      while (true) {
+        const status = await getEditorExportJob(accepted.job_id);
+        setEditorExportStatus(status);
+        if (["completed", "failed", "cancelled"].includes(status.status)) break;
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+      }
+    } catch (error) {
+      setEditorExportError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setExportSubmitting(false);
+    }
+  }
+
+  async function handleCancelExport() {
+    if (!editorExportJobId || isCancellingExport) return;
+    setIsCancellingExport(true);
+    try {
+      const status = await cancelEditorExport(editorExportJobId);
+      setEditorExportStatus(status);
+    } catch (error) {
+      setEditorExportError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsCancellingExport(false);
+    }
+  }
+
   return (
     <section className="browser-editor-shell" aria-labelledby="browser-editor-title">
       <div className="browser-editor-header">
         <div>
-          <p className="eyebrow">LOCAL BROWSER WORKSPACE · PHASE 2</p>
+          <p className="eyebrow">LOCAL BROWSER WORKSPACE · PHASE 3 EXPORT</p>
           <h2 id="browser-editor-title">Video Editor</h2>
           <p>Import media, arrange clips, trim source ranges, and preview against the timeline playhead.</p>
         </div>
@@ -460,7 +605,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
               </article>
             ))}
           </div>
-          <p className="browser-media-note">Files stay in this browser session; no upload is made.</p>
+          <p className="browser-media-note">Files stay in this browser until export; required clips upload to the render service when you start one.</p>
         </section>
 
         <PreviewPlayer
@@ -511,6 +656,9 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
             <span>{pixelsPerSecond}px/s</span>
           </div>
           <span className="timeline-playhead-readout">{formatFrameTime(playheadFrame, EDITOR_FPS)}</span>
+          <button type="button" className="editor-button editor-button-primary editor-export-trigger" onClick={() => setExportPanelOpen(true)}>
+            Export video
+          </button>
         </div>
 
         <div className="browser-timeline-frame">
@@ -558,8 +706,88 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
 
       <div className="browser-editor-footer">
         <p className="browser-editor-notice" role="status">{mediaError || notice}</p>
-        <p className="browser-export-limitation">Local preview only · browser editor export is not connected to the FFmpeg backend yet.</p>
+        <p className="browser-export-note">Local media uploads to the render workspace only when you start an export.</p>
       </div>
+
+      {exportPanelOpen && (
+        <div className="editor-export-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setExportPanelOpen(false);
+        }}>
+          <section className="editor-export-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-export-title">
+            <div className="editor-export-dialog-heading">
+              <div>
+                <span className="editor-panel-kicker">SERVER RENDER</span>
+                <h3 id="editor-export-title">Export video</h3>
+              </div>
+              <button type="button" className="editor-icon-button" onClick={() => setExportPanelOpen(false)} aria-label="Close export panel">×</button>
+            </div>
+            <p className="editor-export-intro">BlackTrim uploads the timeline media and renders an MP4 on the server with FFmpeg.</p>
+
+            <div className="editor-export-settings">
+              <label className="editor-number-field">
+                <span>Resolution</span>
+                <select value={exportResolution} onChange={(event) => setExportResolution(event.target.value as (typeof EXPORT_RESOLUTIONS)[number])} disabled={exportSubmitting}>
+                  {EXPORT_RESOLUTIONS.map((resolution) => <option key={resolution} value={resolution}>{resolution}</option>)}
+                </select>
+              </label>
+              <label className="editor-number-field">
+                <span>Frame rate</span>
+                <select value={exportFps} onChange={(event) => setExportFps(Number(event.target.value) as (typeof EXPORT_FRAME_RATES)[number])} disabled={exportSubmitting}>
+                  {EXPORT_FRAME_RATES.map((fps) => <option key={fps} value={fps}>{fps} fps</option>)}
+                </select>
+              </label>
+            </div>
+
+            {uploadProgress.total > 0 && exportSubmitting && !editorExportJobId && (
+              <div className="editor-export-progress">
+                <div className="editor-export-progress-heading">
+                  <strong>Uploading media</strong>
+                  <span>{uploadProgress.completed}/{uploadProgress.total} files · {Math.round(uploadProgress.percent)}%</span>
+                </div>
+                <progress max="100" value={uploadProgress.percent} aria-label="Media upload progress" />
+                {uploadProgress.fileName && <small>{uploadProgress.fileName}</small>}
+              </div>
+            )}
+
+            {editorExportStatus && (
+              <div className="editor-export-progress" aria-live="polite">
+                <div className="editor-export-progress-heading">
+                  <strong>{editorExportStatus.status === "completed" ? "Render complete" : editorExportStatus.status === "failed" ? "Render failed" : editorExportStatus.status === "cancelled" ? "Render cancelled" : "Rendering video"}</strong>
+                  <span>{Math.round(editorExportStatus.progress_percentage)}%</span>
+                </div>
+                <progress max="100" value={editorExportStatus.progress_percentage} aria-label="FFmpeg render progress" />
+                <small>{editorExportStatus.current_step}</small>
+              </div>
+            )}
+
+            {(editorExportError || editorExportStatus?.error_message) && (
+              <div className="editor-export-error" role="alert">{editorExportError || editorExportStatus?.error_message}</div>
+            )}
+
+            {editorExportStatus?.status === "completed" && editorExportStatus.result && editorExportJobId && (
+              <div className="editor-export-complete">
+                <p>{editorExportStatus.result.resolution} at {editorExportStatus.result.fps} fps · {(editorExportStatus.result.total_duration_ms / 1000).toFixed(2)} seconds</p>
+                <a className="editor-button editor-button-primary" href={editorExportDownloadUrl(editorExportJobId)}>Download MP4</a>
+              </div>
+            )}
+
+            <div className="editor-export-actions">
+              <button type="button" className="editor-button editor-button-subtle" onClick={() => setExportPanelOpen(false)}>
+                Close
+              </button>
+              {editorExportJobId && editorExportStatus && ["queued", "processing"].includes(editorExportStatus.status) ? (
+                <button type="button" className="editor-button editor-button-danger" onClick={() => void handleCancelExport()} disabled={isCancellingExport}>
+                  {isCancellingExport ? "Cancelling…" : "Cancel render"}
+                </button>
+              ) : (
+                <button type="button" className="editor-button editor-button-primary" onClick={() => void handleStartExport()} disabled={exportSubmitting || !clips.length}>
+                  {exportSubmitting ? "Preparing export…" : "Start MP4 export"}
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

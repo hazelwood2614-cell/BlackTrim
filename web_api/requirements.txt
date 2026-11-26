@@ -3,3 +3,4 @@ uvicorn[standard]>=0.30,<1.0
 pydantic>=2.7,<3.0
 python-multipart>=0.0.9,<1.0
 sentry-sdk>=2.0.0,<3.0
+imageio-ffmpeg>=0.5.1,<1.0

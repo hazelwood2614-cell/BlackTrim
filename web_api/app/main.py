@@ -20,39 +20,48 @@ if sentry_dsn:
     except Exception:
         pass
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile as FastAPIUploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from starlette.datastructures import UploadFile
 
 from .domain import (
     ExportJobStatusResponse,
     ExportRequest,
+    EditorAssetResponse,
+    EditorExportJobStatusResponse,
+    EditorExportRequest,
+    EditorMediaType,
     JobAcceptedResponse,
     JobStatus,
     JobStatusResponse,
     VoiceoverParseRequest,
 )
 from .job_queue import (
+    DurableEditorExportQueue,
     DurableExportQueue,
     DurableVoiceoverQueue,
     JobStore,
     process_export,
 )
+from .editor_render import probe_asset_audio, resolve_ffmpeg
 from .voiceover_service import parse_voiceover
 
 store = JobStore()
 queue = DurableVoiceoverQueue(store, parse_voiceover)
 export_queue = DurableExportQueue(store, process_export)
+editor_export_queue = DurableEditorExportQueue(store)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await queue.start()
     await export_queue.start()
+    await editor_export_queue.start()
     yield
     await queue.stop()
     await export_queue.stop()
+    await editor_export_queue.stop()
 
 
 cors_origins_env = os.environ.get("CORS_ORIGINS")
@@ -208,4 +217,147 @@ async def export_status_stream(job_id: UUID) -> StreamingResponse:
         events(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# --- Browser Timeline Editor FFmpeg Pipeline ---
+
+EDITOR_ASSET_SUFFIXES: dict[str, EditorMediaType] = {
+    ".mp4": EditorMediaType.video,
+    ".mov": EditorMediaType.video,
+    ".webm": EditorMediaType.video,
+    ".mkv": EditorMediaType.video,
+    ".m4v": EditorMediaType.video,
+    ".avi": EditorMediaType.video,
+    ".png": EditorMediaType.image,
+    ".jpg": EditorMediaType.image,
+    ".jpeg": EditorMediaType.image,
+    ".webp": EditorMediaType.image,
+    ".bmp": EditorMediaType.image,
+    ".mp3": EditorMediaType.audio,
+    ".wav": EditorMediaType.audio,
+    ".m4a": EditorMediaType.audio,
+    ".aac": EditorMediaType.audio,
+    ".ogg": EditorMediaType.audio,
+    ".flac": EditorMediaType.audio,
+}
+MAX_EDITOR_ASSET_BYTES = 1024 * 1024 * 1024
+
+
+@app.post("/api/v1/editor/assets", status_code=201, response_model=EditorAssetResponse)
+async def upload_editor_asset(file: FastAPIUploadFile = File(...)) -> EditorAssetResponse:
+    if not file.filename:
+        raise HTTPException(422, detail="An uploaded filename is required.")
+    safe_name = file.filename.replace("\\", "/").split("/")[-1].strip()
+    suffix = Path(safe_name).suffix.lower()
+    media_type = EDITOR_ASSET_SUFFIXES.get(suffix)
+    if not media_type:
+        raise HTTPException(415, detail="Upload a supported video, image, or audio file.")
+
+    asset_id = uuid4()
+    destination = store.editor_uploads / f"{asset_id}{suffix}"
+    size_bytes = 0
+    try:
+        with destination.open("wb") as target:
+            while chunk := await file.read(1024 * 1024):
+                size_bytes += len(chunk)
+                if size_bytes > MAX_EDITOR_ASSET_BYTES:
+                    raise HTTPException(413, detail="Editor media uploads are limited to 1 GiB per file.")
+                await asyncio.to_thread(target.write, chunk)
+        if size_bytes == 0:
+            raise HTTPException(422, detail="The uploaded media file is empty.")
+
+        has_audio = await asyncio.to_thread(probe_asset_audio, destination, media_type)
+        return await asyncio.to_thread(
+            store.register_editor_asset,
+            asset_id,
+            safe_name,
+            media_type,
+            size_bytes,
+            destination,
+            has_audio,
+        )
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
+    finally:
+        await file.close()
+
+
+@app.post("/api/v1/editor/export", status_code=202, response_model=JobAcceptedResponse)
+async def enqueue_editor_export(request: EditorExportRequest) -> JobAcceptedResponse:
+    try:
+        resolve_ffmpeg()
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+    for track in request.tracks:
+        for clip in track.clips:
+            asset = await asyncio.to_thread(store.get_editor_asset, clip.asset_id)
+            if not asset:
+                raise HTTPException(422, detail=f"Uploaded asset {clip.asset_id} was not found.")
+            if track.lane == "audio" and asset["media_type"] != EditorMediaType.audio:
+                raise HTTPException(422, detail=f"Clip {clip.clip_id} is not an audio asset.")
+            if track.lane == "visual" and asset["media_type"] == EditorMediaType.audio:
+                raise HTTPException(422, detail=f"Clip {clip.clip_id} is an audio asset on a visual track.")
+
+    job_id = await editor_export_queue.enqueue(request)
+    return JobAcceptedResponse(job_id=job_id, status_url=f"/api/v1/jobs/{job_id}")
+
+
+@app.get("/api/v1/jobs/{job_id}", response_model=EditorExportJobStatusResponse)
+async def editor_export_status(job_id: UUID) -> EditorExportJobStatusResponse:
+    status = await editor_export_queue.status(job_id)
+    if status is None:
+        raise HTTPException(404, detail="Editor export job not found.")
+    return status
+
+
+@app.get("/api/v1/jobs/{job_id}/stream")
+async def editor_export_status_stream(job_id: UUID) -> StreamingResponse:
+    async def events():
+        last = None
+        while True:
+            status = await editor_export_queue.status(job_id)
+            if status is None:
+                yield 'event: error\ndata: {"detail":"Editor export job not found."}\n\n'
+                return
+            payload = status.model_dump_json()
+            if payload != last:
+                yield f"event: status\ndata: {payload}\n\n"
+                last = payload
+            if status.status in {JobStatus.completed, JobStatus.failed, JobStatus.cancelled}:
+                return
+            await asyncio.sleep(0.35)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/v1/jobs/{job_id}/cancel", response_model=EditorExportJobStatusResponse)
+async def cancel_editor_export(job_id: UUID) -> EditorExportJobStatusResponse:
+    status = await editor_export_queue.cancel(job_id)
+    if status is None:
+        raise HTTPException(404, detail="Editor export job not found.")
+    return status
+
+
+@app.get("/api/v1/jobs/{job_id}/download")
+async def download_editor_export(job_id: UUID) -> FileResponse:
+    status = await editor_export_queue.status(job_id)
+    if status is None:
+        raise HTTPException(404, detail="Editor export job not found.")
+    if status.status != JobStatus.completed or status.result is None:
+        raise HTTPException(409, detail="The editor export is not ready for download.")
+    output_path = store.editor_outputs / f"{job_id}.mp4"
+    if not output_path.is_file():
+        raise HTTPException(410, detail="The rendered file is no longer available.")
+    return FileResponse(
+        output_path,
+        media_type="video/mp4",
+        filename=status.result.file_name,
+        headers={"Cache-Control": "private, no-store"},
     )

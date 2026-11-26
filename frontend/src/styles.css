@@ -1609,14 +1609,140 @@ input[type="range"] {
 }
 
 .browser-editor-notice,
-.browser-export-limitation {
+.browser-export-note {
   margin: 0;
   color: #8ba0b7;
   font-size: 0.72rem;
 }
 
-.browser-export-limitation {
-  color: #b68b62;
+.editor-number-field select {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #2c3b4e;
+  border-radius: 6px;
+  background: #0b111a;
+  color: #dce7f3;
+  font: 0.76rem ui-sans-serif, system-ui, sans-serif;
+}
+
+.editor-number-field select:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
+}
+
+.editor-export-trigger {
+  margin-left: 12px;
+}
+
+.editor-export-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(2, 7, 13, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.editor-export-dialog {
+  display: grid;
+  width: min(520px, 100%);
+  max-height: min(760px, calc(100vh - 36px));
+  gap: 16px;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid #2a3d52;
+  border-radius: 12px;
+  background: #101722;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.editor-export-dialog-heading,
+.editor-export-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.editor-export-dialog-heading h3 {
+  margin: 4px 0 0;
+  color: #ecf5ff;
+  font-size: 1.2rem;
+}
+
+.editor-export-intro,
+.editor-export-complete p {
+  margin: 0;
+  color: #9aabc0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.editor-export-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.editor-export-progress {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #27384c;
+  border-radius: 8px;
+  background: #0b111a;
+}
+
+.editor-export-progress-heading strong {
+  color: #dce9f8;
+  font-size: 0.78rem;
+}
+
+.editor-export-progress-heading span,
+.editor-export-progress small {
+  color: #8da0b7;
+  font-size: 0.69rem;
+}
+
+.editor-export-progress progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #39bde8;
+}
+
+.editor-export-error {
+  padding: 11px 12px;
+  border: 1px solid #843b4b;
+  border-radius: 7px;
+  background: #321a22;
+  color: #ffc2cb;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.editor-export-complete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.editor-export-complete a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.editor-export-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 1040px) {
@@ -1641,6 +1767,16 @@ input[type="range"] {
 
   .browser-clip-inspector .editor-inspector-divider {
     display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .editor-export-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-export-dialog {
+    padding: 16px;
   }
 }
 
