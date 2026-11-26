@@ -26,8 +26,10 @@ desktop.ini
 # Web API and browser SPA local dependencies/build output
 web_api/venv/
 web_api/.appdata/
+web_api/.runtime_jobs/
 frontend/node_modules/
 frontend/dist/
+frontend/tsconfig.tsbuildinfo
 .env
 frontend/.env
 __pycache__/

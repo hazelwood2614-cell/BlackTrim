@@ -1,9 +1,9 @@
-"""Versioned, provider-neutral API contracts for the voiceover assembly service."""
+"""Versioned, provider-neutral API contracts for the voiceover assembly and export services."""
 
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -80,6 +80,14 @@ class JobStatus(StrEnum):
     failed = "failed"
 
 
+class EditorJobStatus(StrEnum):
+    queued = "queued"
+    processing = "processing"
+    completed = "completed"
+    failed = "failed"
+    cancelled = "cancelled"
+
+
 class JobStatusResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
     job_id: UUID
@@ -103,3 +111,165 @@ class JobAcceptedResponse(BaseModel):
     job_id: UUID
     status: JobStatus = JobStatus.queued
     status_url: str
+
+
+class ExportScene(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    scene_id: UUID | str
+    index: int = 0
+    text: str = ""
+    start_time_ms: int = 0
+    end_time_ms: int = 0
+    duration_ms: int = 0
+    trim_start: int = 0
+    trim_end: int = 0
+    speed: float = 1.0
+    extracted_keywords: list[str] = Field(default_factory=list)
+    suggested_visual_prompt: str = ""
+
+
+class ExportRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    project_id: UUID
+    scenes: list[ExportScene]
+    resolution: str = "1920x1080"
+    fps: int = 30
+
+
+class ExportResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    project_id: UUID
+    job_id: UUID
+    output_url: str
+    file_name: str
+    total_duration_ms: int
+    resolution: str
+    fps: int
+    scene_count: int
+
+
+class ExportJobStatusResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    job_id: UUID
+    status: JobStatus
+    progress_percentage: float
+    current_step: str
+    error_message: str | None = None
+    result: ExportResult | None = None
+
+
+class EditorMediaType(StrEnum):
+    video = "video"
+    image = "image"
+    audio = "audio"
+
+
+class EditorAssetResponse(BaseModel):
+    asset_id: UUID
+    file_name: str
+    media_type: EditorMediaType
+    size_bytes: Annotated[int, Field(gt=0)]
+
+
+class EditorOutputSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    resolution: Literal["1280x720", "1920x1080", "3840x2160"] = "1920x1080"
+    fps: Annotated[int, Field(ge=24, le=60)] = 30
+    format: Literal["mp4"] = "mp4"
+    video_codec: Literal["libx264"] = "libx264"
+    audio_codec: Literal["aac"] = "aac"
+    crf: Annotated[int, Field(ge=18, le=30)] = 23
+
+    @property
+    def dimensions(self) -> tuple[int, int]:
+        width, height = self.resolution.split("x", 1)
+        return int(width), int(height)
+
+
+class EditorTimelineClip(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    clip_id: str = Field(min_length=1, max_length=100)
+    asset_id: UUID
+    start_frame: Annotated[int, Field(ge=0)]
+    duration_frames: Annotated[int, Field(ge=1, le=10_800_000)]
+    source_start_frame: Annotated[int, Field(default=0, ge=0)] = 0
+    source_duration_frames: Annotated[int, Field(ge=1, le=10_800_000)]
+    trim_in_frames: Annotated[int, Field(default=0, ge=0)] = 0
+    trim_out_frames: Annotated[int, Field(default=0, ge=0)] = 0
+    speed: Annotated[float, Field(ge=0.5, le=2.0)] = 1.0
+    gain: Annotated[float, Field(ge=0.0, le=4.0)] = 1.0
+    pan: Annotated[float, Field(ge=-1.0, le=1.0)] = 0.0
+    fade_in_frames: Annotated[int, Field(default=0, ge=0)] = 0
+    fade_out_frames: Annotated[int, Field(default=0, ge=0)] = 0
+
+    @model_validator(mode="after")
+    def fades_fit_clip(self) -> "EditorTimelineClip":
+        if self.trim_in_frames + self.trim_out_frames >= self.source_duration_frames:
+            raise ValueError("trim boundaries must leave at least one source frame")
+        if self.fade_in_frames > self.duration_frames or self.fade_out_frames > self.duration_frames:
+            raise ValueError("fade durations cannot exceed the timeline clip duration")
+        return self
+
+
+class EditorExportTrack(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    track_id: str = Field(min_length=1, max_length=100)
+    lane: Literal["visual", "audio"]
+    clips: list[EditorTimelineClip] = Field(default_factory=list, max_length=500)
+
+    @model_validator(mode="after")
+    def clips_do_not_overlap(self) -> "EditorExportTrack":
+        ordered = sorted(self.clips, key=lambda clip: clip.start_frame)
+        for previous, current in zip(ordered, ordered[1:]):
+            if current.start_frame < previous.start_frame + previous.duration_frames:
+                raise ValueError(f"clips overlap on track {self.track_id}")
+        return self
+
+
+class EditorExportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    project_id: UUID
+    timeline_fps: Annotated[int, Field(ge=1, le=120)] = 30
+    settings: EditorOutputSettings = Field(default_factory=EditorOutputSettings)
+    tracks: list[EditorExportTrack] = Field(min_length=1, max_length=32)
+
+    @model_validator(mode="after")
+    def has_clips_and_unique_track_ids(self) -> "EditorExportRequest":
+        if not any(track.clips for track in self.tracks):
+            raise ValueError("at least one clip is required to export")
+        ids = [track.track_id for track in self.tracks]
+        if len(ids) != len(set(ids)):
+            raise ValueError("track_id values must be unique")
+        clip_ids = [clip.clip_id for track in self.tracks for clip in track.clips]
+        if len(clip_ids) != len(set(clip_ids)):
+            raise ValueError("clip_id values must be unique across the timeline")
+        return self
+
+
+class EditorExportResult(BaseModel):
+    project_id: UUID
+    job_id: UUID
+    file_name: str
+    output_url: str
+    total_duration_ms: Annotated[int, Field(gt=0)]
+    resolution: str
+    fps: int
+    clip_count: int
+
+
+class EditorExportJobStatusResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    job_id: UUID
+    status: EditorJobStatus
+    progress_percentage: Annotated[float, Field(ge=0, le=100)]
+    current_step: str
+    error_message: str | None = None
+    result: EditorExportResult | None = None
+
+    @model_validator(mode="after")
+    def status_matches_result(self) -> "EditorExportJobStatusResponse":
+        if self.status == EditorJobStatus.completed and self.result is None:
+            raise ValueError("completed editor jobs require a result")
+        if self.status != EditorJobStatus.completed and self.result is not None:
+            raise ValueError("only completed editor jobs may expose a result")
+        return self

@@ -18,6 +18,12 @@ durable queue source of truth; pending/processing jobs are re-queued on API rest
 The initial worker probes WAV with the standard library and MP3 with server-side `ffprobe`. Keyword
 extraction is deterministic local logic until a separately configured Gemini adapter is approved.
 
+The Browser Editor accepts uploads at POST /api/v1/editor/assets and queues FFmpeg renders at
+POST /api/v1/editor/export. Render jobs expose status and SSE progress under /api/v1/jobs/{job_id},
+support cancellation, and provide a completed MP4 at /api/v1/jobs/{job_id}/download. Configure
+DATABASE_URL to the persistent SQLite path and install imageio-ffmpeg for deployments without a
+system FFmpeg binary.
+
 FastAPI exposes the complete OpenAPI document at `/openapi.json`. To export the exact JSON Schema
 generated from the Pydantic contracts for another client or repository, run
 `python export_contracts.py contracts/voiceover.schemas.json` from this directory.

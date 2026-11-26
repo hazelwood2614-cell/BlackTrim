@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "REA Studio Voiceover API Contracts",
+  "schemas": {
+    "VoiceoverParseRequest": {
+      "$defs": {
+        "VoiceoverParseOptions": {
+          "additionalProperties": false,
+          "properties": {
+            "silence_threshold_db": {
+              "default": -40,
+              "maximum": 0,
+              "minimum": -96,
+              "title": "Silence Threshold Db",
+              "type": "number"
+            },
+            "min_silence_duration_ms": {
+              "default": 300,
+              "maximum": 60000,
+              "minimum": 1,
+              "title": "Min Silence Duration Ms",
+              "type": "integer"
+            },
+            "extract_keywords": {
+              "default": true,
+              "title": "Extract Keywords",
+              "type": "boolean"
+            }
+          },
+          "title": "VoiceoverParseOptions",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "JSON request. Multipart callers provide the same fields in `metadata` plus `audio_file`.",
+      "properties": {
+        "project_id": {
+          "format": "uuid",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "script_text": {
+          "maxLength": 250000,
+          "minLength": 1,
+          "title": "Script Text",
+          "type": "string"
+        },
+        "audio_file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio File Url"
+        },
+        "options": {
+          "$ref": "#/$defs/VoiceoverParseOptions"
+        }
+      },
+      "required": [
+        "project_id",
+        "script_text"
+      ],
+      "title": "VoiceoverParseRequest",
+      "type": "object"
+    },
+    "VoiceoverParseResult": {
+      "$defs": {
+        "AudioMetadata": {
+          "additionalProperties": false,
+          "properties": {
+            "sample_rate": {
+              "exclusiveMinimum": 0,
+              "title": "Sample Rate",
+              "type": "integer"
+            },
+            "channels": {
+              "exclusiveMinimum": 0,
+              "maximum": 32,
+              "title": "Channels",
+              "type": "integer"
+            },
+            "format": {
+              "pattern": "^(mp3|wav)$",
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sample_rate",
+            "channels",
+            "format"
+          ],
+          "title": "AudioMetadata",
+          "type": "object"
+        },
+        "ScriptSceneMarker": {
+          "additionalProperties": false,
+          "properties": {
+            "scene_id": {
+              "format": "uuid",
+              "title": "Scene Id",
+              "type": "string"
+            },
+            "index": {
+              "minimum": 0,
+              "title": "Index",
+              "type": "integer"
+            },
+            "text": {
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            },
+            "start_time_ms": {
+              "minimum": 0,
+              "title": "Start Time Ms",
+              "type": "integer"
+            },
+            "end_time_ms": {
+              "exclusiveMinimum": 0,
+              "title": "End Time Ms",
+              "type": "integer"
+            },
+            "duration_ms": {
+              "exclusiveMinimum": 0,
+              "title": "Duration Ms",
+              "type": "integer"
+            },
+            "extracted_keywords": {
+              "items": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": "Extracted Keywords",
+              "type": "array"
+            },
+            "suggested_visual_prompt": {
+              "default": "",
+              "title": "Suggested Visual Prompt",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scene_id",
+            "index",
+            "text",
+            "start_time_ms",
+            "end_time_ms",
+            "duration_ms"
+          ],
+          "title": "ScriptSceneMarker",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "project_id": {
+          "format": "uuid",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "total_duration_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Total Duration Ms",
+          "type": "integer"
+        },
+        "scenes": {
+          "items": {
+            "$ref": "#/$defs/ScriptSceneMarker"
+          },
+          "title": "Scenes",
+          "type": "array"
+        },
+        "audio_metadata": {
+          "$ref": "#/$defs/AudioMetadata"
+        }
+      },
+      "required": [
+        "project_id",
+        "job_id",
+        "total_duration_ms",
+        "scenes",
+        "audio_metadata"
+      ],
+      "title": "VoiceoverParseResult",
+      "type": "object"
+    },
+    "JobStatusResponse": {
+      "$defs": {
+        "AudioMetadata": {
+          "additionalProperties": false,
+          "properties": {
+            "sample_rate": {
+              "exclusiveMinimum": 0,
+              "title": "Sample Rate",
+              "type": "integer"
+            },
+            "channels": {
+              "exclusiveMinimum": 0,
+              "maximum": 32,
+              "title": "Channels",
+              "type": "integer"
+            },
+            "format": {
+              "pattern": "^(mp3|wav)$",
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sample_rate",
+            "channels",
+            "format"
+          ],
+          "title": "AudioMetadata",
+          "type": "object"
+        },
+        "JobStatus": {
+          "enum": [
+            "queued",
+            "processing",
+            "completed",
+            "failed"
+          ],
+          "title": "JobStatus",
+          "type": "string"
+        },
+        "ScriptSceneMarker": {
+          "additionalProperties": false,
+          "properties": {
+            "scene_id": {
+              "format": "uuid",
+              "title": "Scene Id",
+              "type": "string"
+            },
+            "index": {
+              "minimum": 0,
+              "title": "Index",
+              "type": "integer"
+            },
+            "text": {
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            },
+            "start_time_ms": {
+              "minimum": 0,
+              "title": "Start Time Ms",
+              "type": "integer"
+            },
+            "end_time_ms": {
+              "exclusiveMinimum": 0,
+              "title": "End Time Ms",
+              "type": "integer"
+            },
+            "duration_ms": {
+              "exclusiveMinimum": 0,
+              "title": "Duration Ms",
+              "type": "integer"
+            },
+            "extracted_keywords": {
+              "items": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": "Extracted Keywords",
+              "type": "array"
+            },
+            "suggested_visual_prompt": {
+              "default": "",
+              "title": "Suggested Visual Prompt",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scene_id",
+            "index",
+            "text",
+            "start_time_ms",
+            "end_time_ms",
+            "duration_ms"
+          ],
+          "title": "ScriptSceneMarker",
+          "type": "object"
+        },
+        "VoiceoverParseResult": {
+          "additionalProperties": false,
+          "properties": {
+            "project_id": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            },
+            "job_id": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            },
+            "total_duration_ms": {
+              "exclusiveMinimum": 0,
+              "title": "Total Duration Ms",
+              "type": "integer"
+            },
+            "scenes": {
+              "items": {
+                "$ref": "#/$defs/ScriptSceneMarker"
+              },
+              "title": "Scenes",
+              "type": "array"
+            },
+            "audio_metadata": {
+              "$ref": "#/$defs/AudioMetadata"
+            }
+          },
+          "required": [
+            "project_id",
+            "job_id",
+            "total_duration_ms",
+            "scenes",
+            "audio_metadata"
+          ],
+          "title": "VoiceoverParseResult",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/JobStatus"
+        },
+        "progress_percentage": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Progress Percentage",
+          "type": "number"
+        },
+        "current_step": {
+          "title": "Current Step",
+          "type": "string"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VoiceoverParseResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "job_id",
+        "status",
+        "progress_percentage",
+        "current_step"
+      ],
+      "title": "JobStatusResponse",
+      "type": "object"
+    }
+  }
+}
