@@ -4,6 +4,8 @@ import {
   cancelEditorExport,
   editorExportDownloadUrl,
   getEditorExportJob,
+  isRetryableApiError,
+  readEditorAssetBlob,
   submitEditorExport,
   uploadEditorAsset,
 } from "../../api";
@@ -33,44 +35,58 @@ interface BrowserEditorProps {
   isActive: boolean;
 }
 
-const FALLBACK_MEDIA_SECONDS = 10;
 const STILL_IMAGE_SECONDS = 5;
 const EXPORT_RESOLUTIONS = ["1280x720", "1920x1080", "3840x2160"] as const;
 const EXPORT_FRAME_RATES = [24, 25, 30, 50, 60] as const;
 
 function detectMediaType(file: File): MediaType | null {
-  const mime = file.type.toLowerCase();
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (mime.startsWith("video/") || ["mp4", "mov", "webm", "m4v", "mkv"].includes(extension)) return "video";
-  if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif", "bmp"].includes(extension)) return "image";
-  if (mime.startsWith("audio/") || ["mp3", "wav", "m4a", "aac", "ogg", "flac"].includes(extension)) return "audio";
+  if (["mp4", "mov", "webm", "m4v", "mkv", "avi"].includes(extension)) return "video";
+  if (["png", "jpg", "jpeg", "webp", "bmp"].includes(extension)) return "image";
+  if (["mp3", "wav", "m4a", "aac", "ogg", "flac"].includes(extension)) return "audio";
   return null;
 }
 
 function readMediaDurationFrames(url: string, type: MediaType): Promise<number> {
   if (type === "image") return Promise.resolve(STILL_IMAGE_SECONDS * EDITOR_FPS);
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const media: HTMLMediaElement = type === "video"
       ? document.createElement("video")
       : document.createElement("audio");
     media.preload = "metadata";
     let finished = false;
 
-    const finish = (seconds: number) => {
-      if (finished) return;
-      finished = true;
+    const cleanup = () => {
       window.clearTimeout(timeoutId);
       media.removeEventListener("loadedmetadata", onMetadata);
       media.removeEventListener("error", onError);
       media.removeAttribute("src");
       media.load();
-      const safeDuration = Number.isFinite(seconds) && seconds > 0 ? seconds : FALLBACK_MEDIA_SECONDS;
-      resolve(Math.max(1, Math.round(safeDuration * EDITOR_FPS)));
+    };
+    const finish = (seconds: number) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      if (!Number.isFinite(seconds) || seconds <= 0) {
+        reject(new Error("The browser could not read a valid media duration."));
+        return;
+      }
+      resolve(Math.max(1, Math.round(seconds * EDITOR_FPS)));
     };
     const onMetadata = () => finish(media.duration);
-    const onError = () => finish(FALLBACK_MEDIA_SECONDS);
-    const timeoutId = window.setTimeout(() => finish(FALLBACK_MEDIA_SECONDS), 10000);
+    const onError = () => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      reject(new Error("The browser could not decode this media file's metadata."));
+    };
+    const timeoutId = window.setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      reject(new Error("Media metadata was not available within 15 seconds."));
+    }, 15_000);
 
     media.addEventListener("loadedmetadata", onMetadata, { once: true });
     media.addEventListener("error", onError, { once: true });
@@ -81,6 +97,25 @@ function readMediaDurationFrames(url: string, type: MediaType): Promise<number> 
 
 function laneForMedia(type: MediaType): TrackType {
   return type === "audio" ? "audio" : "visual";
+}
+
+function delayWithSignal(milliseconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("Export status checking was cancelled."));
+      return;
+    }
+    const timeoutId = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, milliseconds);
+    const onAbort = () => {
+      window.clearTimeout(timeoutId);
+      signal.removeEventListener("abort", onAbort);
+      reject(new Error("Export status checking was cancelled."));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function makeClip(asset: MediaAsset, timelineStartFrame: number, laneId: string): TimelineClip {
@@ -132,11 +167,14 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
   const [uploadedAssetIds, setUploadedAssetIds] = useState<Record<string, string>>({});
   const ownedUrlsRef = useRef(new Set<string>());
   const mountedRef = useRef(false);
+  const exportControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      exportControllerRef.current?.abort();
+      exportControllerRef.current = null;
       for (const url of ownedUrlsRef.current) URL.revokeObjectURL(url);
       ownedUrlsRef.current.clear();
     };
@@ -225,6 +263,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     event.currentTarget.value = "";
     if (!files.length) return;
 
+    setMediaError("");
     setNotice(`Reading metadata for ${files.length} item${files.length === 1 ? "" : "s"}…`);
     let added = 0;
     for (const file of files) {
@@ -236,7 +275,18 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
 
       const sourceUrl = URL.createObjectURL(file);
       ownedUrlsRef.current.add(sourceUrl);
-      const durationFrames = await readMediaDurationFrames(sourceUrl, sourceType);
+      let durationFrames: number;
+      try {
+        durationFrames = await readMediaDurationFrames(sourceUrl, sourceType);
+      } catch (error) {
+        URL.revokeObjectURL(sourceUrl);
+        ownedUrlsRef.current.delete(sourceUrl);
+        if (!mountedRef.current) return;
+        const message = `${file.name}: ${error instanceof Error ? error.message : String(error)} The file was not added; try a supported MP4, MOV, WebM, image, or audio file.`;
+        setMediaError(message);
+        setNotice("One or more files could not be imported because their metadata could not be read.");
+        continue;
+      }
       if (!mountedRef.current) return;
 
       const asset: MediaAsset = {
@@ -530,13 +580,55 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     setNotice(`Deleted ${removedCount} selected clip${removedCount === 1 ? "" : "s"}.`);
   }
 
+  async function waitForEditorExport(jobId: string, signal: AbortSignal) {
+    let failures = 0;
+    while (!signal.aborted) {
+      let status: EditorExportJobStatusResponse;
+      try {
+        status = await getEditorExportJob(jobId, signal);
+        failures = 0;
+        if (mountedRef.current) {
+          setEditorExportStatus(status);
+          setEditorExportError("");
+        }
+      } catch (error) {
+        if (signal.aborted) throw error;
+        failures += 1;
+        const message = error instanceof Error ? error.message : String(error);
+        if (!isRetryableApiError(error) || failures >= 6) {
+          throw new Error(`${message} The render may still be running. Use Retry status to resume checking this job; do not start another export.`);
+        }
+        if (mountedRef.current) {
+          setEditorExportError(`Export status is temporarily unavailable (${failures}/6). Retrying automatically… ${message}`);
+        }
+        await delayWithSignal(Math.min(10_000, 1000 * 2 ** (failures - 1)), signal);
+        continue;
+      }
+
+      if (["completed", "failed", "cancelled"].includes(status.status)) return;
+      await delayWithSignal(900, signal);
+    }
+  }
+
   async function handleStartExport() {
     if (exportSubmitting) return;
     if (!clips.length) {
       setEditorExportError("Add at least one timeline clip before exporting.");
       return;
     }
+    const hasVisibleVideo = clips.some((clip) => {
+      const track = tracks.find((candidate) => candidate.id === clip.laneId);
+      return track?.type === "visual" && effectiveTrackEnabled(track, tracks);
+    });
+    if (!hasVisibleVideo) {
+      setEditorExportError("At least one video clip must be on an enabled video track. Unmute a video track or clear video solo before exporting.");
+      return;
+    }
 
+    const controller = new AbortController();
+    exportControllerRef.current?.abort();
+    exportControllerRef.current = controller;
+    let submittedJobId: string | null = null;
     setExportSubmitting(true);
     setEditorExportError("");
     setEditorExportStatus(null);
@@ -561,9 +653,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
         const asset = assetById.get(assetId);
         if (!asset) throw new Error("A timeline clip is missing its source media. Re-import the file and try again.");
         setUploadProgress((current) => ({ ...current, fileName: asset.name }));
-        const blobResponse = await fetch(asset.sourceUrl);
-        if (!blobResponse.ok) throw new Error(`Could not read ${asset.name} for upload.`);
-        const blob = await blobResponse.blob();
+        const blob = await readEditorAssetBlob(asset.sourceUrl, controller.signal);
         const uploaded = await uploadEditorAsset(blob, asset.name, (filePercent) => {
           setUploadProgress({
             percent: ((index + filePercent / 100) / requiredAssetIds.length) * 100,
@@ -571,7 +661,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
             total: requiredAssetIds.length,
             fileName: asset.name,
           });
-        });
+        }, controller.signal);
         idsForExport[assetId] = uploaded.asset_id;
         setUploadedAssetIds((current) => ({ ...current, [assetId]: uploaded.asset_id }));
         setUploadProgress({
@@ -619,7 +709,8 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
         })),
       };
 
-      const accepted = await submitEditorExport(payload);
+      const accepted = await submitEditorExport(payload, controller.signal);
+      submittedJobId = accepted.job_id;
       setEditorExportJobId(accepted.job_id);
       setEditorExportStatus({
         job_id: accepted.job_id,
@@ -630,17 +721,38 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
         result: null,
       });
 
-      while (true) {
-        const status = await getEditorExportJob(accepted.job_id);
-        setEditorExportStatus(status);
-        if (["completed", "failed", "cancelled"].includes(status.status)) break;
-        await new Promise((resolve) => window.setTimeout(resolve, 700));
-      }
+      await waitForEditorExport(accepted.job_id, controller.signal);
     } catch (error) {
-      setEditorExportError(error instanceof Error ? error.message : String(error));
+      if (mountedRef.current) {
+        setEditorExportError(controller.signal.aborted
+          ? (submittedJobId ? "Status checking stopped. The server render may continue; use Retry status to reconnect or Cancel render to stop it." : "Export preparation was cancelled. No render job was submitted.")
+          : error instanceof Error ? error.message : String(error));
+      }
     } finally {
-      setExportSubmitting(false);
+      if (exportControllerRef.current === controller) exportControllerRef.current = null;
+      if (mountedRef.current) setExportSubmitting(false);
     }
+  }
+
+  async function handleRetryExportStatus() {
+    if (!editorExportJobId || exportSubmitting) return;
+    const controller = new AbortController();
+    exportControllerRef.current?.abort();
+    exportControllerRef.current = controller;
+    setExportSubmitting(true);
+    setEditorExportError("");
+    try {
+      await waitForEditorExport(editorExportJobId, controller.signal);
+    } catch (error) {
+      if (mountedRef.current) setEditorExportError(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (exportControllerRef.current === controller) exportControllerRef.current = null;
+      if (mountedRef.current) setExportSubmitting(false);
+    }
+  }
+
+  function handleCancelExportPreparation() {
+    exportControllerRef.current?.abort();
   }
 
   async function handleCancelExport() {
@@ -678,7 +790,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
               <span>＋ Import media</span>
               <input
                 type="file"
-                accept="video/*,image/*,audio/*,.mp4,.mov,.webm,.m4v,.mp3,.wav,.m4a,.png,.jpg,.jpeg,.webp"
+                accept=".mp4,.mov,.webm,.mkv,.m4v,.avi,.png,.jpg,.jpeg,.webp,.bmp,.mp3,.wav,.m4a,.aac,.ogg,.flac"
                 multiple
                 onChange={handleMediaImport}
                 aria-label="Import local video, image, or audio files"
@@ -895,6 +1007,12 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
               <div className="editor-export-error" role="alert">{editorExportError || editorExportStatus?.error_message}</div>
             )}
 
+            {editorExportJobId && editorExportError && editorExportStatus && ["queued", "processing"].includes(editorExportStatus.status) && !exportSubmitting && (
+              <button type="button" className="editor-button editor-button-subtle" onClick={() => void handleRetryExportStatus()}>
+                Retry status check
+              </button>
+            )}
+
             {editorExportStatus?.status === "completed" && editorExportStatus.result && editorExportJobId && (
               <div className="editor-export-complete">
                 <p>{editorExportStatus.result.resolution} at {editorExportStatus.result.fps} fps · {(editorExportStatus.result.total_duration_ms / 1000).toFixed(2)} seconds</p>
@@ -909,6 +1027,10 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
               {editorExportJobId && editorExportStatus && ["queued", "processing"].includes(editorExportStatus.status) ? (
                 <button type="button" className="editor-button editor-button-danger" onClick={() => void handleCancelExport()} disabled={isCancellingExport}>
                   {isCancellingExport ? "Cancelling…" : "Cancel render"}
+                </button>
+              ) : exportSubmitting && !editorExportJobId ? (
+                <button type="button" className="editor-button editor-button-danger" onClick={handleCancelExportPreparation}>
+                  Cancel upload / setup
                 </button>
               ) : (
                 <button type="button" className="editor-button editor-button-primary" onClick={() => void handleStartExport()} disabled={exportSubmitting || !clips.length}>

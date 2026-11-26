@@ -6,7 +6,6 @@ import asyncio
 import json
 import os
 import sqlite3
-import time
 from collections.abc import Callable
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -27,6 +26,7 @@ from .domain import (
     VoiceoverParseResult,
 )
 from .editor_render import RenderAsset, run_ffmpeg_render
+from .assembly_render import render_assembly_export
 
 
 def application_data_dir() -> Path:
@@ -415,31 +415,20 @@ class JobStore:
         )
 
 
-def process_export(job_id: UUID, request: ExportRequest, progress: Callable[[float, str], None]) -> ExportResult:
-    progress(15, "Validating timeline scenes and clip boundaries")
-    time.sleep(0.3)
-    progress(40, "Applying trim ranges and speed coefficients")
-    time.sleep(0.3)
-    total_effective_duration_ms = 0
-    for sc in request.scenes:
-        trimmed = max(100, sc.duration_ms - sc.trim_start - sc.trim_end)
-        effective = max(50, round(trimmed / (sc.speed if sc.speed > 0 else 1.0)))
-        total_effective_duration_ms += effective
-    progress(70, "Generating FFmpeg filter complex & compositing")
-    time.sleep(0.4)
-    progress(90, "Encoding master H.264 video and AAC audio")
-    time.sleep(0.3)
-    progress(100, "Export complete")
-    filename = f"export_{str(job_id)[:8]}.mp4"
-    return ExportResult(
-        project_id=request.project_id,
-        job_id=job_id,
-        output_url=f"/media/out/{filename}",
-        file_name=filename,
-        total_duration_ms=total_effective_duration_ms or 12000,
-        resolution=request.resolution,
-        fps=request.fps,
-        scene_count=len(request.scenes),
+def process_export(
+    job_id: UUID,
+    request: ExportRequest,
+    progress: Callable[[float, str], None],
+    output_root: Path | None = None,
+    upload_root: Path | None = None,
+) -> ExportResult:
+    runtime = Path(__file__).resolve().parent.parent / ".runtime_jobs"
+    return render_assembly_export(
+        job_id,
+        request,
+        output_root or runtime / "outputs",
+        upload_root or runtime / "uploads",
+        progress,
     )
 
 

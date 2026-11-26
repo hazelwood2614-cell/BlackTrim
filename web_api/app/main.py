@@ -46,11 +46,19 @@ from .job_queue import (
     process_export,
 )
 from .editor_render import probe_asset_audio, resolve_ffmpeg
-from .voiceover_service import parse_voiceover
+from .voiceover_service import parse_voiceover, resolve_ffprobe, resolve_voiceover_source
 
 store = JobStore()
-queue = DurableVoiceoverQueue(store, parse_voiceover)
-export_queue = DurableExportQueue(store, process_export)
+queue = DurableVoiceoverQueue(
+    store,
+    lambda job_id, request, progress: parse_voiceover(job_id, request, progress, store.uploads),
+)
+export_queue = DurableExportQueue(
+    store,
+    lambda job_id, request, progress: process_export(
+        job_id, request, progress, store.editor_outputs, store.uploads
+    ),
+)
 editor_export_queue = DurableEditorExportQueue(store)
 
 
@@ -145,6 +153,15 @@ async def enqueue_voiceover_parse(request: Request) -> JobAcceptedResponse:
     parsed = await _request_from_http(request)
     if parsed.audio_file_url is None:
         raise HTTPException(422, detail="audio_file_url is required for JSON requests")
+    try:
+        source = resolve_voiceover_source(parsed.audio_file_url, store.uploads)
+    except ValueError as error:
+        raise HTTPException(422, detail=str(error)) from error
+    if source.suffix.lower() == ".mp3":
+        try:
+            resolve_ffprobe()
+        except RuntimeError as error:
+            raise HTTPException(503, detail=str(error)) from error
     job_id = await queue.enqueue(parsed)
     return JobAcceptedResponse(job_id=job_id, status_url=f"/api/v1/jobs/voiceover/{job_id}")
 
@@ -184,9 +201,71 @@ async def voiceover_status_stream(job_id: UUID) -> StreamingResponse:
 # --- Export Endpoints ---
 
 
+async def _export_request_from_http(request: Request) -> ExportRequest:
+    audio_path: Path | None = None
+    content_type = request.headers.get("content-type", "")
+    if "multipart/form-data" not in content_type:
+        try:
+            payload = await request.json()
+            if isinstance(payload, dict):
+                # Server-local file paths are never accepted from JSON clients.
+                payload.pop("audio_file_url", None)
+            return ExportRequest.model_validate(payload)
+        except Exception as error:
+            raise HTTPException(422, detail=f"Invalid export request: {error}") from error
+
+    form = await request.form()
+    raw_metadata = form.get("metadata")
+    if not isinstance(raw_metadata, str):
+        raise HTTPException(422, detail="Multipart exports require JSON `metadata`.")
+    try:
+        payload = json.loads(raw_metadata)
+    except json.JSONDecodeError as error:
+        raise HTTPException(422, detail="Export metadata must be valid JSON.") from error
+    if not isinstance(payload, dict):
+        raise HTTPException(422, detail="Export metadata must be a JSON object.")
+
+    upload = form.get("audio_file")
+    try:
+        if isinstance(upload, UploadFile) and upload.filename:
+            suffix = Path(upload.filename).suffix.lower()
+            if suffix not in {".mp3", ".wav"}:
+                raise HTTPException(415, detail="Narration audio must be an MP3 or WAV file.")
+            audio_path = store.uploads / f"{uuid4()}{suffix}"
+            size_bytes = 0
+            with audio_path.open("wb") as target:
+                while chunk := await upload.read(1024 * 1024):
+                    size_bytes += len(chunk)
+                    if size_bytes > 1024 * 1024 * 1024:
+                        raise HTTPException(413, detail="Narration uploads are limited to 1 GiB.")
+                    await asyncio.to_thread(target.write, chunk)
+            if size_bytes == 0:
+                raise HTTPException(422, detail="The narration audio file is empty.")
+            payload["audio_file_url"] = audio_path.as_uri()
+        else:
+            payload.pop("audio_file_url", None)
+        return ExportRequest.model_validate(payload)
+    except HTTPException:
+        if audio_path:
+            audio_path.unlink(missing_ok=True)
+        raise
+    except Exception as error:
+        if audio_path:
+            audio_path.unlink(missing_ok=True)
+        raise HTTPException(422, detail=f"Invalid export request: {error}") from error
+    finally:
+        if isinstance(upload, UploadFile):
+            await upload.close()
+
+
 @app.post("/api/v1/jobs/export", status_code=202, response_model=JobAcceptedResponse)
-async def enqueue_export(request: ExportRequest) -> JobAcceptedResponse:
-    job_id = await export_queue.enqueue(request)
+async def enqueue_export(request: Request) -> JobAcceptedResponse:
+    export_request = await _export_request_from_http(request)
+    try:
+        resolve_ffmpeg()
+    except RuntimeError as error:
+        raise HTTPException(503, detail=str(error)) from error
+    job_id = await export_queue.enqueue(export_request)
     return JobAcceptedResponse(job_id=job_id, status_url=f"/api/v1/jobs/export/{job_id}")
 
 
@@ -219,6 +298,24 @@ async def export_status_stream(job_id: UUID) -> StreamingResponse:
         events(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/v1/jobs/export/{job_id}/download")
+async def download_assembly_export(job_id: UUID) -> FileResponse:
+    status = await export_queue.status(job_id)
+    if status is None:
+        raise HTTPException(404, detail="Export job not found.")
+    if status.status != JobStatus.completed or status.result is None:
+        raise HTTPException(409, detail="The export is not ready for download.")
+    output_path = store.editor_outputs / f"{job_id}.mp4"
+    if not output_path.is_file():
+        raise HTTPException(410, detail="The rendered MP4 is no longer available. Run the export again.")
+    return FileResponse(
+        output_path,
+        media_type="video/mp4",
+        filename=status.result.file_name,
+        headers={"Cache-Control": "private, no-store"},
     )
 
 
