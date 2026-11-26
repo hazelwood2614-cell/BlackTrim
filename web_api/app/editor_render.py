@@ -126,6 +126,7 @@ def _track_is_enabled(track: object, tracks: list[object]) -> bool:
         if getattr(candidate, "lane") == lane
         and getattr(candidate, "solo", False)
         and not getattr(candidate, "muted", False)
+        and getattr(candidate, "enabled", None) is not False
     ]
     return not solo_tracks or bool(getattr(track, "solo", False))
 
@@ -145,6 +146,10 @@ def build_ffmpeg_command(
     duration = total_frames / timeline_fps
     effective_tracks = [track for track in request.tracks if _track_is_enabled(track, request.tracks)]
     effective_tracks.sort(key=lambda track: (0 if track.lane == "visual" else 1, track.order, track.track_id))
+    if not any(track.lane == "visual" and track.clips for track in effective_tracks):
+        raise ValueError(
+            "Cannot render an export without a visible video clip. Unmute a video track or clear video solo, then retry."
+        )
     active_clips = [clip for track in effective_tracks for clip in track.clips]
     input_assets: list[RenderAsset] = []
     clip_inputs: dict[str, int] = {}

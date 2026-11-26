@@ -30,10 +30,10 @@ class VoiceoverParseRequest(BaseModel):
     def supported_audio_source(cls, value: str | None) -> str | None:
         if value is None:
             return value
-        if not value.startswith(("https://", "http://", "file://")):
-            raise ValueError("audio_file_url must use https://, http://, or file://")
+        if not value.startswith("file://"):
+            raise ValueError("Remote audio URLs are not supported. Upload an MP3 or WAV file with multipart form data.")
         if not value.lower().split("?", 1)[0].endswith((".mp3", ".wav")):
-            raise ValueError("audio_file_url must reference an MP3 or WAV file")
+            raise ValueError("audio_file_url must reference an uploaded MP3 or WAV file")
         return value
 
 
@@ -120,20 +120,27 @@ class ExportScene(BaseModel):
     text: str = ""
     start_time_ms: int = 0
     end_time_ms: int = 0
-    duration_ms: int = 0
-    trim_start: int = 0
-    trim_end: int = 0
-    speed: float = 1.0
+    duration_ms: Annotated[int, Field(gt=0)] = 0
+    trim_start: Annotated[int, Field(default=0, ge=0)] = 0
+    trim_end: Annotated[int, Field(default=0, ge=0)] = 0
+    speed: Annotated[float, Field(ge=0.5, le=4.0)] = 1.0
     extracted_keywords: list[str] = Field(default_factory=list)
     suggested_visual_prompt: str = ""
+
+    @model_validator(mode="after")
+    def trim_leaves_visible_scene(self) -> "ExportScene":
+        if self.trim_start + self.trim_end >= self.duration_ms:
+            raise ValueError("trim offsets must leave at least one millisecond in the scene")
+        return self
 
 
 class ExportRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     project_id: UUID
-    scenes: list[ExportScene]
-    resolution: str = "1920x1080"
-    fps: int = 30
+    scenes: Annotated[list[ExportScene], Field(min_length=1, max_length=500)]
+    resolution: Literal["1280x720", "1920x1080", "3840x2160"] = "1920x1080"
+    fps: Literal[24, 25, 30, 50, 60] = 30
+    audio_file_url: str | None = None
 
 
 class ExportResult(BaseModel):
@@ -248,6 +255,18 @@ class EditorExportRequest(BaseModel):
     def has_clips_and_unique_track_ids(self) -> "EditorExportRequest":
         if not any(track.clips for track in self.tracks):
             raise ValueError("at least one clip is required to export")
+        enabled_tracks = [track for track in self.tracks if not track.muted and track.enabled is not False]
+        visual_solo_active = any(track.lane == "visual" and track.solo for track in enabled_tracks)
+        has_visible_video = any(
+            track.lane == "visual"
+            and (not visual_solo_active or track.solo)
+            and track.clips
+            for track in enabled_tracks
+        )
+        if not has_visible_video:
+            raise ValueError(
+                "at least one video clip must be on an enabled visual track; unmute a video track or clear video solo"
+            )
         ids = [track.track_id for track in self.tracks]
         if len(ids) != len(set(ids)):
             raise ValueError("track_id values must be unique")

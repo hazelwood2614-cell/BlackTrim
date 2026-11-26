@@ -79,6 +79,7 @@ h1 {
   background: #090d16;
   padding: 1px 5px;
   border-radius: 4px;
+  overflow-wrap: anywhere;
 }
 
 form {
@@ -479,6 +480,10 @@ progress {
   gap: 10px;
 }
 
+.export-status-panel.status-failed {
+  border-color: #7f343d;
+}
+
 .export-status-header {
   display: flex;
   justify-content: space-between;
@@ -490,6 +495,13 @@ progress {
   margin: 0;
   font-size: 0.9rem;
   color: #94a3b8;
+}
+
+.export-format-note {
+  margin: 0;
+  color: #73839a;
+  font-size: 0.76rem;
+  line-height: 1.45;
 }
 
 .export-complete-banner {

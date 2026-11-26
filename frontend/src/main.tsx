@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as Sentry from "@sentry/react";
 import { TutorialDropdown } from "./components/TutorialDropdown";
@@ -6,6 +6,7 @@ import { EDITOR_TUTORIALS, MAIN_PAGE_TUTORIALS } from "./components/tutorialCont
 import { BrowserEditor } from "./components/editor/BrowserEditor";
 import {
   API_HOST,
+  API_CONFIGURATION_ERROR,
   ExportJobStatusResponse,
   JobStatusResponse,
   ScriptSceneMarker,
@@ -77,9 +78,13 @@ interface SceneTimelineProps {
   totalRawDuration: number;
   onUpdateScene: (index: number, updates: Partial<ScriptSceneMarker>) => void;
   onExport: () => void;
+  onCancelExportSubmission: () => void;
+  onRetryExportStatus: (jobId: string) => void;
   isExporting: boolean;
+  isCheckingExportStatus: boolean;
   exportJob: ExportJobStatusResponse | null;
   exportNotice: string;
+  exportError: string;
   resolution: string;
   setResolution: (res: string) => void;
   fps: number;
@@ -91,9 +96,13 @@ function SceneTimeline({
   totalRawDuration,
   onUpdateScene,
   onExport,
+  onCancelExportSubmission,
+  onRetryExportStatus,
   isExporting,
+  isCheckingExportStatus,
   exportJob,
   exportNotice,
+  exportError,
   resolution,
   setResolution,
   fps,
@@ -114,7 +123,7 @@ function SceneTimeline({
         <div>
           <h2>Assembly Timeline & Video Export</h2>
           <p className="section-subtext">
-            Adjust clip start/end trim offsets and speed coefficients before rendering.
+            Adjust trim and speed before rendering. This view creates storyboard scene cards from the script and visual prompts; uploaded narration is included when available.
           </p>
         </div>
         <div className="timeline-meta-badges">
@@ -218,33 +227,45 @@ function SceneTimeline({
           >
             {isExporting ? "Rendering Export…" : "🎬 Export Video"}
           </button>
+          {isExporting && !exportJob && (
+            <button type="button" className="btn-step" onClick={onCancelExportSubmission}>
+              Cancel request
+            </button>
+          )}
         </div>
       </div>
 
       {/* Live Export Render Progress View */}
-      {(exportJob || isExporting || exportNotice) && (
+      {(exportJob || isExporting || exportNotice || exportError) && (
         <div
           className={`export-status-panel ${
-            exportJob?.status ? `status-${exportJob.status}` : ""
+            exportJob?.status ? `status-${exportJob.status}` : exportError ? "status-failed" : ""
           }`}
+          role="status"
+          aria-live="polite"
         >
           <div className="export-status-header">
-            <strong>Export Job: {exportJob?.job_id ? exportJob.job_id.slice(0, 8) : "Active"}</strong>
+            <strong>{exportJob?.job_id ? `Export Job: ${exportJob.job_id.slice(0, 8)}` : "Video export"}</strong>
             {exportJob && (
               <span className={`status-badge status-${exportJob.status}`}>
-                {exportJob.status.toUpperCase()} ({exportJob.progress_percentage.toFixed(0)}%)
+                {(exportJob.status === "processing" ? "RENDERING" : exportJob.status.toUpperCase())} ({exportJob.progress_percentage.toFixed(0)}%)
               </span>
             )}
+            {!exportJob && isExporting && <span className="status-badge status-processing">SUBMITTING</span>}
+            {!exportJob && exportError && <span className="status-badge status-failed">FAILED</span>}
           </div>
 
-          <progress
-            value={exportJob?.progress_percentage ?? (isExporting ? 20 : 0)}
-            max="100"
-          />
+          {exportJob ? (
+            <progress value={exportJob.progress_percentage} max="100" aria-label="Export progress" />
+          ) : isExporting ? (
+            <progress max="100" aria-label="Waiting for the export service" />
+          ) : null}
 
           <p className="export-notice-text">
-            {exportNotice || exportJob?.current_step || "Waiting for render output…"}
+            {exportError ? "The export did not complete. Review the message below and retry." : exportNotice || exportJob?.current_step || "Waiting for render output…"}
           </p>
+
+          <p className="export-format-note">Creates one storyboard card per scene marker and includes the uploaded narration when available. Add footage in Editor for a footage-based cut.</p>
 
           {exportJob?.status === "completed" && exportJob.result && (
             <div className="export-complete-banner">
@@ -263,13 +284,18 @@ function SceneTimeline({
                 rel="noreferrer"
                 className="btn-download"
               >
-                Download Rendered Video
+                Download Video
               </a>
             </div>
           )}
 
-          {exportJob?.error_message && (
-            <div className="status-error">{exportJob.error_message}</div>
+          {(exportError || exportJob?.error_message) && (
+            <div className="status-error" role="alert">{exportError || exportJob?.error_message}</div>
+          )}
+          {exportJob && ["queued", "processing"].includes(exportJob.status) && exportError && !isCheckingExportStatus && (
+            <button type="button" className="btn-step" onClick={() => onRetryExportStatus(exportJob.job_id)}>
+              Retry export status check
+            </button>
           )}
         </div>
       )}
@@ -460,6 +486,7 @@ function App() {
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [keywords, setKeywords] = useState(true);
   const [job, setJob] = useState<JobStatusResponse | null>(null);
+  const [voiceoverStatusError, setVoiceoverStatusError] = useState("");
   const [notice, setNotice] = useState("Ready for narration audio and script.");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -470,8 +497,13 @@ function App() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportJob, setExportJob] = useState<ExportJobStatusResponse | null>(null);
   const [exportNotice, setExportNotice] = useState("");
+  const [exportError, setExportError] = useState("");
   const [exportResolution, setExportResolution] = useState("1920x1080");
   const [exportFps, setExportFps] = useState(30);
+  const exportStreamCloseRef = useRef<(() => void) | null>(null);
+  const voiceoverStreamCloseRef = useRef<(() => void) | null>(null);
+  const parseSubmissionControllerRef = useRef<AbortController | null>(null);
+  const assemblySubmissionControllerRef = useRef<AbortController | null>(null);
 
   const complete = useMemo(() => (job?.status === "completed" ? job.result : null), [job]);
 
@@ -487,6 +519,66 @@ function App() {
       );
     }
   }, [complete]);
+
+  useEffect(() => () => {
+    parseSubmissionControllerRef.current?.abort();
+    parseSubmissionControllerRef.current = null;
+    assemblySubmissionControllerRef.current?.abort();
+    assemblySubmissionControllerRef.current = null;
+    voiceoverStreamCloseRef.current?.();
+    voiceoverStreamCloseRef.current = null;
+    exportStreamCloseRef.current?.();
+    exportStreamCloseRef.current = null;
+  }, []);
+
+  function watchExportStatus(jobId: string) {
+    exportStreamCloseRef.current?.();
+    setIsExporting(true);
+    setExportError("");
+    const close = streamExportJob(
+      jobId,
+      (status) => {
+        setExportJob(status);
+        setExportNotice(`${status.current_step} (${status.progress_percentage.toFixed(0)}%)`);
+        if (status.status === "completed" || status.status === "failed") {
+          setIsExporting(false);
+          if (status.status === "failed") {
+            setExportError(status.error_message || "The renderer reported a failure without additional details.");
+          } else {
+            setExportError("");
+          }
+        }
+      },
+      (noticeMsg) => setExportNotice(noticeMsg),
+      (message) => {
+        setIsExporting(false);
+        setExportError(message);
+      }
+    );
+    exportStreamCloseRef.current = close;
+  }
+
+  function watchVoiceoverStatus(jobId: string) {
+    voiceoverStreamCloseRef.current?.();
+    setIsSubmitting(true);
+    setVoiceoverStatusError("");
+    const close = streamJob(
+      jobId,
+      (status) => {
+        setJob(status);
+        setNotice(`Step: ${status.current_step} (${status.progress_percentage.toFixed(0)}%)`);
+        if (status.status === "completed" || status.status === "failed") setIsSubmitting(false);
+      },
+      (message) => setNotice(message),
+      (message) => {
+        setIsSubmitting(false);
+        setVoiceoverStatusError(message);
+        setNotice(message);
+      }
+    );
+    voiceoverStreamCloseRef.current = close;
+    window.addEventListener("beforeunload", close, { once: true });
+  }
 
   function handleUpdateScene(index: number, updates: Partial<ScriptSceneMarker>) {
     setEditableScenes((prev) => {
@@ -505,45 +597,56 @@ function App() {
   }
 
   async function handleExport() {
+    if (isExporting) return;
     if (!editableScenes.length) {
+      setExportError("There are no scene markers in the timeline. Parse a script before exporting.");
       setExportNotice("No timeline scenes available to export.");
       return;
     }
+    const controller = new AbortController();
+    assemblySubmissionControllerRef.current?.abort();
+    assemblySubmissionControllerRef.current = controller;
     try {
+      exportStreamCloseRef.current?.();
+      exportStreamCloseRef.current = null;
       setIsExporting(true);
       setExportJob(null);
-      setExportNotice("Submitting export request to backend rendering pipeline…");
+      setExportError("");
+      setExportNotice("Connecting to the export service. A sleeping Render service may take a little while to wake up…");
 
       const accepted = await submitExport({
         project_id: projectId,
         scenes: editableScenes,
         resolution: exportResolution,
         fps: exportFps,
+      }, audioFile, controller.signal);
+      assemblySubmissionControllerRef.current = null;
+
+      setExportJob({
+        job_id: accepted.job_id,
+        status: "queued",
+        progress_percentage: 0,
+        current_step: "Queued for scene-card rendering",
+        error_message: null,
+        result: null,
       });
+      setExportNotice("Export job accepted. Waiting for the renderer to start…");
 
-      setExportNotice(`Export job ${accepted.job_id} accepted. Listening for live render stream…`);
-
-      const close = streamExportJob(
-        accepted.job_id,
-        (status) => {
-          setExportJob(status);
-          setExportNotice(
-            `Render Step: ${status.current_step} (${status.progress_percentage.toFixed(0)}%)`
-          );
-          if (status.status === "completed" || status.status === "failed") {
-            setIsExporting(false);
-          }
-        },
-        (noticeMsg) => {
-          setExportNotice(noticeMsg);
-        }
-      );
-
-      window.addEventListener("beforeunload", close, { once: true });
+      watchExportStatus(accepted.job_id);
     } catch (error) {
       setIsExporting(false);
-      setExportNotice(`Export failed: ${String(error)}`);
+      const message = error instanceof Error ? error.message : String(error);
+      setExportError(controller.signal.aborted
+        ? "Export request cancelled. No new job was confirmed; check recent jobs before retrying."
+        : message);
+      setExportNotice(controller.signal.aborted ? "Export submission cancelled." : "Could not start the export job.");
+    } finally {
+      if (assemblySubmissionControllerRef.current === controller) assemblySubmissionControllerRef.current = null;
     }
+  }
+
+  function handleCancelExportSubmission() {
+    assemblySubmissionControllerRef.current?.abort();
   }
 
   function loadDemo() {
@@ -557,6 +660,7 @@ function App() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (isSubmitting) return;
     if (!scriptText.trim()) {
       setNotice("Please enter or paste a narration script first.");
       return;
@@ -572,9 +676,15 @@ function App() {
       );
     }
 
+    const controller = new AbortController();
+    parseSubmissionControllerRef.current?.abort();
+    parseSubmissionControllerRef.current = controller;
+    voiceoverStreamCloseRef.current?.();
+    voiceoverStreamCloseRef.current = null;
     try {
       setIsSubmitting(true);
       setJob(null);
+      setVoiceoverStatusError("");
       setEditableScenes([]);
       setExportJob(null);
       setExportNotice("");
@@ -587,28 +697,26 @@ function App() {
         silenceThresholdDb: -40,
         minSilenceDurationMs: 300,
         extractKeywords: keywords,
+      }, controller.signal);
+      parseSubmissionControllerRef.current = null;
+
+      setJob({
+        job_id: accepted.job_id,
+        status: "queued",
+        progress_percentage: 0,
+        current_step: "Queued for voiceover processing",
+        error_message: null,
+        result: null,
       });
-
       setNotice(`Job ${accepted.job_id} accepted. Listening for live progress…`);
-
-      const close = streamJob(
-        accepted.job_id,
-        (status) => {
-          setJob(status);
-          setNotice(`Step: ${status.current_step} (${status.progress_percentage.toFixed(0)}%)`);
-          if (status.status === "completed" || status.status === "failed") {
-            setIsSubmitting(false);
-          }
-        },
-        (noticeMsg) => {
-          setNotice(noticeMsg);
-        }
-      );
-
-      window.addEventListener("beforeunload", close, { once: true });
+      watchVoiceoverStatus(accepted.job_id);
     } catch (error) {
       setIsSubmitting(false);
-      setNotice(`Could not submit: ${String(error)}`);
+      setNotice(controller.signal.aborted
+        ? "Voiceover submission was cancelled. You can adjust the form and try again."
+        : `Could not submit: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      if (parseSubmissionControllerRef.current === controller) parseSubmissionControllerRef.current = null;
     }
   }
 
@@ -653,7 +761,7 @@ function App() {
           <div>
             <h2>Create Narration Job</h2>
             <small className="endpoint-indicator">
-              Target: <code>{API_HOST}</code>
+              Target: <code>{API_CONFIGURATION_ERROR || API_HOST}</code>
             </small>
           </div>
           <button type="button" className="btn-secondary" onClick={loadDemo}>
@@ -702,6 +810,11 @@ function App() {
             <button type="submit" disabled={isSubmitting} className="btn-primary">
               {isSubmitting ? "Processing…" : "Submit Parse Job"}
             </button>
+            {isSubmitting && parseSubmissionControllerRef.current && (
+              <button type="button" className="btn-step" onClick={() => parseSubmissionControllerRef.current?.abort()}>
+                Cancel upload
+              </button>
+            )}
           </div>
         </form>
 
@@ -718,6 +831,14 @@ function App() {
             <progress value={job.progress_percentage} max="100" />
             <div className="status-detail">{job.current_step}</div>
             {job.error_message && <div className="status-error">{job.error_message}</div>}
+            {voiceoverStatusError && ["queued", "processing"].includes(job.status) && (
+              <div className="status-error" role="alert">
+                {voiceoverStatusError}{" "}
+                <button type="button" className="btn-step" onClick={() => watchVoiceoverStatus(job.job_id)}>
+                  Retry status check
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -728,9 +849,13 @@ function App() {
           totalRawDuration={complete?.total_duration_ms ?? 1000}
           onUpdateScene={handleUpdateScene}
           onExport={handleExport}
-          isExporting={isExporting}
+          onCancelExportSubmission={handleCancelExportSubmission}
+          onRetryExportStatus={watchExportStatus}
+          isExporting={isExporting || Boolean(exportJob && ["queued", "processing"].includes(exportJob.status))}
+          isCheckingExportStatus={isExporting}
           exportJob={exportJob}
           exportNotice={exportNotice}
+          exportError={exportError}
           resolution={exportResolution}
           setResolution={setExportResolution}
           fps={exportFps}
