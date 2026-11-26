@@ -1,7 +1,9 @@
 export const EDITOR_FPS = 30;
 
 export type MediaType = "video" | "image" | "audio";
-export type TrackLane = "visual" | "audio";
+export type TrackType = "visual" | "audio";
+/** The name is retained for component compatibility; clips now point at a concrete track ID. */
+export type TrackLane = string;
 
 export interface MediaAsset {
   id: string;
@@ -50,15 +52,42 @@ export interface ClipPlacement {
 }
 
 export interface TrackDefinition {
-  id: TrackLane;
-  label: string;
+  id: string;
+  type: TrackType;
+  name: string;
+  order: number;
+  muted: boolean;
+  solo: boolean;
   description: string;
 }
 
 export const EDITOR_TRACKS: TrackDefinition[] = [
-  { id: "visual", label: "Video / Visual", description: "Video and still images" },
-  { id: "audio", label: "Audio / Voiceover", description: "Narration and audio clips" },
+  { id: "V1", type: "visual", name: "V1", order: 0, muted: false, solo: false, description: "Video and still images" },
+  { id: "A1", type: "audio", name: "A1", order: 0, muted: false, solo: false, description: "Narration and audio clips" },
 ];
+
+export function effectiveTrackEnabled(track: TrackDefinition, tracks: TrackDefinition[]): boolean {
+  if (track.muted) return false;
+  const sameType = tracks.filter((candidate) => candidate.type === track.type);
+  return !sameType.some((candidate) => candidate.solo && !candidate.muted) || track.solo;
+}
+
+export function activeClipsAtFrame(
+  clips: TimelineClip[],
+  tracks: TrackDefinition[],
+  type: TrackType,
+  frame: number
+): TimelineClip[] {
+  const trackById = new Map(tracks.map((track) => [track.id, track]));
+  return clips
+    .filter((clip) => {
+      const track = trackById.get(clip.laneId);
+      return track?.type === type && effectiveTrackEnabled(track, tracks)
+        && frame >= clip.timelineStartFrame && frame < clipEndFrame(clip);
+    })
+    .sort((a, b) => (trackById.get(a.laneId)?.order ?? 0) - (trackById.get(b.laneId)?.order ?? 0)
+      || a.timelineStartFrame - b.timelineStartFrame);
+}
 
 export function visibleClipFrames(clip: TimelineClip): number {
   const speed = Number.isFinite(clip.speed) && clip.speed > 0 ? clip.speed : 1;

@@ -1357,6 +1357,12 @@ input[type="range"] {
   margin-bottom: 12px;
 }
 
+.timeline-track-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .timeline-zoom-control {
   display: flex;
   align-items: center;
@@ -1384,7 +1390,7 @@ input[type="range"] {
 
 .browser-timeline-frame {
   display: grid;
-  grid-template-columns: 142px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   min-height: 162px;
   overflow: hidden;
   border: 1px solid #273244;
@@ -1396,22 +1402,107 @@ input[type="range"] {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-rows: 30px 64px 64px;
   border-right: 1px solid #28384b;
   background: #101722;
 }
 
 .browser-track-label-spacer {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
   border-bottom: 1px solid #29384a;
+  color: #697c93;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
 }
 
 .browser-track-label {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 0 10px;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 8px;
   border-bottom: 1px solid #29384a;
+}
+
+.browser-track-label.lane-label-visual {
+  border-left: 3px solid #42b8e4;
+}
+
+.browser-track-label.lane-label-audio {
+  border-left: 3px solid #56d3a1;
+}
+
+.browser-track-label.is-target-track {
+  background: linear-gradient(90deg, rgba(60, 181, 221, 0.1), transparent 72%);
+}
+
+.browser-track-label-heading,
+.browser-track-label-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.browser-track-name-input {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  outline: none;
+  background: transparent;
+  color: #d4dfed;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.browser-track-name-input:focus {
+  border-color: #3a7892;
+  background: #0b131d;
+}
+
+.track-target-button,
+.browser-track-label-actions button {
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid #2c3b4e;
+  border-radius: 3px;
+  background: #141d29;
+  color: #8797ab;
+  font-size: 0.58rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.track-target-button {
+  min-width: 42px;
+  color: #aab9cc;
+}
+
+.track-target-button.is-active,
+.browser-track-label-actions button.is-active {
+  border-color: #438ba5;
+  background: #183444;
+  color: #a5eaff;
+}
+
+.browser-track-label-actions .track-delete-button {
+  color: #d89a9a;
+}
+
+.browser-track-description {
+  min-width: 0;
+  overflow: hidden;
+  color: #728198;
+  font-size: 0.57rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .browser-track-label strong {
@@ -2113,11 +2204,11 @@ input[type="range"] {
   }
 
   .browser-timeline-frame {
-    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-columns: 190px minmax(0, 1fr);
   }
 
   .browser-track-label {
-    padding: 0 7px;
+    padding: 5px 6px;
   }
 
   .browser-track-label strong {

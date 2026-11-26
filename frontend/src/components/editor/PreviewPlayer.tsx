@@ -1,16 +1,17 @@
 import { useEffect, useRef } from "react";
 import {
-  activeClipAtFrame,
+  activeClipsAtFrame,
   clipFadeEnvelope,
   clipEndFrame,
   formatFrameTime,
   sourceFrameAtTimelineFrame,
   timelineFrameAtSourceFrame,
 } from "./model";
-import type { TimelineClip } from "./model";
+import type { TimelineClip, TrackDefinition } from "./model";
 
 interface PreviewPlayerProps {
   clips: TimelineClip[];
+  tracks: TrackDefinition[];
   playheadFrame: number;
   totalFrames: number;
   fps: number;
@@ -27,25 +28,21 @@ interface MediaAudioGraph {
   panner: StereoPannerNode | null;
 }
 
-function seekToFrame(
-  media: HTMLMediaElement | null,
-  clip: TimelineClip | null,
-  timelineFrame: number,
-  fps: number
-) {
-  if (!media || !clip || media.readyState < HTMLMediaElement.HAVE_METADATA) return;
+function seekToFrame(media: HTMLMediaElement | undefined, clip: TimelineClip, timelineFrame: number, fps: number) {
+  if (!media || media.readyState < HTMLMediaElement.HAVE_METADATA) return;
   const target = sourceFrameAtTimelineFrame(clip, timelineFrame) / fps;
   if (Math.abs(media.currentTime - target) > 0.025) {
     try {
       media.currentTime = target;
     } catch {
-      // Some browsers reject a seek until the first media frame has decoded.
+      // A few browsers reject seeking until a decoded frame is available.
     }
   }
 }
 
 export function PreviewPlayer({
   clips,
+  tracks,
   playheadFrame,
   totalFrames,
   fps,
@@ -56,16 +53,34 @@ export function PreviewPlayer({
   onPlaybackEnd,
   onPlaybackIssue,
 }: PreviewPlayerProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const mediaElementsRef = useRef(new Map<string, HTMLMediaElement>());
+  const mediaRefCallbacksRef = useRef(new Map<string, (media: HTMLMediaElement | null) => void>());
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioGraphsRef = useRef(new WeakMap<HTMLMediaElement, MediaAudioGraph>());
   const fallbackReportedRef = useRef(false);
   const mountedRef = useRef(false);
-  const visualClip = activeClipAtFrame(clips, "visual", playheadFrame);
-  const audioClip = activeClipAtFrame(clips, "audio", playheadFrame);
-  const videoClip = visualClip?.sourceType === "video" ? visualClip : null;
-  const imageClip = visualClip?.sourceType === "image" ? visualClip : null;
+  const visualClips = activeClipsAtFrame(clips, tracks, "visual", playheadFrame);
+  const audioClips = activeClipsAtFrame(clips, tracks, "audio", playheadFrame);
+  const audioSoloActive = tracks.some((track) => track.type === "audio" && track.solo && !track.muted);
+  const videoAudioClips = audioSoloActive ? [] : visualClips.filter((clip) => clip.sourceType === "video");
+  const mediaClips = [...visualClips.filter((clip) => clip.sourceType === "video"), ...audioClips];
+  const mediaClipIds = mediaClips.map((clip) => clip.id).join("|");
+  const trackById = new Map(tracks.map((track) => [track.id, track]));
+
+  function getMediaRef(clipId: string) {
+    let callback = mediaRefCallbacksRef.current.get(clipId);
+    if (!callback) {
+      callback = (media) => {
+        if (media) mediaElementsRef.current.set(clipId, media);
+        else {
+          mediaElementsRef.current.delete(clipId);
+          mediaRefCallbacksRef.current.delete(clipId);
+        }
+      };
+      mediaRefCallbacksRef.current.set(clipId, callback);
+    }
+    return callback;
+  }
 
   function reportFallback(message: string) {
     if (fallbackReportedRef.current) return;
@@ -103,18 +118,16 @@ export function PreviewPlayer({
       audioGraphsRef.current.set(media, graph);
       return graph;
     } catch {
-      reportFallback("Web Audio controls are unavailable in this browser; preview is using native volume where possible.");
+      reportFallback("Web Audio controls are unavailable in this browser; native volume is being used where possible.");
       return null;
     }
   }
 
-  function applyMediaControls(media: HTMLMediaElement | null, clip: TimelineClip | null, frame: number) {
-    if (!media || !clip) return;
+  function applyMediaControls(media: HTMLMediaElement | undefined, clip: TimelineClip, frame: number) {
+    if (!media) return;
     media.playbackRate = Math.max(0.5, Math.min(2, clip.speed || 1));
     if ("preservesPitch" in media) media.preservesPitch = true;
-
-    const envelope = clipFadeEnvelope(clip, frame);
-    const effectiveGain = Math.max(0, Math.min(4, clip.gain)) * envelope;
+    const effectiveGain = Math.max(0, Math.min(4, clip.gain)) * clipFadeEnvelope(clip, frame);
     const effectivePan = Math.max(-1, Math.min(1, clip.pan));
     const graph = getMediaAudioGraph(media);
     const context = audioContextRef.current;
@@ -124,27 +137,20 @@ export function PreviewPlayer({
       else if (effectivePan !== 0) reportFallback("Stereo panning is not supported by this browser; gain and fades remain active.");
     } else {
       media.volume = Math.max(0, Math.min(1, effectiveGain));
-      if (effectivePan !== 0) reportFallback("Stereo panning and gain above 100% require Web Audio support; native volume is being used.");
+      if (effectivePan !== 0 || effectiveGain > 1) reportFallback("Stereo panning and gain above 100% require Web Audio support; native volume is being used.");
     }
   }
 
-  function playElement(media: HTMLMediaElement | null) {
+  function playElement(media: HTMLMediaElement | undefined) {
     if (!media) return;
-    void media.play().catch(() => {
-      onPlaybackIssue("The browser could not start media playback. Press Play to try again.");
-    });
+    void media.play().catch(() => onPlaybackIssue("The browser could not start media playback. Press Play to try again."));
   }
 
-  function handleVideoReady() {
-    seekToFrame(videoRef.current, videoClip, playheadFrame, fps);
-    applyMediaControls(videoRef.current, videoClip, playheadFrame);
-    if (isPlaying) playElement(videoRef.current);
-  }
-
-  function handleAudioReady() {
-    seekToFrame(audioRef.current, audioClip, playheadFrame, fps);
-    applyMediaControls(audioRef.current, audioClip, playheadFrame);
-    if (isPlaying) playElement(audioRef.current);
+  function handleMediaReady(clip: TimelineClip) {
+    const media = mediaElementsRef.current.get(clip.id);
+    seekToFrame(media, clip, playheadFrame, fps);
+    applyMediaControls(media, clip, playheadFrame);
+    if (isPlaying) playElement(media);
   }
 
   function handlePlaybackToggle() {
@@ -152,38 +158,43 @@ export function PreviewPlayer({
       onPlaybackEnd();
       return;
     }
-    applyMediaControls(videoRef.current, videoClip, playheadFrame);
-    applyMediaControls(audioRef.current, audioClip, playheadFrame);
-    if (audioContextRef.current?.state === "suspended") {
-      void audioContextRef.current.resume().catch(() => reportFallback("The browser blocked enhanced audio controls; native volume will be used."));
+    for (const clip of mediaClips) {
+      const media = mediaElementsRef.current.get(clip.id);
+      if (media) getMediaAudioGraph(media);
+    }
+    const context = audioContextRef.current;
+    if (context?.state === "suspended") {
+      void context.resume().catch(() => reportFallback("The browser blocked enhanced audio controls; native volume will be used."));
     }
     onTogglePlayback();
-    playElement(videoRef.current);
-    playElement(audioRef.current);
   }
 
   useEffect(() => {
-    const video = videoRef.current;
-    const audio = audioRef.current;
-    seekToFrame(video, videoClip, playheadFrame, fps);
-    seekToFrame(audio, audioClip, playheadFrame, fps);
-    applyMediaControls(video, videoClip, playheadFrame);
-    applyMediaControls(audio, audioClip, playheadFrame);
-
-    if (isPlaying) {
-      playElement(video);
-      playElement(audio);
-    } else {
-      video?.pause();
-      audio?.pause();
+    const activeIds = new Set(mediaClips.map((clip) => clip.id));
+    for (const [clipId, media] of mediaElementsRef.current) {
+      if (!activeIds.has(clipId)) media.pause();
     }
-  }, [videoClip, audioClip, isPlaying, fps]);
+
+    for (const clip of mediaClips) {
+      const media = mediaElementsRef.current.get(clip.id);
+      if (!media) continue;
+      applyMediaControls(media, clip, playheadFrame);
+      if (isPlaying) playElement(media);
+      else {
+        seekToFrame(media, clip, playheadFrame, fps);
+        media.pause();
+      }
+    }
+  }, [mediaClipIds, isPlaying, fps, clips]);
 
   useEffect(() => {
     if (isPlaying) return;
-    seekToFrame(videoRef.current, videoClip, playheadFrame, fps);
-    seekToFrame(audioRef.current, audioClip, playheadFrame, fps);
-  }, [playheadFrame, isPlaying, videoClip, audioClip, fps]);
+    for (const clip of mediaClips) {
+      const media = mediaElementsRef.current.get(clip.id);
+      seekToFrame(media, clip, playheadFrame, fps);
+      applyMediaControls(media, clip, playheadFrame);
+    }
+  }, [playheadFrame, mediaClipIds, isPlaying, fps, clips]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -200,33 +211,32 @@ export function PreviewPlayer({
 
   useEffect(() => {
     if (!isPlaying) return;
-
     const startTime = performance.now();
     const startFrame = playheadFrame;
     let lastFrame = startFrame;
     let animationId = 0;
+    const referenceClip = mediaClips[0];
 
     const tick = (now: number) => {
-      const media = videoClip ? videoRef.current : audioClip ? audioRef.current : null;
-      const mediaClip = videoClip ?? audioClip;
+      const referenceMedia = referenceClip ? mediaElementsRef.current.get(referenceClip.id) : undefined;
       let nextFrame: number;
-
-      if (media && mediaClip && media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !media.paused && !media.ended) {
-        const sourceFrame = Math.round(media.currentTime * fps);
-        nextFrame = timelineFrameAtSourceFrame(mediaClip, sourceFrame);
-        nextFrame = Math.max(mediaClip.timelineStartFrame, Math.min(clipEndFrame(mediaClip) - 1, nextFrame));
+      if (referenceMedia && referenceClip && referenceMedia.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+          && !referenceMedia.paused && !referenceMedia.ended) {
+        nextFrame = timelineFrameAtSourceFrame(referenceClip, Math.round(referenceMedia.currentTime * fps));
+        nextFrame = Math.max(referenceClip.timelineStartFrame, Math.min(clipEndFrame(referenceClip) - 1, nextFrame));
       } else {
         nextFrame = startFrame + ((now - startTime) / 1000) * fps;
       }
 
-      applyMediaControls(videoRef.current, videoClip, nextFrame);
-      applyMediaControls(audioRef.current, audioClip, nextFrame);
-
-      if (videoClip && audioClip) {
-        const audio = audioRef.current;
-        if (audio && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !audio.paused) {
-          const targetSeconds = sourceFrameAtTimelineFrame(audioClip, nextFrame) / fps;
-          if (Math.abs(audio.currentTime - targetSeconds) > 0.12) audio.currentTime = targetSeconds;
+      for (const clip of mediaClips) {
+        const media = mediaElementsRef.current.get(clip.id);
+        if (!media) continue;
+        applyMediaControls(media, clip, nextFrame);
+        if (clip.id !== referenceClip?.id) {
+          const targetSeconds = sourceFrameAtTimelineFrame(clip, nextFrame) / fps;
+          if (Math.abs(media.currentTime - targetSeconds) > 0.12) {
+            try { media.currentTime = targetSeconds; } catch { /* Wait for the next sync tick. */ }
+          }
         }
       }
 
@@ -235,7 +245,6 @@ export function PreviewPlayer({
         onPlaybackEnd();
         return;
       }
-
       const roundedFrame = Math.max(0, Math.floor(nextFrame));
       if (roundedFrame !== Math.floor(lastFrame)) onPlayheadChange(roundedFrame);
       lastFrame = nextFrame;
@@ -244,9 +253,9 @@ export function PreviewPlayer({
 
     animationId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animationId);
-  // The clock uses the playhead captured when playback starts or the active source changes.
-  // It deliberately does not restart on every playhead state update.
-  }, [isPlaying, videoClip, audioClip, fps, totalFrames, onPlayheadChange, onPlaybackEnd]);
+  }, [isPlaying, mediaClipIds, fps, totalFrames, onPlayheadChange, onPlaybackEnd, clips, tracks]);
+
+  const visualLabel = visualClips.length ? `Preview with ${visualClips.length} active visual layer${visualClips.length === 1 ? "" : "s"}` : "No active visual layer";
 
   return (
     <section className="browser-preview-panel" aria-label="Preview monitor">
@@ -258,39 +267,51 @@ export function PreviewPlayer({
         <span className="preview-frame-rate">{fps} fps</span>
       </div>
 
-      <div className="browser-preview-stage">
-        {videoClip && (
-          <video
-            key={videoClip.id}
-            ref={videoRef}
-            src={videoClip.sourceUrl}
-            playsInline
-            preload="auto"
-            aria-label={`Video preview: ${videoClip.name}`}
-            onLoadedMetadata={handleVideoReady}
-            onError={() => onPlaybackIssue(`Could not preview ${videoClip.name}.`)}
-          />
-        )}
-        {imageClip && <img src={imageClip.sourceUrl} alt={`Preview: ${imageClip.name}`} />}
-        {!visualClip && (
+      <div className="browser-preview-stage" aria-label={visualLabel}>
+        {visualClips.map((clip) => {
+          const order = trackById.get(clip.laneId)?.order ?? 0;
+          return clip.sourceType === "video" ? (
+            <video
+              key={clip.id}
+              ref={getMediaRef(clip.id)}
+              src={clip.sourceUrl}
+              playsInline
+              preload="auto"
+              muted={audioSoloActive}
+              aria-label={`Video preview layer: ${clip.name}`}
+              style={{ position: "absolute", inset: 0, zIndex: order + 1 }}
+              onLoadedMetadata={() => handleMediaReady(clip)}
+              onError={() => onPlaybackIssue(`Could not preview ${clip.name}.`)}
+            />
+          ) : (
+            <img
+              key={clip.id}
+              src={clip.sourceUrl}
+              alt={`Preview layer: ${clip.name}`}
+              style={{ position: "absolute", inset: 0, zIndex: order + 1 }}
+            />
+          );
+        })}
+        {!visualClips.length && (
           <div className="preview-stage-empty">
             <span className="preview-empty-glyph" aria-hidden="true">◫</span>
-            <strong>{audioClip ? "Audio preview" : "No visual at this position"}</strong>
-            <span>{audioClip ? audioClip.name : "Add a video or image to the visual track."}</span>
+            <strong>{audioClips.length || videoAudioClips.length ? "Audio preview" : "No visual at this position"}</strong>
+            <span>{audioClips[0]?.name ?? videoAudioClips[0]?.name ?? "Add a video or image to an active visual track."}</span>
           </div>
         )}
-        {audioClip && (
+        {audioClips.map((clip) => (
           <audio
-            key={audioClip.id}
-            ref={audioRef}
+            key={clip.id}
+            ref={getMediaRef(clip.id)}
             className="browser-preview-audio"
-            src={audioClip.sourceUrl}
+            src={clip.sourceUrl}
             preload="auto"
             aria-hidden="true"
-            onLoadedMetadata={handleAudioReady}
-            onError={() => onPlaybackIssue(`Could not play ${audioClip.name}.`)}
+            onLoadedMetadata={() => handleMediaReady(clip)}
+            onError={() => onPlaybackIssue(`Could not play ${clip.name}.`)}
           />
-        )}
+        ))}
+        {/* Video elements carry their own source audio; separate audio elements mix concurrently. */}
         <span className="preview-timecode">{formatFrameTime(playheadFrame, fps)}</span>
       </div>
 
@@ -313,9 +334,7 @@ export function PreviewPlayer({
           max={Math.max(1, totalFrames)}
           step="1"
           value={Math.min(playheadFrame, totalFrames)}
-          onPointerDown={() => {
-            if (isPlaying) onPlaybackEnd();
-          }}
+          onPointerDown={() => { if (isPlaying) onPlaybackEnd(); }}
           onChange={(event) => onScrub(Number(event.target.value))}
           aria-label="Scrub timeline playhead"
           aria-valuetext={`${formatFrameTime(playheadFrame, fps)} of ${formatFrameTime(totalFrames, fps)}`}

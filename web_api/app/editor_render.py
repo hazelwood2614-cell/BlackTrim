@@ -116,6 +116,20 @@ def _source_bounds(clip: EditorTimelineClip, timeline_fps: int) -> tuple[float, 
     return source_in_frame / timeline_fps, source_frames / timeline_fps
 
 
+def _track_is_enabled(track: object, tracks: list[object]) -> bool:
+    """Apply mute and same-type solo rules; `enabled` may further disable legacy callers."""
+    lane = getattr(track, "lane")
+    if getattr(track, "muted", False) or getattr(track, "enabled", None) is False:
+        return False
+    solo_tracks = [
+        candidate for candidate in tracks
+        if getattr(candidate, "lane") == lane
+        and getattr(candidate, "solo", False)
+        and not getattr(candidate, "muted", False)
+    ]
+    return not solo_tracks or bool(getattr(track, "solo", False))
+
+
 def build_ffmpeg_command(
     request: EditorExportRequest,
     assets: dict[UUID, RenderAsset],
@@ -129,10 +143,13 @@ def build_ffmpeg_command(
     all_clips = [clip for track in request.tracks for clip in track.clips]
     total_frames = max(clip.start_frame + clip.duration_frames for clip in all_clips)
     duration = total_frames / timeline_fps
+    effective_tracks = [track for track in request.tracks if _track_is_enabled(track, request.tracks)]
+    effective_tracks.sort(key=lambda track: (0 if track.lane == "visual" else 1, track.order, track.track_id))
+    active_clips = [clip for track in effective_tracks for clip in track.clips]
     input_assets: list[RenderAsset] = []
     clip_inputs: dict[str, int] = {}
 
-    for track in request.tracks:
+    for track in effective_tracks:
         for clip in track.clips:
             asset = assets.get(clip.asset_id)
             if asset is None or not asset.file_path.is_file():
@@ -151,8 +168,12 @@ def build_ffmpeg_command(
     base_label = "base0"
     video_index = 0
     audio_labels: list[str] = []
+    audio_solo_active = any(
+        track.lane == "audio" and track.solo and not track.muted and track.enabled is not False
+        for track in request.tracks
+    )
 
-    for track in request.tracks:
+    for track in effective_tracks:
         for clip in track.clips:
             asset = assets[clip.asset_id]
             input_index = clip_inputs[clip.clip_id]
@@ -169,7 +190,7 @@ def build_ffmpeg_command(
                 graph.append(
                     f"[{input_index}:v:0]{trim},setpts=(PTS-STARTPTS)/{_number(clip.speed)},"
                     f"fps={output_fps},scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2,"
-                    f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p,"
+                    f"format=rgba,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0.0,setsar=1,"
                     f"tpad=stop_mode=clone:stop_duration={_number(clip_duration)},"
                     f"trim=end_frame={output_frames},setpts=PTS-STARTPTS+{_number(start)}/TB[{video_label}]"
                 )
@@ -182,7 +203,7 @@ def build_ffmpeg_command(
                 base_label = next_base
                 video_index += 1
 
-            includes_audio = track.lane == "audio" or asset.has_audio
+            includes_audio = track.lane == "audio" or (asset.has_audio and not audio_solo_active)
             if includes_audio:
                 audio_label = f"a{len(audio_labels)}"
                 fade_in = min(clip.fade_in_frames, clip.duration_frames) / timeline_fps
@@ -247,7 +268,7 @@ def build_ffmpeg_command(
             str(output_path),
         ]
     )
-    return command, duration, len(all_clips)
+    return command, duration, len(active_clips)
 
 
 async def run_ffmpeg_render(

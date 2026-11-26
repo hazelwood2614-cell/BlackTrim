@@ -21,11 +21,12 @@ import {
   clipEndFrame,
   EDITOR_FPS,
   EDITOR_TRACKS,
+  effectiveTrackEnabled,
   formatFrameTime,
   sourceFrameAtTimelineFrame,
   visibleClipFrames,
 } from "./model";
-import type { ClipPlacement, ClipSelectionModifiers, ClipSelectionState, MediaAsset, MediaType, TimelineClip, TrackLane } from "./model";
+import type { ClipPlacement, ClipSelectionModifiers, ClipSelectionState, MediaAsset, MediaType, TimelineClip, TrackDefinition, TrackLane, TrackType } from "./model";
 import { TimelineRuler, TimelineTrack } from "./TimelineTrack";
 
 interface BrowserEditorProps {
@@ -78,16 +79,16 @@ function readMediaDurationFrames(url: string, type: MediaType): Promise<number> 
   });
 }
 
-function laneForMedia(type: MediaType): TrackLane {
+function laneForMedia(type: MediaType): TrackType {
   return type === "audio" ? "audio" : "visual";
 }
 
-function makeClip(asset: MediaAsset, timelineStartFrame: number): TimelineClip {
+function makeClip(asset: MediaAsset, timelineStartFrame: number, laneId: string): TimelineClip {
   return {
     id: crypto.randomUUID(),
     assetId: asset.id,
     name: asset.name,
-    laneId: laneForMedia(asset.sourceType),
+    laneId,
     sourceUrl: asset.sourceUrl,
     sourceType: asset.sourceType,
     timelineStartFrame,
@@ -106,6 +107,8 @@ function makeClip(asset: MediaAsset, timelineStartFrame: number): TimelineClip {
 export function BrowserEditor({ isActive }: BrowserEditorProps) {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [clips, setClips] = useState<TimelineClip[]>([]);
+  const [tracks, setTracks] = useState<TrackDefinition[]>(() => EDITOR_TRACKS.map((track) => ({ ...track })));
+  const [selectedTrackId, setSelectedTrackId] = useState("V1");
   const [selection, setSelection] = useState<ClipSelectionState>({
     selectedClipIds: [],
     primaryClipId: null,
@@ -149,6 +152,10 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
   ), [clips]);
   const totalSeconds = Math.max(10, Math.ceil(totalFrames / EDITOR_FPS));
   const timelineWidthPx = Math.max(720, totalSeconds * pixelsPerSecond);
+  const displayedTracks = useMemo(() => [...tracks].sort((a, b) => {
+    if (a.type !== b.type) return a.type === "visual" ? -1 : 1;
+    return b.order - a.order;
+  }), [tracks]);
   const selectedClip = useMemo(
     () => clips.find((clip) => clip.id === selection.primaryClipId)
       ?? clips.find((clip) => selection.selectedClipIds.includes(clip.id))
@@ -249,14 +256,21 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
   }
 
   function handleAddToTimeline(asset: MediaAsset) {
-    const lane = laneForMedia(asset.sourceType);
+    const type = laneForMedia(asset.sourceType);
+    const targetTrack = tracks.find((track) => track.id === selectedTrackId && track.type === type)
+      ?? tracks.filter((track) => track.type === type).sort((a, b) => a.order - b.order)[0];
+    if (!targetTrack) {
+      setNotice(`Add a ${type === "visual" ? "video" : "audio"} track before placing this media.`);
+      return;
+    }
     const laneEnd = clips
-      .filter((clip) => clip.laneId === lane)
+      .filter((clip) => clip.laneId === targetTrack.id)
       .reduce((end, clip) => Math.max(end, clipEndFrame(clip)), 0);
-    const clip = makeClip(asset, laneEnd);
+    const clip = makeClip(asset, laneEnd, targetTrack.id);
     setClips((current) => [...current, clip]);
     setSelection({ selectedClipIds: [clip.id], primaryClipId: clip.id, anchorClipId: clip.id });
-    setNotice(`Added ${asset.name} to the ${lane === "visual" ? "Video / Visual" : "Audio / Voiceover"} track.`);
+    setSelectedTrackId(targetTrack.id);
+    setNotice(`Added ${asset.name} to ${targetTrack.name}.`);
   }
 
   function handleRemoveAsset(asset: MediaAsset) {
@@ -279,35 +293,71 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
     setNotice(`Removed ${asset.name} from this browser session.`);
   }
 
-  function handleMoveClip(clipId: string, targetLane: TrackLane, targetStartFrame: number) {
+  function handleMoveClip(clipId: string, targetTrackId: TrackLane, targetStartFrame: number) {
     const clip = clips.find((item) => item.id === clipId);
     if (!clip) return;
-    if (laneForMedia(clip.sourceType) !== targetLane) {
+    const sourceTrack = tracks.find((track) => track.id === clip.laneId);
+    const targetTrack = tracks.find((track) => track.id === targetTrackId);
+    if (!sourceTrack || !targetTrack || laneForMedia(clip.sourceType) !== targetTrack.type) {
       setNotice("Video and image clips belong on the visual track; audio clips belong on the audio track.");
       return;
     }
 
     const movingIds = selectedClipIds.includes(clipId) ? selectedClipIds : [clipId];
-    if (movingIds.length > 1 && targetLane !== clip.laneId) {
-      setNotice("Move a multi-clip selection along its current tracks to preserve relative track positions.");
-      return;
-    }
-    const startFrame = Math.max(0, Math.floor(targetStartFrame));
+    const trackDelta = targetTrack.order - sourceTrack.order;
+    let startFrame = Math.max(0, Math.floor(targetStartFrame));
     const deltaFrames = startFrame - clip.timelineStartFrame;
-    const placements: ClipPlacement[] = movingIds.flatMap((id) => {
+    let placements: ClipPlacement[] = movingIds.flatMap((id) => {
       const movingClip = clips.find((item) => item.id === id);
       if (!movingClip) return [];
+      const movingTrack = tracks.find((track) => track.id === movingClip.laneId);
+      if (!movingTrack) return [];
+      const destination = movingClip.id === clipId
+        ? targetTrack
+        : tracks.find((track) => track.type === movingTrack.type && track.order === movingTrack.order + trackDelta);
+      if (!destination) return [];
       return [{
         clipId: movingClip.id,
-        laneId: movingClip.id === clipId ? targetLane : movingClip.laneId,
+        laneId: destination.id,
         timelineStartFrame: movingClip.timelineStartFrame + deltaFrames,
       }];
     });
+
+    if (placements.length !== movingIds.length) {
+      setNotice("The selected group cannot move that far across tracks while preserving its track offsets.");
+      return;
+    }
+
+    // Snap the entire group to nearby clip edges, the playhead, or frame zero.
+    const movingSet = new Set(movingIds);
+    const snapPoints = [0, playheadFrame, ...clips
+      .filter((candidate) => !movingSet.has(candidate.id))
+      .flatMap((candidate) => [candidate.timelineStartFrame, clipEndFrame(candidate)])];
+    let bestDelta = 0;
+    let bestDistance = 7;
+    for (const placement of placements) {
+      const duration = visibleClipFrames(clips.find((candidate) => candidate.id === placement.clipId)!);
+      for (const edge of [placement.timelineStartFrame, placement.timelineStartFrame + duration]) {
+        for (const snapPoint of snapPoints) {
+          const difference = snapPoint - edge;
+          if (Math.abs(difference) < bestDistance) {
+            bestDistance = Math.abs(difference);
+            bestDelta = difference;
+          }
+        }
+      }
+    }
+    if (bestDelta) {
+      placements = placements.map((placement) => ({ ...placement, timelineStartFrame: placement.timelineStartFrame + bestDelta }));
+      startFrame += bestDelta;
+    }
+
     if (placements.some((placement) => {
       const movingClip = clips.find((item) => item.id === placement.clipId);
-      return !movingClip || laneForMedia(movingClip.sourceType) !== placement.laneId;
+      const destination = tracks.find((track) => track.id === placement.laneId);
+      return !movingClip || !destination || laneForMedia(movingClip.sourceType) !== destination.type;
     }) || !canPlaceGroup(clips, placements)) {
-      setNotice("That position overlaps another clip on this track.");
+      setNotice("That move crosses frame zero or overlaps a clip on one of the destination tracks.");
       return;
     }
     const placementById = new Map(placements.map((placement) => [placement.clipId, placement]));
@@ -315,9 +365,56 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
       const placement = placementById.get(item.id);
       return placement ? { ...item, laneId: placement.laneId, timelineStartFrame: placement.timelineStartFrame } : item;
     }));
+    setSelectedTrackId(targetTrack.id);
     setNotice(movingIds.length > 1
-      ? `Moved ${movingIds.length} clips together to ${formatFrameTime(startFrame)}.`
-      : `Moved ${clip.name} to ${formatFrameTime(startFrame)}.`);
+      ? `Moved ${movingIds.length} clips together to ${formatFrameTime(startFrame)} on ${targetTrack.name}.`
+      : `Moved ${clip.name} to ${targetTrack.name} at ${formatFrameTime(startFrame)}.`);
+  }
+
+  function handleAddTrack(type: TrackType) {
+    if (tracks.length >= 32) {
+      setNotice("This project has reached the 32-track export limit.");
+      return;
+    }
+    const sameType = tracks.filter((track) => track.type === type);
+    const nextSuffix = Math.max(0, ...sameType.map((track) => Number(track.id.slice(1)) || 0)) + 1;
+    const nextOrder = Math.max(-1, ...sameType.map((track) => track.order)) + 1;
+    const id = `${type === "visual" ? "V" : "A"}${nextSuffix}`;
+    const track: TrackDefinition = {
+      id,
+      type,
+      name: id,
+      order: nextOrder,
+      muted: false,
+      solo: false,
+      description: type === "visual" ? "Video and still images" : "Narration and audio clips",
+    };
+    setTracks((current) => [...current, track]);
+    setSelectedTrackId(id);
+    setNotice(`Added ${id}. It is now the selected target track.`);
+  }
+
+  function handleRenameTrack(trackId: string, name: string) {
+    setTracks((current) => current.map((track) => track.id === trackId ? { ...track, name } : track));
+  }
+
+  function handleToggleTrack(trackId: string, property: "muted" | "solo") {
+    setTracks((current) => current.map((track) => track.id === trackId ? { ...track, [property]: !track[property] } : track));
+  }
+
+  function handleDeleteTrack(track: TrackDefinition) {
+    if (tracks.filter((candidate) => candidate.type === track.type).length <= 1) {
+      setNotice(`Keep at least one ${track.type === "visual" ? "video" : "audio"} track in the timeline.`);
+      return;
+    }
+    if (clips.some((clip) => clip.laneId === track.id)) {
+      setNotice(`${track.name} still contains clips. Move or delete them before removing the track.`);
+      return;
+    }
+    const remaining = tracks.filter((candidate) => candidate.id !== track.id);
+    setTracks(remaining);
+    if (selectedTrackId === track.id) setSelectedTrackId(remaining.find((candidate) => candidate.type === track.type)?.id ?? remaining[0].id);
+    setNotice(`Removed empty track ${track.name}.`);
   }
 
   function handleSetPosition(clipId: string, frame: number) {
@@ -496,9 +593,14 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
           audio_codec: "aac",
           crf: 23,
         },
-        tracks: EDITOR_TRACKS.map((track) => ({
+        tracks: tracks.map((track) => ({
           track_id: track.id,
-          lane: track.id,
+          lane: track.type,
+          track_type: track.type,
+          order: track.order,
+          muted: track.muted,
+          solo: track.solo,
+          enabled: effectiveTrackEnabled(track, tracks),
           clips: clips.filter((clip) => clip.laneId === track.id).map((clip) => ({
             clip_id: clip.id,
             asset_id: idsForExport[clip.assetId],
@@ -610,6 +712,7 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
 
         <PreviewPlayer
           clips={clips}
+          tracks={tracks}
           playheadFrame={playheadFrame}
           totalFrames={totalFrames}
           fps={EDITOR_FPS}
@@ -642,6 +745,10 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
             <span className="editor-panel-kicker">EDITING</span>
             <h3>Timeline</h3>
           </div>
+          <div className="timeline-track-actions">
+            <button type="button" className="editor-button editor-button-subtle" onClick={() => handleAddTrack("visual")}>＋ Video track</button>
+            <button type="button" className="editor-button editor-button-subtle" onClick={() => handleAddTrack("audio")}>＋ Audio track</button>
+          </div>
           <div className="timeline-zoom-control">
             <label htmlFor="browser-timeline-zoom">Zoom</label>
             <input
@@ -662,12 +769,35 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
         </div>
 
         <div className="browser-timeline-frame">
-          <div className="browser-track-labels" aria-hidden="true">
-            <div className="browser-track-label-spacer" />
-            {EDITOR_TRACKS.map((track) => (
-              <div className={`browser-track-label lane-label-${track.id}`} key={track.id}>
-                <strong>{track.label}</strong>
-                <span>{track.description}</span>
+          <div
+            className="browser-track-labels"
+            style={{ gridTemplateRows: `30px repeat(${displayedTracks.length}, 64px)` }}
+          >
+            <div className="browser-track-label-spacer">TRACKS</div>
+            {displayedTracks.map((track) => (
+              <div className={`browser-track-label lane-label-${track.type}${selectedTrackId === track.id ? " is-target-track" : ""}`} key={track.id}>
+                <div className="browser-track-label-heading">
+                  <input
+                    className="browser-track-name-input"
+                    aria-label={`Rename ${track.name}`}
+                    value={track.name}
+                    maxLength={24}
+                    onChange={(event) => handleRenameTrack(track.id, event.target.value)}
+                    onBlur={() => { if (!track.name.trim()) handleRenameTrack(track.id, track.id); }}
+                  />
+                  <button
+                    type="button"
+                    className={`track-target-button${selectedTrackId === track.id ? " is-active" : ""}`}
+                    aria-pressed={selectedTrackId === track.id}
+                    onClick={() => setSelectedTrackId(track.id)}
+                  >Target</button>
+                </div>
+                <div className="browser-track-label-actions">
+                  <button type="button" className={track.muted ? "is-active" : ""} aria-label={`Mute track ${track.name}`} aria-pressed={track.muted} title={`Mute ${track.name}`} onClick={() => handleToggleTrack(track.id, "muted")}>M</button>
+                  <button type="button" className={track.solo ? "is-active" : ""} aria-label={`Solo track ${track.name}`} aria-pressed={track.solo} title={`Solo ${track.name}`} onClick={() => handleToggleTrack(track.id, "solo")}>S</button>
+                  <button type="button" className="track-delete-button" title={`Delete empty ${track.name}`} aria-label={`Delete track ${track.name}`} onClick={() => handleDeleteTrack(track)}>×</button>
+                  <span className="browser-track-description">{track.description}</span>
+                </div>
               </div>
             ))}
           </div>
@@ -680,10 +810,11 @@ export function BrowserEditor({ isActive }: BrowserEditorProps) {
                 totalFrames={totalFrames}
                 onScrub={handleScrub}
               />
-              {EDITOR_TRACKS.map((track) => (
+              {displayedTracks.map((track) => (
                 <TimelineTrack
                   key={track.id}
-                  lane={track.id}
+                  trackId={track.id}
+                  trackType={track.type}
                   clips={clips}
                   widthPx={timelineWidthPx}
                   pixelsPerSecond={pixelsPerSecond}

@@ -1,6 +1,6 @@
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { clipEndFrame, formatFrameTime, visibleClipFrames } from "./model";
-import type { ClipSelectionModifiers, TimelineClip, TrackLane } from "./model";
+import type { ClipSelectionModifiers, TimelineClip, TrackLane, TrackType } from "./model";
 
 interface TimelineRulerProps {
   widthPx: number;
@@ -57,7 +57,8 @@ export function TimelineRuler({
 }
 
 interface TimelineTrackProps {
-  lane: TrackLane;
+  trackId: string;
+  trackType: TrackType;
   clips: TimelineClip[];
   widthPx: number;
   pixelsPerSecond: number;
@@ -70,7 +71,8 @@ interface TimelineTrackProps {
 }
 
 export function TimelineTrack({
-  lane,
+  trackId,
+  trackType,
   clips,
   widthPx,
   pixelsPerSecond,
@@ -82,7 +84,7 @@ export function TimelineTrack({
   onScrub,
 }: TimelineTrackProps) {
   const laneClips = clips
-    .filter((clip) => clip.laneId === lane)
+    .filter((clip) => clip.laneId === trackId)
     .sort((a, b) => a.timelineStartFrame - b.timelineStartFrame);
 
   function select(clipId: string, toggle = false, extend = false) {
@@ -95,7 +97,7 @@ export function TimelineTrack({
     if (!clipId) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const localX = Math.max(0, event.clientX - bounds.left);
-    onMoveClip(clipId, lane, Math.max(0, Math.round((localX / pixelsPerSecond) * fps)));
+    onMoveClip(clipId, trackId, Math.max(0, Math.round((localX / pixelsPerSecond) * fps)));
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -107,7 +109,7 @@ export function TimelineTrack({
 
   return (
     <div
-      className={`browser-track-lane lane-${lane}`}
+      className={`browser-track-lane lane-${trackType}`}
       style={{
         width: widthPx,
         backgroundSize: `${pixelsPerSecond}px 100%`,
@@ -116,7 +118,7 @@ export function TimelineTrack({
       onDrop={handleDrop}
       onPointerDown={handlePointerDown}
       role="group"
-      aria-label={`${lane === "visual" ? "Video and visual" : "Audio and voiceover"} track`}
+      aria-label={`${trackType === "visual" ? "Video and visual" : "Audio and voiceover"} track ${trackId}`}
     >
       {laneClips.map((clip) => {
         const left = (clip.timelineStartFrame / fps) * pixelsPerSecond;
@@ -129,7 +131,7 @@ export function TimelineTrack({
           <button
             key={clip.id}
             type="button"
-            className={`browser-timeline-clip ${lane === "audio" ? "is-audio" : "is-visual"}${selected ? " is-selected" : ""}${primary ? " is-primary" : ""}`}
+            className={`browser-timeline-clip ${trackType === "audio" ? "is-audio" : "is-visual"}${selected ? " is-selected" : ""}${primary ? " is-primary" : ""}`}
             style={{ left, width: Math.max(30, width) }}
             draggable
             aria-pressed={selected}
