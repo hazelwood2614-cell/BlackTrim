@@ -215,7 +215,18 @@ class EditorExportTrack(BaseModel):
     model_config = ConfigDict(extra="forbid")
     track_id: str = Field(min_length=1, max_length=100)
     lane: Literal["visual", "audio"]
+    track_type: Literal["visual", "audio"] | None = None
+    order: Annotated[int, Field(ge=0, le=31)] = 0
+    muted: bool = False
+    solo: bool = False
+    enabled: bool | None = None
     clips: list[EditorTimelineClip] = Field(default_factory=list, max_length=500)
+
+    @model_validator(mode="after")
+    def track_type_matches_lane(self) -> "EditorExportTrack":
+        if self.track_type is not None and self.track_type != self.lane:
+            raise ValueError("track_type must match lane")
+        return self
 
     @model_validator(mode="after")
     def clips_do_not_overlap(self) -> "EditorExportTrack":

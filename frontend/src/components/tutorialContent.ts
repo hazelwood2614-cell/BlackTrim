@@ -51,15 +51,23 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
   {
     id: "timeline-clip-basics",
     title: "Timeline & Clip Basics",
-    description: "Import media, select clips together, and adjust their timing and speed.",
+    description: "Build a layered timeline, manage tracks, and arrange clips together.",
     steps: [
       {
         heading: "Import and place media",
-        body: "Use Import media to load local video, image, or audio files. Add an item from the media library to place it at the end of its matching timeline track.",
+        body: "Use Import media to load local video, image, or audio files. Choose a compatible track with its Target button, then add media from the library. New projects start with V1 and A1.",
+      },
+      {
+        heading: "Add and manage tracks",
+        body: "Use + Video track and + Audio track to build a multi-track project. Rename tracks inline, set a target for new media, and use Mute or Solo to control the layer. A track must be empty before deletion, and at least one track of each type stays in the project.",
+        details: [
+          "V1 is the bottom video layer; higher-numbered video tracks composite above it.",
+          "Muted tracks are omitted. Solo limits the active tracks of that same type.",
+        ],
       },
       {
         heading: "Select and move clips together",
-        body: "Click a clip to select it, Ctrl/Cmd-click to toggle clips, or Shift-click to select a range on the same track. Drag a selected clip to move the selection while preserving the clips' relative timing and tracks.",
+        body: "Click a clip to select it, Ctrl/Cmd-click to toggle clips, or Shift-click to select a range on one track. Drag a selected clip group horizontally or onto a compatible video/audio track; group timing and track spacing are preserved and overlaps are blocked.",
       },
       {
         heading: "Trim, split, and change speed",
@@ -70,11 +78,11 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
   {
     id: "audio-levels-export",
     title: "Audio Levels & Export",
-    description: "Review available audio controls and render settings before exporting.",
+    description: "Mix tracks, review layer order, and export the composed edit.",
     steps: [
       {
         heading: "Mix each clip",
-        body: "Select an audio or video clip and use the inspector to set gain, stereo pan, and fade-in or fade-out duration. Video playback also follows the clip's speed setting, with browser pitch preservation when supported.",
+        body: "Select an audio or video clip and use the inspector to set gain, stereo pan, and fade-in or fade-out duration. Audio clips mix across active audio tracks; video clips on active visual tracks are layered from V1 upward and can contribute their source audio.",
       },
       {
         heading: "Preview your changes",
@@ -84,8 +92,8 @@ export const EDITOR_TUTORIALS: TutorialItem[] = [
         heading: "Render and download an MP4",
         body: "Select Export video, choose the output resolution and frame rate, then start the render. BlackTrim uploads the media used by your timeline to its temporary render workspace and shows upload and FFmpeg progress.",
         details: [
-          "Cancel render stops the active FFmpeg job.",
-          "When the job completes, choose Download MP4. Local preview files are not sent until you start an export.",
+          "Track mute and solo states are sent with the track order and applied to the render.",
+          "Cancel render stops the active FFmpeg job. When complete, choose Download MP4.",
         ],
       },
     ],

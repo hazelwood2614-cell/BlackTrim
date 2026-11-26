@@ -102,6 +102,12 @@ export interface EditorExportClipInput {
 export interface EditorExportTrackInput {
   track_id: string;
   lane: "visual" | "audio";
+  track_type: "visual" | "audio";
+  order: number;
+  muted: boolean;
+  solo: boolean;
+  /** Effective state computed by the editor; older clients may omit it. */
+  enabled?: boolean;
   clips: EditorExportClipInput[];
 }
 
